@@ -122,7 +122,7 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
     // Nothing shows the HTML while only the Write tab does, so typing there doesn't render.
     const rendering = !editing || view !== 'write';
     const html = useMemo(
-      () => (rendering ? renderMarkdown(text, { sanitize }) : ''),
+      () => ({ __html: rendering ? renderMarkdown(text, { sanitize }) : '' }),
       [rendering, text, sanitize],
     );
 
@@ -133,7 +133,7 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
           ref={ref}
           className={cx('apui-markdown', 'apui-prose', classes.root, className)}
           data-mode="preview"
-          dangerouslySetInnerHTML={{ __html: html }}
+          dangerouslySetInnerHTML={html}
         />
       );
     }
@@ -162,7 +162,7 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
         role="region"
         aria-label={outputLabel}
         className={cx('apui-prose', classes.preview)}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={html}
       />
     );
 

@@ -13,7 +13,7 @@ import {
   isDirectionalIcon as isRegisteredDirectional,
   resolveIcon,
 } from '@artisanpack-ui/behavior/icons';
-import type { ReactNode, SVGProps } from 'react';
+import { useMemo, type ReactNode, type SVGProps } from 'react';
 
 import { devWarnOnce, hasContent } from './parts';
 
@@ -52,6 +52,9 @@ export function IconSvg({
     'data-part'?: string;
   }) {
   const body = resolveIcon(name);
+  // React 19 compares dangerouslySetInnerHTML by object identity, so a new
+  // object each render would rewrite the svg's contents on every render.
+  const html = useMemo(() => (body === undefined ? undefined : { __html: body }), [body]);
   if (body === undefined) {
     devWarnOnce(`icon:${name}`, `Unknown icon "${name}". Register it with registerIcons().`);
     return null;
@@ -61,7 +64,7 @@ export function IconSvg({
       {...SVG_PROPS}
       {...extra}
       data-icon={dataIcon}
-      dangerouslySetInnerHTML={{ __html: body }}
+      dangerouslySetInnerHTML={html}
     />
   );
 }
