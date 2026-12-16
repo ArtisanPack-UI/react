@@ -59,14 +59,7 @@ export function IconSvg({
     devWarnOnce(`icon:${name}`, `Unknown icon "${name}". Register it with registerIcons().`);
     return null;
   }
-  return (
-    <svg
-      {...SVG_PROPS}
-      {...extra}
-      data-icon={dataIcon}
-      dangerouslySetInnerHTML={html}
-    />
-  );
+  return <svg {...SVG_PROPS} {...extra} data-icon={dataIcon} dangerouslySetInnerHTML={html} />;
 }
 
 export interface IconPartProps {
