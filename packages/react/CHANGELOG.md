@@ -1,5 +1,13 @@
 # @artisanpack-ui/react
 
+## 2.1.1
+
+### Patch Changes
+
+- [#152](https://github.com/ArtisanPack-UI/react/pull/152) [`8c1fc41`](https://github.com/ArtisanPack-UI/react/commit/8c1fc41eb19344d90ee1064da00dc67c2d58bb53) Thanks [@ViewFromTheBox](https://github.com/ViewFromTheBox)! - `SettingsPageLabels.apiKeyReveal` is now optional. 2.1.0 added it as a required key, so a complete `SettingsPageLabels` object written for 2.0 stopped type-checking. When it's left out, `SettingsPage` still names the API key field's reveal button `Show password`. `SETTINGS_PAGE_LABELS` is now typed `Required<SettingsPageLabels>`, so reading `SETTINGS_PAGE_LABELS.apiKeyReveal` is still a `string`.
+
+- [#139](https://github.com/ArtisanPack-UI/react/pull/139) [`bbff73e`](https://github.com/artisanpack-ui/react/commit/bbff73eaebcdff4bf348b3d206f8b8d5bcb5778a) Thanks [@aaas72](https://github.com/aaas72)! - Icons and Markdown keep their rendered HTML across re-renders. `IconSvg` and `Markdown` passed a new `dangerouslySetInnerHTML` object on every render, which React 19 compares by identity, so every icon rewrote its `<svg>` contents each time it re-rendered. Inside a toast, whose height is measured by a `MutationObserver`, that started a render loop that never ended ([#138](https://github.com/artisanpack-ui/react/issues/138)). Markdown previews also keep their DOM nodes and text selection now.
+
 ## 2.1.0
 
 ### Minor Changes
