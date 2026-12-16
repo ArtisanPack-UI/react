@@ -47,8 +47,12 @@ export interface SettingsPageLabels {
   apiKey: string;
   /** The API key field's hint while a key is stored. */
   apiKeyStored: string;
-  /** The API key field's reveal button's name. */
-  apiKeyReveal: string;
+  /**
+   * The API key field's reveal button's name. Optional, so a complete label
+   * object written for 2.0 (before this key existed) still type-checks;
+   * `SettingsPage` falls back to the default `Show password` when it's left out.
+   */
+  apiKeyReveal?: string;
   /** The base URL field's label. */
   baseUrl: string;
   /** The base URL field's hint for Ollama. */
@@ -74,7 +78,7 @@ export interface SettingsPageLabels {
 }
 
 /** {@link SettingsPageLabels} through a translator: the English defaults, or the active locale's. */
-export function settingsPageLabels(t: TranslateFunction): SettingsPageLabels {
+export function settingsPageLabels(t: TranslateFunction): Required<SettingsPageLabels> {
   return {
     loading: t('Loading AI settings…'),
     loadFailed: t("The AI settings couldn't be loaded."),
@@ -102,7 +106,9 @@ export function settingsPageLabels(t: TranslateFunction): SettingsPageLabels {
 }
 
 /** The English defaults for {@link SettingsPageLabels}. */
-export const SETTINGS_PAGE_LABELS: SettingsPageLabels = settingsPageLabels(createTranslator().t);
+export const SETTINGS_PAGE_LABELS: Required<SettingsPageLabels> = settingsPageLabels(
+  createTranslator().t,
+);
 
 /**
  * Props for {@link SettingsPage}.

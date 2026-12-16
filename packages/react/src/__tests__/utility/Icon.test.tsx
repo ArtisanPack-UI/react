@@ -116,4 +116,14 @@ describe('Icon', () => {
     const { container: other } = render(<Icon name="house" classes={{ svg: 's' }} />);
     expect(other.querySelector('svg')).toHaveClass('s');
   });
+
+  it('keeps the svg contents when it re-renders with the same icon', () => {
+    registerIcons({ send: '<path d="M4 12h16" />' });
+    const { container, rerender } = render(<Icon name="send" />);
+    const path = container.querySelector('svg path');
+
+    rerender(<Icon name="send" />);
+
+    expect(container.querySelector('svg path')).toBe(path);
+  });
 });
