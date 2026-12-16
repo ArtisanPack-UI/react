@@ -9,6 +9,7 @@ import {
   UsageDashboard,
 } from '../../components/ai';
 import { createMockClient, deferred } from './testClient';
+import type { SettingsPageLabels } from '../../components/ai';
 import type { AiSettingsResponse, AiUsageResponse } from '../../components/ai/types';
 
 const settings: AiSettingsResponse = {
@@ -90,6 +91,38 @@ describe('AI component labels', () => {
     expect(screen.getByRole('textbox', { name: 'Consignes' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Enregistré.')).toBeInTheDocument();
+  });
+
+  it('accepts a complete 2.0 SettingsPageLabels object without apiKeyReveal', async () => {
+    // Every key SettingsPageLabels had in 2.0.0. `tsc` fails here if a key added
+    // since then is required, because that breaks complete 2.0 label objects.
+    const labels: SettingsPageLabels = {
+      loading: 'Chargement…',
+      loadFailed: 'Échec du chargement.',
+      retry: 'Réessayer',
+      error: 'Erreur.',
+      save: 'Enregistrer',
+      saved: 'Enregistré.',
+      credentials: 'Identifiants',
+      provider: 'Fournisseur',
+      apiKey: 'Clé API',
+      apiKeyStored: 'Laissez vide pour garder la clé.',
+      baseUrl: 'URL de base',
+      baseUrlRequired: 'Requis pour Ollama.',
+      baseUrlOptional: 'Facultatif.',
+      defaultModel: 'Modèle par défaut',
+      testConnection: 'Tester la connexion',
+      testOk: 'OK',
+      testFailed: 'Échec',
+      overrides: 'Par fonctionnalité',
+      model: 'Modèle',
+      modelPlaceholder: 'hérite',
+      instructions: 'Consignes',
+    };
+    const client = createMockClient({ getSettings: vi.fn().mockResolvedValue(settings) });
+    render(<SettingsPage client={client} labels={labels} />);
+    expect(await screen.findByLabelText('Clé API')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
   });
 
   it('translates the SettingsPage load failure, retry and error fallback', async () => {
