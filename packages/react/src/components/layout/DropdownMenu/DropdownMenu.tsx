@@ -35,8 +35,11 @@ import { Button } from '../../form/Button/Button';
 /** Which of the menu's edges lines up with the trigger's. Logical: follows the text direction. */
 export type DropdownMenuAlign = 'start' | 'center' | 'end';
 
-/** The menu panel's surface. */
-export type DropdownMenuSurface = 'overlay' | 'glass';
+/**
+ * The menu panel's surface. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type DropdownMenuSurface = 'overlay' | 'glass-subtle' | 'glass' | 'glass-strong';
 
 /** The parts a {@link DropdownMenu} accepts extra classes for. `root` is the panel. */
 export type DropdownMenuPart =

@@ -17,8 +17,10 @@ import {
   useId,
   useState,
   type CSSProperties,
+  type ForwardRefExoticComponent,
   type HTMLAttributes,
   type ReactNode,
+  type RefAttributes,
 } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
@@ -67,16 +69,24 @@ export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * The application frame.
+ * AppShell's frame with two hooks for shells built on it (ReportShell):
+ * attributes for the content part, and a node after the main landmark.
  *
- * @example
- * ```tsx
- * <AppShell brand="Apexify" sidebar={<Menu items={items} />} header={<Navbar layout="island" />} collapsible>
- *   <PageHeader title="Dashboard" />
- * </AppShell>
- * ```
+ * @internal
  */
-export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(
+export interface AppShellFrameProps extends AppShellProps {
+  /** Attributes for the content part, such as `aria-busy`. */
+  contentProps?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>;
+  /** Rendered after the main landmark, inside the root. */
+  afterMain?: ReactNode;
+}
+
+/**
+ * AppShell with the {@link AppShellFrameProps} hooks. Use {@link AppShell}.
+ *
+ * @internal
+ */
+export const AppShellFrame = forwardRef<HTMLDivElement, AppShellFrameProps>(
   (
     {
       collapsed = false,
@@ -92,6 +102,8 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(
       skipLabel: skipLabelProp,
       collapseLabel: collapseLabelProp,
       classes = {},
+      contentProps,
+      afterMain,
       className,
       style,
       children,
@@ -184,13 +196,33 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(
           className={classes.main}
         >
           {header}
-          <div data-scope="app-shell" data-part="content" className={classes.content}>
+          <div
+            {...contentProps}
+            data-scope="app-shell"
+            data-part="content"
+            className={cx(classes.content, contentProps?.className)}
+          >
             {children}
           </div>
         </main>
+        {afterMain}
       </div>
     );
   },
 );
 
-AppShell.displayName = 'AppShell';
+AppShellFrame.displayName = 'AppShell';
+
+/**
+ * The application frame.
+ *
+ * @example
+ * ```tsx
+ * <AppShell brand="Apexify" sidebar={<Menu items={items} />} header={<Navbar layout="island" />} collapsible>
+ *   <PageHeader title="Dashboard" />
+ * </AppShell>
+ * ```
+ */
+export const AppShell = AppShellFrame as ForwardRefExoticComponent<
+  AppShellProps & RefAttributes<HTMLDivElement>
+>;

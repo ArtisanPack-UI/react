@@ -24,6 +24,7 @@ const declaredProps: (keyof TableProps)[] = [
   'headers',
   'rows',
   'keyBy',
+  'rowLabel',
   'title',
   'label',
   'density',

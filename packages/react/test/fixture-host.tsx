@@ -3,6 +3,7 @@
  * The gate runner bundles this entry into the fixture page; it registers the
  * components by their manifest name.
  */
+import type { ComponentProps } from 'react';
 import { registerReactHost } from '@artisanpack-ui/testing/react-host';
 import { ImageGallery } from '../src/components/data/ImageGallery/ImageGallery';
 import { ImageSlider } from '../src/components/data/ImageSlider/ImageSlider';
@@ -36,6 +37,7 @@ import { Loading } from '../src/components/feedback/Loading/Loading';
 import { Skeleton } from '../src/components/feedback/Skeleton/Skeleton';
 import { EmptyState } from '../src/components/feedback/EmptyState/EmptyState';
 import { ErrorState } from '../src/components/feedback/ErrorState/ErrorState';
+import { Announcer } from '../src/components/feedback/Announcer/Announcer';
 import { Progress } from '../src/components/data/Progress/Progress';
 import { ProgressRadial } from '../src/components/data/ProgressRadial/ProgressRadial';
 import { Card } from '../src/components/layout/Card/Card';
@@ -52,8 +54,10 @@ import { Link } from '../src/components/navigation/Link/Link';
 import { Pagination } from '../src/components/navigation/Pagination/Pagination';
 import { Steps } from '../src/components/navigation/Steps/Steps';
 import { Spotlight } from '../src/components/navigation/Spotlight/Spotlight';
+import { GlobalBar } from '../src/components/navigation/GlobalBar/GlobalBar';
 import { Accordion } from '../src/components/layout/Accordion/Accordion';
 import { AppShell } from '../src/components/layout/AppShell/AppShell';
+import { ReportShell } from '../src/components/layout/ReportShell/ReportShell';
 import { Collapse } from '../src/components/layout/Collapse/Collapse';
 import { Divider } from '../src/components/layout/Divider/Divider';
 import { Grid } from '../src/components/layout/Grid/Grid';
@@ -72,6 +76,8 @@ import { Sparkline } from '../src/components/data/Sparkline/Sparkline';
 import { Timeline } from '../src/components/data/Timeline/Timeline';
 import { Diff } from '../src/components/data/Diff/Diff';
 import { Chart } from '../src/components/data/Chart/Chart';
+import { FunnelChart } from '../src/components/data/FunnelChart/FunnelChart';
+import { GeoMap } from '../src/components/data/GeoMap/GeoMap';
 import { Calendar } from '../src/components/data/Calendar/Calendar';
 import { Carousel } from '../src/components/data/Carousel/Carousel';
 import { Code } from '../src/components/data/Code/Code';
@@ -81,7 +87,42 @@ import { Markdown } from '../src/components/utility/Markdown/Markdown';
 import { Kbd } from '../src/components/utility/Kbd/Kbd';
 import { Swap } from '../src/components/utility/Swap/Swap';
 import { Clipboard } from '../src/components/utility/Clipboard/Clipboard';
+import { WidgetFrame } from '../src/components/layout/WidgetFrame/WidgetFrame';
+import { SummaryCallout } from '../src/components/data/SummaryCallout/SummaryCallout';
+import { LiveIndicator } from '../src/components/feedback/LiveIndicator/LiveIndicator';
+import { SaveStatus } from '../src/components/feedback/SaveStatus/SaveStatus';
+import { Outline } from '../src/components/navigation/Outline/Outline';
+import { SegmentedControl } from '../src/components/form/SegmentedControl/SegmentedControl';
+import { EventLog } from '../src/components/data/EventLog/EventLog';
+import { RestrictedValue } from '../src/components/feedback/RestrictedValue/RestrictedValue';
+import { LockedField } from '../src/components/form/LockedField/LockedField';
+import { TruncateMiddle } from '../src/components/utility/TruncateMiddle/TruncateMiddle';
+import { ConditionBuilder } from '../src/components/form/ConditionBuilder/ConditionBuilder';
+import { FilterChip } from '../src/components/form/FilterChip/FilterChip';
+import { DashboardGrid } from '../src/components/layout/DashboardGrid/DashboardGrid';
+import { DashboardWidget } from '../src/components/layout/DashboardWidget/DashboardWidget';
+/**
+ * The Announcer with its regions in place (#158). It portals them to the end
+ * of `document.body` by default, out of the case element the gate looks in;
+ * the manifest renders them with the page.
+ */
+function InPlaceAnnouncer(props: ComponentProps<typeof Announcer>) {
+  return <Announcer {...props} portal={false} />;
+}
+
 registerReactHost({
+  ConditionBuilder,
+  FilterChip,
+  DashboardGrid,
+  DashboardWidget,
+  WidgetFrame,
+  SummaryCallout,
+  LiveIndicator,
+  SaveStatus,
+  EventLog,
+  RestrictedValue,
+  LockedField,
+  TruncateMiddle,
   Avatar,
   Badge,
   Heading,
@@ -103,6 +144,7 @@ registerReactHost({
   Menu,
   Navbar,
   Breadcrumbs,
+  Outline,
   Link,
   Pagination,
   Steps,
@@ -118,6 +160,7 @@ registerReactHost({
   Skeleton,
   EmptyState,
   ErrorState,
+  Announcer: InPlaceAnnouncer,
   Textarea,
   Password,
   Pin,
@@ -127,16 +170,19 @@ registerReactHost({
   Form,
   ValidationSummary,
   RadioGroup,
+  SegmentedControl,
   CheckboxGroup,
   Rating,
   ColorPicker,
   File,
   Spotlight,
+  GlobalBar,
   Signature,
   RichTextEditor,
   CodeEditor,
   Accordion,
   AppShell,
+  ReportShell,
   Collapse,
   Divider,
   Grid,
@@ -148,6 +194,8 @@ registerReactHost({
   Timeline,
   Diff,
   Chart,
+  FunnelChart,
+  GeoMap,
   Calendar,
   Carousel,
   Code,

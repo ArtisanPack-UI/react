@@ -34,30 +34,41 @@ toast.dismiss(id);
 | `toast`                   | `/feedback` | The default toaster: `create(options)` returns an id; `update(id, options)`, `dismiss(id)` and `remove(id)`. Options include `title`, `description`, `color`, `icon`, `duration` and `action` (`{ label, onClick }`). |
 | `createToaster(options?)` | `/feedback` | A separate toaster, for a second region. Pass it to a `Toaster` with the `toaster` prop.                                                                                                                              |
 
-The options are shared with Livewire and Vue; see the [Toast page](https://docs.artisanpackui.dev/documentation/design-system/components/toast).
+Every option, and the `Toaster` props, are on the [Toast page](components/feedback/toast.md).
 
 ## Icons
 
-| Export                                    | Subpath | What it does                                                                                   |
-| ----------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `registerIcons(set)`                      | `/form` | Adds or replaces named icons in the registry that `leadingIcon` and the other icon props read. |
-| `registerDirectionalIcons(names)`         | `/form` | Marks icon names that mirror in right-to-left text.                                            |
-| `isSafeIconBody(body)`, `UnsafeIconError` | `/form` | The check the registry applies to icon markup, and the error it throws.                        |
+| Export                                    | Subpath | What it does                                                                                                                                                                                          |
+| ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registerIcons(set)`                      | `/form` | Adds or replaces named icons in the registry that `leadingIcon` and the other icon props read. `set` is an `IconSet`: a `Record<string, string>` of icon names to the inner SVG markup (shapes only). |
+| `registerDirectionalIcons(names)`         | `/form` | Marks icon names that mirror in right-to-left text.                                                                                                                                                   |
+| `isSafeIconBody(body)`, `UnsafeIconError` | `/form` | The check the registry applies to icon markup, and the error it throws.                                                                                                                               |
 
 These are re-exported from `@artisanpack-ui/behavior/icons`. See [Icons](https://docs.artisanpackui.dev/documentation/design-system/foundations/icons) for the default set and the rules for registered markup.
 
 ## Helpers
 
-| Export                                   | Subpath       | What it does                                                                  |
-| ---------------------------------------- | ------------- | ----------------------------------------------------------------------------- |
-| `avatarInitials(name)`                   | `/data`       | Up to two uppercase initials, from the first and last words of a name.        |
-| `avatarColor(name)`                      | `/data`       | The color a name hashes to, the same in every stack.                          |
-| `tableValue(row, path)`                  | `/data`       | Reads a dot path (`'author.name'`) from a row, as Table does for column keys. |
-| `paginationRange(page, count, siblings)` | `/navigation` | The page numbers Pagination shows, with `null` for each gap.                  |
-| `passwordStrength(value)`                | `/form`       | The strength level Password shows, from 0 (empty) to 4.                       |
-| `formatFileSize(bytes)`                  | `/form`       | A size as text, such as `2.4 MB`.                                             |
+Each helper is documented in full, with its parameters and an example, on the page of the component it belongs to.
 
-Constants such as `PASSWORD_LABELS`, `SELECT_DEFAULT_PLACEHOLDER` and `FILE_DEFAULT_REMOVE_LABEL` hold the default English strings, for reference when you translate the matching props. To translate the built-in text across every component at once, use a `TranslationProvider`; see [Translations](translations.md).
+| Export                                       | Subpath           | What it does                                                                                                                      |
+| -------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `avatarInitials(name)`, `avatarColor(name)`  | `/data`           | The initials and the color Avatar shows for a name. See [Avatar](components/data/avatar.md#functions).                            |
+| `formatNumber`, `formatDelta`, `formatShare` | `/data`           | Format a figure, a change and a share the way Stat and KpiCard expect. See [Stat](components/data/stat.md#functions).             |
+| `groupTimelineSessions(sessions, options?)`  | `/data`           | Groups sessions by day and device into Timeline's `days`. See [Timeline](components/data/timeline.md#functions).                  |
+| `tableValue(row, path)`                      | `/data`           | Reads a dot path (`'author.name'`) from a row, as Table does for column keys. See [Table](components/data/table.md#functions).    |
+| `chartStrings(t)`                            | `/data`, `/chart` | Chart's built-in strings through a translator. See [Chart](components/data/chart.md#chartstrings).                                |
+| `funnelChartStrings(t)`                      | `/data`           | FunnelChart's built-in strings through a translator. See [FunnelChart](components/data/funnel-chart.md#functions).                |
+| `geoMapStrings(t)`                           | `/data`           | GeoMap's built-in strings through a translator. See [GeoMap](components/data/geo-map.md#functions).                               |
+| `eventLogStrings(t)`                         | `/data`           | EventLog's built-in strings through a translator. See [EventLog](components/data/event-log.md#functions).                         |
+| `dashboardGridStrings(t)`                    | `/layout`         | DashboardGrid's built-in strings through a translator. See [DashboardGrid](components/layout/dashboard-grid.md#functions).        |
+| `announceFrom(target, message, politeness?)` | `/feedback`       | Asks the page's Announcer to read a message. See [Announcer](components/feedback/announcer.md#functions).                         |
+| `paginationRange(page, count, siblings)`     | `/navigation`     | The page numbers Pagination shows, with `null` for each gap. See [Pagination](components/navigation/pagination.md#functions).     |
+| `passwordStrength(value)`                    | `/form`           | The strength level Password shows, from 0 (empty) to 4. See [Password](components/form/password.md#functions).                    |
+| `formatFileSize(bytes)`                      | `/form`           | A size as text, such as `2.4 MB`. See [File](components/form/file.md#functions).                                                  |
+| `conditionBuilderStrings(t)`                 | `/form`           | ConditionBuilder's built-in strings through a translator. See [ConditionBuilder](components/form/condition-builder.md#functions). |
+| `filterChipStrings(t)`                       | `/form`           | FilterChip's built-in strings through a translator. See [FilterChip](components/form/filter-chip.md#functions).                   |
+
+Constants such as `PASSWORD_LABELS`, `SELECT_DEFAULT_PLACEHOLDER` and `FILE_DEFAULT_REMOVE_LABEL` hold the default English strings, for reference when you translate the matching props; each is listed on its component's page. To translate the built-in text across every component at once, use a `TranslationProvider`; see [Translations](translations.md).
 
 ## Theme
 

@@ -16,6 +16,7 @@ const meta: Meta<typeof DatePicker> = {
   },
   argTypes: {
     mode: { control: 'select', options: ['single', 'range'] },
+    selecting: { control: 'select', options: ['range', 'comparison'] },
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
     locale: { control: 'text' },
   },
@@ -45,6 +46,35 @@ export const DateAndTime: Story = {
   render: function Render(args) {
     const [value, setValue] = useState<DatePickerValue>('2026-11-12T11:00');
     return <DatePicker {...args} value={value} onValueChange={setValue} />;
+  },
+};
+
+/**
+ * A comparison range on the same calendar (D-072): dashed and hatched, and
+ * each of its days named "{date}, comparison range". With
+ * `selecting="comparison"` and `matchLength`, one picked day makes a
+ * comparison as long as the date range.
+ */
+export const Comparison: Story = {
+  args: {
+    label: 'Date range',
+    hint: 'Pick the first day of the comparison. It is as long as the date range.',
+    mode: 'range',
+    selecting: 'comparison',
+    matchLength: true,
+  },
+  render: function Render(args) {
+    const [range, setRange] = useState<DatePickerValue>(['2026-11-17', '2026-12-14']);
+    const [comparison, setComparison] = useState<string[]>(['2026-10-20', '2026-11-16']);
+    return (
+      <DatePicker
+        {...args}
+        value={range}
+        onValueChange={setRange}
+        comparison={comparison}
+        onComparisonChange={setComparison}
+      />
+    );
   },
 };
 

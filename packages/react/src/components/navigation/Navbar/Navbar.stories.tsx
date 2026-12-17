@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../form/Button/Button';
 import { Input } from '../../form/Input/Input';
 import { Navbar, NavbarItem } from './Navbar';
+import { GLASS_LEVELS, GlassBackdrop } from '../../../internal/story-backdrop';
 
 const meta: Meta<typeof Navbar> = {
   title: 'Navigation/Navbar',
@@ -17,7 +18,7 @@ const meta: Meta<typeof Navbar> = {
   },
   argTypes: {
     layout: { control: 'select', options: ['bar', 'island'] },
-    surface: { control: 'select', options: ['default', 'glass'] },
+    surface: { control: 'select', options: ['default', 'glass-subtle', 'glass', 'glass-strong'] },
   },
 };
 
@@ -70,5 +71,28 @@ export const IslandOnGlass: Story = {
         }
       />
     </div>
+  ),
+};
+
+/** The glass levels over a photo; glass-subtle is meant for chrome such as this bar. */
+export const GlassLevels: Story = {
+  render: () => (
+    <GlassBackdrop>
+      <div style={{ display: 'grid', gap: 16 }}>
+        {GLASS_LEVELS.map((surface) => (
+          <Navbar
+            key={surface}
+            layout="island"
+            sticky={false}
+            surface={surface}
+            brand={surface}
+            label={surface}
+          >
+            <NavbarItem href="#overview">Overview</NavbarItem>
+            <NavbarItem href="#reports">Reports</NavbarItem>
+          </Navbar>
+        ))}
+      </div>
+    </GlassBackdrop>
   ),
 };

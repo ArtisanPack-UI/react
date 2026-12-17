@@ -182,6 +182,19 @@ describe('Toaster', () => {
     expect(screen.getByRole('region', { name: /^Alerts/ })).toBeInTheDocument();
   });
 
+  it('takes every glass level as a toast option', async () => {
+    const toaster = createToaster({ duration: 0 });
+    renderToaster(<Toaster toaster={toaster} />);
+    update(() => {
+      toaster.create({ title: 'Subtle', surface: 'glass-subtle' });
+      toaster.create({ title: 'Strong', surface: 'glass-strong' });
+    });
+    const subtle = await within(region()).findByText('Subtle');
+    const strong = await within(region()).findByText('Strong');
+    expect(subtle.closest('.apui-toast')).toHaveAttribute('data-surface', 'glass-subtle');
+    expect(strong.closest('.apui-toast')).toHaveAttribute('data-surface', 'glass-strong');
+  });
+
   it('shows toasts created from data with the same markup as a standalone Toast', async () => {
     const toaster = createToaster({ duration: 0 });
     renderToaster(<Toaster toaster={toaster} />);

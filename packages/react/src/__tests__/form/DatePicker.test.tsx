@@ -44,6 +44,10 @@ const declaredProps: (keyof DatePickerProps)[] = [
   'timeLabel',
   'endLabel',
   'timeZoneLabel',
+  'comparison',
+  'selecting',
+  'matchLength',
+  'comparisonLabel',
   'classes',
 ];
 
@@ -61,7 +65,10 @@ const interact = (fire: () => void) =>
 describe('DatePicker', () => {
   it('matches the design-system manifest', async () => {
     await expectReactParity(DatePicker, 'DatePicker', {
-      declared: { props: declaredProps, events: ['onValueChange', 'onOpenChange'] },
+      declared: {
+        props: declaredProps,
+        events: ['onValueChange', 'onOpenChange', 'onComparisonChange'],
+      },
       // These only show in time mode, with a real date, or once the calendar is used.
       ignoreEffects: [
         'defaultValue',
@@ -75,6 +82,11 @@ describe('DatePicker', () => {
         'timeLabel',
         'endLabel',
         'timeZoneLabel',
+        // The parity sample isn't a date, and the rest only show with a real comparison
+        // or while one is picked; the comparison tests below cover them.
+        'comparison',
+        'matchLength',
+        'comparisonLabel',
       ],
     });
   });
@@ -219,6 +231,26 @@ describe('DatePicker', () => {
     ]);
   });
 
+  it("doesn't submit while disabled, in single and range mode, but does while readonly", () => {
+    const { container } = render(
+      <form>
+        <DatePicker name="day" label="Day" disabled defaultValue="2026-11-12" />
+        <DatePicker
+          mode="range"
+          name="stay"
+          label="Stay"
+          disabled
+          defaultValue={['2026-11-12', '2026-11-18']}
+        />
+        <DatePicker name="locked" label="Locked" readonly defaultValue="2026-11-20" />
+      </form>,
+    );
+    const data = new FormData(container.querySelector('form')!);
+    expect(data.getAll('day')).toEqual([]);
+    expect(data.getAll('stay[]')).toEqual([]);
+    expect(data.getAll('locked')).toEqual(['2026-11-20']);
+  });
+
   it('adds the time listbox and the time zone in time mode', () => {
     render(
       <DatePicker
@@ -287,5 +319,314 @@ describe('DatePicker translations', () => {
     );
     expect(screen.getByRole('button', { name: 'Pick' })).toBeInTheDocument();
     expect(screen.getByLabelText('Move-in date')).toHaveValue('11/12/2026');
+  });
+});
+
+describe('DatePicker comparison range', () => {
+  const cell = (iso: string) =>
+    document.querySelector(
+      `[data-part="table-cell-trigger"][data-value="${iso}"]:not([data-outside-range])`,
+    ) as HTMLElement;
+
+  it('marks the comparison days and ends their names with the comparison label', () => {
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-02', '2026-11-08']}
+      />,
+    );
+    const start = cell('2026-11-02');
+    expect(start).toHaveAttribute('data-comparison', '');
+    expect(start).toHaveAttribute('data-comparison-start', '');
+    expect(start).not.toHaveAttribute('data-comparison-end');
+    expect(start.getAttribute('aria-label')).toMatch(/, comparison range$/);
+    expect(cell('2026-11-05')).toHaveAttribute('data-comparison', '');
+    expect(cell('2026-11-08')).toHaveAttribute('data-comparison-end', '');
+    expect(cell('2026-11-09')).not.toHaveAttribute('data-comparison');
+    expect(cell('2026-11-09').getAttribute('aria-label')).not.toMatch(/comparison range/);
+    // Not picking: neither the root nor the grid says so.
+    expect(root()).not.toHaveAttribute('data-selecting');
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-selecting');
+  });
+
+  it('never marks days outside the visible month', () => {
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-28', '2026-12-03']}
+      />,
+    );
+    expect(cell('2026-11-30')).toHaveAttribute('data-comparison', '');
+    const outside = document.querySelector(
+      '[data-part="table-cell-trigger"][data-value="2026-12-02"]',
+    );
+    expect(outside).toHaveAttribute('data-outside-range');
+    expect(outside).not.toHaveAttribute('data-comparison');
+  });
+
+  it('takes a translated comparison label, from the prop or the catalogue', () => {
+    const { unmount } = render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-02', '2026-11-08']}
+        comparisonLabel="période de comparaison"
+      />,
+    );
+    expect(cell('2026-11-03').getAttribute('aria-label')).toMatch(/, période de comparaison$/);
+    unmount();
+    render(
+      <TranslationProvider locale="en-US" messages={{ 'comparison range': 'Vergleichszeitraum' }}>
+        <DatePicker
+          open
+          portal={false}
+          mode="range"
+          label="Date range"
+          defaultValue={['2026-11-17', '2026-11-20']}
+          comparison={['2026-11-02', '2026-11-08']}
+        />
+      </TranslationProvider>,
+    );
+    expect(cell('2026-11-03').getAttribute('aria-label')).toMatch(/, Vergleichszeitraum$/);
+  });
+
+  it('announces comparison picks with translated sentences', async () => {
+    const heard: string[] = [];
+    const listener = (event: Event) => {
+      heard.push((event as CustomEvent<{ message: string }>).detail.message);
+    };
+    window.addEventListener('announce', listener);
+    function Controlled() {
+      const [comparison, setComparison] = useState<string[]>([]);
+      return (
+        <DatePicker
+          open
+          portal={false}
+          mode="range"
+          label="Date range"
+          defaultValue={['2026-11-17', '2026-11-20']}
+          selecting="comparison"
+          comparison={comparison}
+          onComparisonChange={setComparison}
+        />
+      );
+    }
+    try {
+      render(
+        <TranslationProvider
+          locale="en-US"
+          messages={{
+            'Comparison range starts {start}': 'Vergleich ab {start}',
+            'Comparison range: {start} to {end}': 'Vergleich: {start} bis {end}',
+          }}
+        >
+          <Controlled />
+        </TranslationProvider>,
+      );
+      await interact(() => fireEvent.click(cell('2026-11-03')));
+      await interact(() => fireEvent.click(cell('2026-11-06')));
+    } finally {
+      window.removeEventListener('announce', listener);
+    }
+    expect(heard).toHaveLength(2);
+    expect(heard[0]).toMatch(/^Vergleich ab /);
+    expect(heard[1]).toMatch(/^Vergleich: .+ bis /);
+  });
+
+  it('announces comparison picks with the label props over the catalogue', async () => {
+    const heard: string[] = [];
+    const listener = (event: Event) => {
+      heard.push((event as CustomEvent<{ message: string }>).detail.message);
+    };
+    window.addEventListener('announce', listener);
+    function Controlled() {
+      const [comparison, setComparison] = useState<string[]>([]);
+      return (
+        <DatePicker
+          open
+          portal={false}
+          mode="range"
+          label="Date range"
+          defaultValue={['2026-11-17', '2026-11-20']}
+          selecting="comparison"
+          comparison={comparison}
+          onComparisonChange={setComparison}
+          comparisonStartedLabel="Previous period from {start}"
+          comparisonPickedLabel="Previous period {start} – {end}"
+        />
+      );
+    }
+    try {
+      render(
+        <TranslationProvider
+          locale="en-US"
+          messages={{ 'Comparison range starts {start}': 'Vergleich ab {start}' }}
+        >
+          <Controlled />
+        </TranslationProvider>,
+      );
+      await interact(() => fireEvent.click(cell('2026-11-03')));
+      await interact(() => fireEvent.click(cell('2026-11-06')));
+    } finally {
+      window.removeEventListener('announce', listener);
+    }
+    expect(heard).toHaveLength(2);
+    expect(heard[0]).toMatch(/^Previous period from \S/);
+    expect(heard[1]).toMatch(/^Previous period .+ – .+/);
+    expect(heard.join(' ')).not.toContain('{');
+  });
+
+  it('sets the comparison, not the value, while selecting it, and stays open', async () => {
+    const onValueChange = vi.fn();
+    const onComparisonChange = vi.fn();
+    const onOpenChange = vi.fn();
+    function Controlled() {
+      const [comparison, setComparison] = useState<string[]>([]);
+      return (
+        <DatePicker
+          open
+          portal={false}
+          mode="range"
+          label="Date range"
+          defaultValue={['2026-11-17', '2026-11-20']}
+          selecting="comparison"
+          comparison={comparison}
+          onValueChange={onValueChange}
+          onOpenChange={onOpenChange}
+          onComparisonChange={(next) => {
+            onComparisonChange(next);
+            setComparison(next);
+          }}
+        />
+      );
+    }
+    render(<Controlled />);
+    expect(root()).toHaveAttribute('data-selecting', 'comparison');
+    expect(screen.getByRole('grid')).toHaveAttribute('data-selecting', 'comparison');
+    await interact(() => fireEvent.click(cell('2026-11-03')));
+    expect(onComparisonChange).toHaveBeenLastCalledWith(['2026-11-03']);
+    await interact(() => fireEvent.click(cell('2026-11-06')));
+    expect(onComparisonChange).toHaveBeenLastCalledWith(['2026-11-03', '2026-11-06']);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(cell('2026-11-04')).toHaveAttribute('data-comparison', '');
+    expect(screen.getByLabelText('Date range')).toHaveValue('11/17/2026');
+  });
+
+  it('picks a whole range as long as the value with matchLength, from a click or Enter', async () => {
+    const onComparisonChange = vi.fn();
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        selecting="comparison"
+        matchLength
+        onComparisonChange={onComparisonChange}
+      />,
+    );
+    await interact(() => fireEvent.click(cell('2026-11-02')));
+    expect(onComparisonChange).toHaveBeenLastCalledWith(['2026-11-02', '2026-11-05']);
+    const grid = screen.getByRole('grid');
+    await interact(() => fireEvent.focus(cell('2026-11-09')));
+    await interact(() => fireEvent.keyDown(grid, { key: 'Enter' }));
+    expect(onComparisonChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a same-length pick past max even when the old comparison starts on that day', async () => {
+    const onComparisonChange = vi.fn();
+    const announced: string[] = [];
+    const listen = (event: Event) => announced.push((event as CustomEvent).detail.message);
+    document.addEventListener('announce', listen);
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-25', '2026-11-26']}
+        max="2026-11-27"
+        selecting="comparison"
+        matchLength
+        onComparisonChange={onComparisonChange}
+      />,
+    );
+    await interact(() => fireEvent.click(cell('2026-11-25')));
+    document.removeEventListener('announce', listen);
+    expect(onComparisonChange).not.toHaveBeenCalled();
+    expect(announced).toEqual(['That range goes past the dates you can pick']);
+  });
+
+  it('announces a refused pick with comparisonRefusedLabel', async () => {
+    const announced: string[] = [];
+    const listen = (event: Event) => announced.push((event as CustomEvent).detail.message);
+    document.addEventListener('announce', listen);
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-25', '2026-11-26']}
+        max="2026-11-27"
+        selecting="comparison"
+        matchLength
+        comparisonRefusedLabel="Pick an earlier start."
+      />,
+    );
+    await interact(() => fireEvent.click(cell('2026-11-25')));
+    document.removeEventListener('announce', listen);
+    expect(announced).toEqual(['Pick an earlier start.']);
+  });
+
+  it('refuses a whole range that runs past max', async () => {
+    const onComparisonChange = vi.fn();
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        max="2026-11-27"
+        selecting="comparison"
+        matchLength
+        onComparisonChange={onComparisonChange}
+      />,
+    );
+    await interact(() => fireEvent.click(cell('2026-11-26')));
+    expect(onComparisonChange).not.toHaveBeenCalled();
+  });
+
+  it('renders exactly as before when no comparison is used', () => {
+    const props: DatePickerProps = {
+      open: true,
+      portal: false,
+      mode: 'range',
+      id: 'stay',
+      label: 'Stay',
+      defaultValue: ['2026-11-12', '2026-11-18'],
+    };
+    const plain = renderToStaticMarkup(<DatePicker {...props} />);
+    const unused = renderToStaticMarkup(
+      <DatePicker {...props} comparison={null} selecting="range" matchLength={false} />,
+    );
+    expect(unused).toBe(plain);
+    expect(plain).not.toMatch(/data-comparison|data-selecting|comparison range/);
   });
 });

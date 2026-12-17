@@ -28,6 +28,14 @@ export type { ThemeScriptProps } from './ThemeToggle/ThemeScript';
 export { Tooltip } from './Tooltip/Tooltip';
 export type { TooltipProps, TooltipPlacement, TooltipSize, TooltipPart } from './Tooltip/Tooltip';
 
+export { TruncateMiddle } from './TruncateMiddle/TruncateMiddle';
+export type {
+  TruncateMiddleProps,
+  TruncateMiddlePlacement,
+  TruncateMiddlePart,
+  TruncateMiddleKind,
+} from './TruncateMiddle/TruncateMiddle';
+
 export { Clipboard } from './Clipboard/Clipboard';
 export type {
   ClipboardProps,
@@ -37,7 +45,14 @@ export type {
 } from './Clipboard/Clipboard';
 
 export { Kbd } from './Kbd/Kbd';
-export type { KbdProps, KbdPart, KbdPlatform, KbdSize } from './Kbd/Kbd';
+export type { KbdProps, KbdPart, KbdPlatform, KbdSize, KbdLabels } from './Kbd/Kbd';
 
 export { Markdown } from './Markdown/Markdown';
-export type { MarkdownProps, MarkdownPart, MarkdownMode } from './Markdown/Markdown';
+export type {
+  MarkdownProps,
+  MarkdownPart,
+  MarkdownMode,
+  MarkdownCommand,
+  MarkdownShortcuts,
+  MarkdownToolbarItem,
+} from './Markdown/Markdown';

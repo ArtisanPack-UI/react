@@ -54,6 +54,7 @@ export type {
   DatePickerPart,
   DatePickerSize,
   DatePickerValue,
+  DatePickerSelecting,
 } from './DatePicker/DatePicker';
 
 export { CodeEditor } from './CodeEditor/CodeEditor';
@@ -75,6 +76,9 @@ export type { FileProps, FileEntry, FileItem, FilePart } from './File/File';
 export { Input } from './Input/Input';
 export type { InputProps, InputSize, InputPart } from './Input/Input';
 
+export { LockedField } from './LockedField/LockedField';
+export type { LockedFieldProps, LockedFieldSize, LockedFieldPart } from './LockedField/LockedField';
+
 export { Password, PASSWORD_LABELS, passwordStrength } from './Password/Password';
 export type {
   PasswordProps,
@@ -92,6 +96,17 @@ export { Radio } from './Radio/Radio';
 export type { RadioProps, RadioOption } from './Radio/Radio';
 
 export { RadioGroup } from './RadioGroup/RadioGroup';
+
+/** The value of a RadioGroup, CheckboxGroup or SegmentedControl option. */
+export type { ChoiceValue } from '../../internal/choice';
+
+export { SegmentedControl } from './SegmentedControl/SegmentedControl';
+export type {
+  SegmentedControlProps,
+  SegmentedControlOption,
+  SegmentedControlPart,
+  SegmentedControlSize,
+} from './SegmentedControl/SegmentedControl';
 export type {
   RadioGroupProps,
   RadioGroupOption,
@@ -143,6 +158,7 @@ export type {
   ComboboxSize,
   ComboboxColor,
   ComboboxPart,
+  ComboboxItem,
 } from './Combobox/Combobox';
 
 export { Signature } from './Signature/Signature';
@@ -174,6 +190,29 @@ export type {
   ValidationSummaryError,
   ValidationSummaryErrors,
 } from './ValidationSummary/ValidationSummary';
+
+export {
+  ConditionBuilder,
+  conditionBuilderStrings,
+  type ConditionBuilderProps,
+  type ConditionBuilderSize,
+  type ConditionBuilderStrings,
+  type ConditionBuilderPart,
+  type Condition,
+  type ConditionErrors,
+  type ConditionProperty,
+} from './ConditionBuilder/ConditionBuilder';
+
+export {
+  FilterChip,
+  FILTER_CHIP_STRINGS,
+  filterChipStrings,
+  type FilterChipProps,
+  type FilterChipPart,
+  type FilterChipPlacement,
+  type FilterChipSize,
+  type FilterChipStrings,
+} from './FilterChip/FilterChip';
 
 // Icon registry: Button, Input and Select resolve icon names through it.
 export {

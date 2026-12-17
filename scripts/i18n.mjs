@@ -99,6 +99,25 @@ for (const pkg of packages) {
             errors.push(`${label}: "${key}" form "${form}" must keep the placeholders ${english}`);
           }
         }
+      } else if (locale[key].includes('|')) {
+        // A translation that adds plural forms to a counted string the component
+        // passes through pluralForm (e.g. LiveIndicator's retry, D-093): one per
+        // CLDR category; the last ("other") form keeps every placeholder, the
+        // others may spell the number out but use no unknown placeholder.
+        const forms = locale[key].split('|');
+        if (forms.length !== categories) {
+          errors.push(`${label}: "${key}" needs ${categories} plural form(s), has ${forms.length}`);
+        }
+        const allowed = new Set(placeholders(key).split(',').filter(Boolean));
+        for (const form of forms) {
+          const found = placeholders(form).split(',').filter(Boolean);
+          if (found.some((name) => !allowed.has(name))) {
+            errors.push(`${label}: "${key}" form "${form}" uses a placeholder the key doesn't have`);
+          }
+        }
+        if (placeholders(forms.at(-1)) !== placeholders(key)) {
+          errors.push(`${label}: "${key}" last form must keep the placeholders ${placeholders(key)}`);
+        }
       } else if (placeholders(locale[key]) !== placeholders(key)) {
         errors.push(`${label}: "${key}" must keep the placeholders ${placeholders(key)}`);
       }

@@ -17,6 +17,7 @@ const declaredProps: (keyof ComboboxProps)[] = [
   'error',
   'invalid',
   'disabled',
+  'readonly',
   'required',
   'placeholder',
   'name',
@@ -320,6 +321,32 @@ describe('Combobox', () => {
       }
       expect(submitted(form)).toEqual([]);
     });
+
+    it("doesn't submit while disabled", () => {
+      const { container } = render(
+        <form>
+          <Combobox
+            name="properties[]"
+            label="Properties"
+            options={PROPERTIES}
+            multiple
+            disabled
+            defaultValue={['lakeview', 'harbor']}
+          />
+          <Combobox
+            name="property"
+            label="Property"
+            options={PROPERTIES}
+            disabled
+            defaultValue="lakeside"
+          />
+        </form>,
+      );
+      const form = container.querySelector('form')!;
+      expect(new FormData(form).getAll('properties[]')).toEqual([]);
+      expect(new FormData(form).getAll('property')).toEqual([]);
+      expect(submitted(form)).toEqual([]);
+    });
   });
 
   it('forwards the ref and className to the root', () => {
@@ -345,5 +372,143 @@ describe('Combobox translations', () => {
       </TranslationProvider>,
     );
     expect(input()).toHaveAttribute('placeholder', 'Find');
+  });
+  describe('readonly', () => {
+    const chosen = ['lakeview', 'harbor'];
+
+    it('marks the root, the label and the input read-only, and keeps the input focusable', () => {
+      const { container } = render(
+        <Combobox label="Property" options={PROPERTIES} defaultValue="lakeview" readonly />,
+      );
+      const root = container.querySelector('.apui-combobox')!;
+      expect(root.hasAttribute('data-readonly')).toBe(true);
+      expect(part(container, 'label')!.hasAttribute('data-readonly')).toBe(true);
+      expect(input().readOnly).toBe(true);
+      expect(input().disabled).toBe(false);
+      input().focus();
+      expect(document.activeElement).toBe(input());
+      expect(input().value).toBe('Lakeview Lofts');
+    });
+
+    it('leaves data-readonly off by default', () => {
+      const { container } = render(<Combobox label="Property" options={PROPERTIES} />);
+      expect(container.querySelector('.apui-combobox')!.hasAttribute('data-readonly')).toBe(false);
+      expect(input().readOnly).toBe(false);
+    });
+
+    it("doesn't open, even with open or defaultOpen, or let anything be chosen", async () => {
+      const onValueChange = vi.fn();
+      const onOpenChange = vi.fn();
+      const { container, unmount } = render(
+        <Combobox
+          label="Property"
+          options={PROPERTIES}
+          portal={false}
+          readOnly
+          defaultOpen
+          onValueChange={onValueChange}
+          onOpenChange={onOpenChange}
+        />,
+      );
+      const content = part(container, 'content') as HTMLElement;
+      expect(content.hidden).toBe(true);
+      await interact(() => fireEvent.click(part(container, 'trigger')!));
+      await interact(() => fireEvent.keyDown(input(), { key: 'ArrowDown' }));
+      await typeInto('Lake');
+      expect(content.hidden).toBe(true);
+      await interact(() => fireEvent.click(parts(container, 'item')[0]!));
+      expect(onValueChange).not.toHaveBeenCalled();
+      unmount();
+
+      const controlled = render(
+        <Combobox label="Property" options={PROPERTIES} portal={false} readOnly open />,
+      );
+      expect((part(controlled.container, 'content') as HTMLElement).hidden).toBe(true);
+    });
+
+    it('renders chips without remove buttons, ignores Backspace and hides the clear button', async () => {
+      const onValueChange = vi.fn();
+      const { container } = render(
+        <Combobox
+          label="Properties"
+          options={PROPERTIES}
+          multiple
+          clearable
+          readOnly
+          defaultValue={chosen}
+          onValueChange={onValueChange}
+        />,
+      );
+      expect(parts(container, 'chip').map((chip) => chip.textContent)).toEqual([
+        'Lakeview Lofts',
+        'Harbor Point',
+      ]);
+      expect(parts(container, 'chip-remove')).toHaveLength(0);
+      await interact(() => fireEvent.keyDown(input(), { key: 'Backspace' }));
+      expect(parts(container, 'chip')).toHaveLength(2);
+      expect((part(container, 'clear-trigger') as HTMLElement).hidden).toBe(true);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('still submits the value', () => {
+      const { container } = render(
+        <form>
+          <Combobox
+            label="Properties"
+            name="properties[]"
+            options={PROPERTIES}
+            multiple
+            readOnly
+            defaultValue={chosen}
+          />
+        </form>,
+      );
+      const data = new FormData(container.querySelector('form')!);
+      expect(data.getAll('properties[]')).toEqual(chosen);
+    });
+  });
+  it('describes the input with aria-describedby, then the hint and the error', () => {
+    const { container } = render(
+      <Combobox
+        id="owner"
+        label="Owner"
+        options={PROPERTIES}
+        hint="The person responsible."
+        error="Choose an owner."
+        aria-describedby="row-error"
+      />,
+    );
+    expect(input().getAttribute('aria-describedby')).toBe('row-error owner-hint owner-error');
+    expect(container.querySelector('.apui-combobox')!.hasAttribute('aria-describedby')).toBe(false);
+  });
+  it('closes an open listbox and refuses choices once readonly turns on', async () => {
+    const onValueChange = vi.fn();
+    const { container, rerender } = render(
+      <Combobox
+        label="Property"
+        options={PROPERTIES}
+        portal={false}
+        defaultOpen
+        onValueChange={onValueChange}
+      />,
+    );
+    const content = part(container, 'content') as HTMLElement;
+    expect(content.hidden).toBe(false);
+    await interact(() =>
+      rerender(
+        <Combobox
+          label="Property"
+          options={PROPERTIES}
+          portal={false}
+          defaultOpen
+          readonly
+          onValueChange={onValueChange}
+        />,
+      ),
+    );
+    expect(content.hidden).toBe(true);
+    await interact(() => fireEvent.click(parts(container, 'item')[0]!));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(input().value).toBe('');
   });
 });

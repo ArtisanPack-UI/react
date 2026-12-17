@@ -13,8 +13,17 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cx, devWarnOnce, flag, hasContent, type PartClasses } from '../../../internal/parts';
 import { isSafeMediaSrc, safeHref } from '../../../internal/url';
 
-/** The surface of a {@link Card}. */
-export type CardSurface = 'default' | 'raised' | 'sunken' | 'glass';
+/**
+ * The surface of a {@link Card}. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type CardSurface =
+  | 'default'
+  | 'raised'
+  | 'sunken'
+  | 'glass-subtle'
+  | 'glass'
+  | 'glass-strong';
 
 /** The parts a {@link Card} accepts extra classes for. */
 export type CardPart =

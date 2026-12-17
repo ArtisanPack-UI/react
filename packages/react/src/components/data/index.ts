@@ -28,12 +28,43 @@ export { ProgressRadial } from './ProgressRadial/ProgressRadial';
 export type { ProgressRadialProps, ProgressRadialPart } from './ProgressRadial/ProgressRadial';
 
 export { Stat } from './Stat/Stat';
-export type { StatProps, StatColor, StatPart, StatSize, StatTrend } from './Stat/Stat';
+export type {
+  StatProps,
+  StatColor,
+  StatPart,
+  StatSize,
+  StatTrend,
+  StatSentiment,
+  StatDeltaState,
+} from './Stat/Stat';
+export { formatNumber, formatDelta, formatShare } from '@artisanpack-ui/behavior';
+export type {
+  NumberFormatOptions,
+  NumberStyle,
+  NumberNotation,
+  NumberStrings,
+  DeltaFormatOptions,
+  FormattedDelta,
+  DeltaTrend,
+  DeltaSentiment,
+  DeltaState,
+  ShareFormatOptions,
+  FormattedShare,
+  SampleSize,
+} from '@artisanpack-ui/behavior';
 
 export { KpiCard } from './KpiCard/KpiCard';
 export type { KpiCardProps, KpiCardPart, KpiCardStat, KpiCardTarget } from './KpiCard/KpiCard';
 
-export { Timeline, TimelineItem } from './Timeline/Timeline';
+export { SummaryCallout } from './SummaryCallout/SummaryCallout';
+export type {
+  SummaryCalloutProps,
+  SummaryCalloutVariant,
+  SummaryCalloutState,
+  SummaryCalloutPart,
+} from './SummaryCallout/SummaryCallout';
+
+export { Timeline, TimelineItem, groupTimelineSessions } from './Timeline/Timeline';
 export type {
   TimelineProps,
   TimelineItemProps,
@@ -41,7 +72,22 @@ export type {
   TimelineColor,
   TimelinePart,
   TimelineVariant,
+  TimelineHeadingLevel,
+  TimelineDay,
+  TimelineDevice,
+  TimelineSession,
+  TimelineSessionEvent,
+  TimelineSessionInput,
+  TimelineSessionOptions,
 } from './Timeline/Timeline';
+
+export { EventLog, eventLogStrings } from './EventLog/EventLog';
+export type {
+  EventLogProps,
+  EventLogPart,
+  EventLogEntry,
+  EventLogStrings,
+} from './EventLog/EventLog';
 
 export { Code } from './Code/Code';
 export type { CodeProps, CodePart } from './Code/Code';
@@ -61,6 +107,7 @@ export type {
   TablePart,
   TableSort,
   TableSortConfig,
+  TableSurface,
 } from './Table/Table';
 
 export { Calendar } from './Calendar/Calendar';
@@ -76,8 +123,49 @@ export type {
 export { Sparkline } from './Sparkline/Sparkline';
 export type { SparklineProps, SparklinePart, SparklineVariant } from './Sparkline/Sparkline';
 
-export { Chart } from './Chart/Chart';
-export type { ChartProps, ChartSeries, ChartType, ChartPart, ChartNotation } from './Chart/Chart';
+export { Chart, chartStrings } from './Chart/Chart';
+export type {
+  ChartProps,
+  ChartSeries,
+  ChartType,
+  ChartPart,
+  ChartNotation,
+  ChartOrientation,
+  ChartAt,
+  ChartAnnotationInput,
+  ChartAnomalyInput,
+  ChartRangeInput,
+  ChartThresholdInput,
+  ChartBandInput,
+  ChartExpected,
+  ChartStrings,
+  ChartAnnotationSelect,
+  ChartAnomalySelect,
+  ChartMarkSelect,
+} from './Chart/Chart';
+
+export { FunnelChart, funnelChartStrings } from './FunnelChart/FunnelChart';
+export { GeoMap, geoMapStrings } from './GeoMap/GeoMap';
+export type {
+  GeoMapProps,
+  GeoMapPart,
+  GeoMapTileSelect,
+  GeoMapDatum,
+  GeoMapLayout,
+  GeoMapState,
+  GeoMapStrings,
+  GeoTileInput,
+} from './GeoMap/GeoMap';
+export type {
+  FunnelChartProps,
+  FunnelChartPart,
+  FunnelChartStrings,
+  FunnelGroupInput,
+  FunnelGroupSelect,
+  FunnelLayout,
+  FunnelStepInput,
+  FunnelStepSelect,
+} from './FunnelChart/FunnelChart';
 
 export { ImageGallery } from './ImageGallery/ImageGallery';
 export type {

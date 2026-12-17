@@ -67,6 +67,8 @@ For a locale the package doesn't ship, start from `en.json` and translate its va
 
 A label prop always wins over the catalogue, whatever the locale. `<Dialog closeLabel="Dismiss">` keeps "Dismiss" under a Spanish provider. Use the props for one-off wording and the catalogue for the language.
 
+Components added in 2.2 take a `strings` object instead of separate label props, such as `<SaveStatus strings={{ saved: 'Stored' }} />`. Each key you pass wins over the catalogue, and the keys you leave out still come from it. Some components export their defaults through a translator, such as `chartStrings`, `filterChipStrings` and `dashboardGridStrings` (see [Hooks and Utilities](utilities.md)).
+
 ## Placeholders and plurals
 
 Strings fill `{name}` placeholders, such as `{count}`. Strings with plural forms separate them with `|`, one per CLDR plural category the locale uses, in the order zero, one, two, few, many, other. English has two forms, Japanese one, Arabic six:
@@ -79,9 +81,18 @@ Strings fill `{name}` placeholders, such as `{count}`. Strings with plural forms
 
 The form is picked with `Intl.PluralRules` for the provider's locale. When a translation has a different number of forms than the locale's categories, `one` takes the first form and every other count the last.
 
-## Dates
+## Dates and numbers
 
-`DatePicker` and `Calendar` format dates in the provider's locale unless given their own `locale` prop.
+These components format dates, times and numbers in the provider's locale unless given their own `locale` prop:
+
+- `DatePicker` and `Calendar`
+- `Chart`, `FunnelChart` and `GeoMap` (axis labels, values, tooltips and tables)
+- `GlobalBar` (the date range)
+- `SaveStatus`, `LiveIndicator` and `EventLog` (relative times and counts)
+
+Without a provider or a `locale` prop, most use the runtime's default locale (GlobalBar uses `en-US`), which can differ between the server and the browser. When you render on the server, set the locale on the provider so both use the same locale.
+
+A shared locale doesn't make clock times match on its own: they also depend on the time zone. `EventLog` shows its row times in the runtime's time zone unless given `timeZone`, so a server in UTC and a browser in Los Angeles word the same timestamp differently. Pass the same explicit `timeZone` (the user's, sent from your server) on both renders, as with [`groupTimelineSessions`](components/data/timeline.md).
 
 ## Translating your own text
 
@@ -107,7 +118,36 @@ function ResultCount({ count }: { count: number }) {
 | `tChoice(key, count, params?)` | Picks the plural form for `count`, then fills `{count}` and the other placeholders.          |
 | `locale`                       | The provider's locale as a BCP 47 tag (`pt_BR` becomes `pt-BR`), or `undefined` without one. |
 
-Outside React, `createTranslator(locale, messages)` builds the same translator. `formatMessage`, `selectPluralForm` and `toLanguageTag` are exported too.
+Outside React, the same functions are exported from the package root and `/i18n`:
+
+| Function                                  | Returns      | What it does                                                                                                                                                                                                                           |
+| ----------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTranslator(locale?, messages?)`    | `Translator` | Builds the same translator a provider gives, from a locale and a catalogue. Without a locale it's English.                                                                                                                             |
+| `formatMessage(text, params?)`            | `string`     | Fills each `{name}` placeholder in `text` with its value from `params`.                                                                                                                                                                |
+| `selectPluralForm(forms, count, locale?)` | `string`     | Picks the form for `count` from `\|`-separated `forms` under the locale's plural rules (`'en'` by default). When the number of forms doesn't match the locale's categories, `one` takes the first form and every other count the last. |
+| `toLanguageTag(locale)`                   | `string`     | Turns a Laravel locale (`pt_BR`) into a BCP 47 tag (`pt-BR`).                                                                                                                                                                          |
+
+### Types
+
+```ts
+import type {
+  TranslateChoiceFunction,
+  TranslateFunction,
+  TranslationMessages,
+  TranslationParams,
+  TranslationProviderProps,
+  Translator,
+} from '@artisanpack-ui/react';
+```
+
+| Type                       | Shape                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `TranslationProviderProps` | `locale` (required: a BCP 47 tag or a Laravel locale), `messages` and `children`.            |
+| `TranslationMessages`      | A catalogue: `Readonly<Record<string, string>>`, English source text to translation.         |
+| `TranslationParams`        | Placeholder values: `Readonly<Record<string, string \| number>>`.                            |
+| `Translator`               | What `useTranslator()` and `createTranslator()` return: `t`, `tChoice` and `locale`.         |
+| `TranslateFunction`        | `(key: string, params?: TranslationParams) => string`, the type of `t`.                      |
+| `TranslateChoiceFunction`  | `(key: string, count: number, params?: TranslationParams) => string`, the type of `tChoice`. |
 
 ## With Laravel and Inertia
 
@@ -146,4 +186,4 @@ Declare `locale` on `SharedPageProps` to type it everywhere; see [TypeScript](ty
 
 ## AI components
 
-The [AI Components](ai-components.md) read the provider too. Their `labels` prop still wins over it, string by string.
+The [AI Components](components/ai.md) read the provider too. Their `labels` prop still wins over it, string by string.

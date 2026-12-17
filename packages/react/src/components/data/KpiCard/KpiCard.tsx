@@ -14,12 +14,25 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
 import { IconPart } from '../../../internal/icon';
-import { cx, hasContent, type PartClasses } from '../../../internal/parts';
+import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
 import { Progress } from '../Progress/Progress';
 import { Sparkline } from '../Sparkline/Sparkline';
-import { StatDeltaPart, statDelta, statTrend, type StatColor, type StatTrend } from '../Stat/Stat';
+import {
+  StatDeltaPart,
+  hasStatDelta,
+  statDelta,
+  statDeltaState,
+  statSentiment,
+  statTrend,
+  useStatDeltaLabels,
+  useStatLive,
+  type StatColor,
+  type StatDeltaState,
+  type StatSentiment,
+  type StatTrend,
+} from '../Stat/Stat';
 
-/** The metric a {@link KpiCard} shows: Stat's props. */
+/** The metric a {@link KpiCard} shows: Stat's props, passed to the same delta and value. */
 export interface KpiCardStat {
   /** What the metric measures. */
   label?: ReactNode;
@@ -45,6 +58,20 @@ export interface KpiCardStat {
   downLabel?: string;
   /** Hidden text before a flat delta. @defaultValue `'No change'` */
   flatLabel?: string;
+  /** Whether the change is good, bad or neither, apart from its direction. */
+  sentiment?: StatSentiment;
+  /** A value, a New pill, or a dash with nothing to compare. @defaultValue `'value'` */
+  deltaState?: StatDeltaState;
+  /** The value changes in place, crossfading a new number. @defaultValue `false` */
+  live?: boolean;
+  /** Hidden text after the direction when positive. @defaultValue `'Better'` */
+  positiveLabel?: string;
+  /** Hidden text after the direction when negative. @defaultValue `'Worse'` */
+  negativeLabel?: string;
+  /** The pill's text when `deltaState` is `new`. @defaultValue `'New'` */
+  newLabel?: string;
+  /** Hidden text for the dash when `deltaState` is `missing`. @defaultValue `'No data to compare'` */
+  missingLabel?: string;
 }
 
 /** Progress toward a goal. */
@@ -142,8 +169,21 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(
     const sparklineLabel = sparklineLabelProp ?? t('Trend from {first} to {latest}');
     const targetLabel = targetLabelProp ?? t('{percent}% of goal');
     const color = stat.color ?? 'neutral';
+    const labels = useStatDeltaLabels({
+      up: stat.upLabel,
+      down: stat.downLabel,
+      flat: stat.flatLabel,
+      positive: stat.positiveLabel,
+      negative: stat.negativeLabel,
+      new: stat.newLabel,
+      missing: stat.missingLabel,
+    });
+    const live = stat.live === true;
+    const setRoot = useStatLive(ref, live);
     const delta = statDelta(stat.delta, stat.change);
     const trend = statTrend(stat.trend, stat.change);
+    const deltaState = statDeltaState(stat.deltaState);
+    const showDelta = hasStatDelta(delta, deltaState);
     const iconName = typeof stat.icon === 'string' ? stat.icon : undefined;
     const iconNode = typeof stat.icon === 'string' ? undefined : stat.icon;
     const hasIcon = iconName !== undefined || hasContent(iconNode);
@@ -153,7 +193,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(
     return (
       <div
         {...rest}
-        ref={ref}
+        ref={setRoot}
         className={cx('apui-card apui-kpi-card', classes.root, className)}
         data-color={color}
       >
@@ -180,7 +220,12 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(
         ) : null}
         <div className={classes.row} data-scope="kpi-card" data-part="row">
           <div className={classes.summary} data-scope="kpi-card" data-part="summary">
-            <span className={classes.value} data-scope="kpi-card" data-part="value">
+            <span
+              className={classes.value}
+              data-scope="kpi-card"
+              data-part="value"
+              data-live={flag(live)}
+            >
               {stat.value}
               {hasContent(stat.unit) ? (
                 <span className={classes.unit} data-scope="kpi-card" data-part="unit">
@@ -188,18 +233,16 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(
                 </span>
               ) : null}
             </span>
-            {hasContent(delta) || hasContent(stat.description) ? (
+            {showDelta || hasContent(stat.description) ? (
               <span className={classes.foot} data-scope="kpi-card" data-part="foot">
-                {hasContent(delta) ? (
+                {showDelta ? (
                   <StatDeltaPart
                     scope="kpi-card"
                     delta={delta}
                     trend={trend}
-                    labels={{
-                      up: stat.upLabel ?? t('Increase'),
-                      down: stat.downLabel ?? t('Decrease'),
-                      flat: stat.flatLabel ?? t('No change'),
-                    }}
+                    sentiment={statSentiment(stat.sentiment)}
+                    state={deltaState}
+                    labels={labels}
                     className={classes.delta}
                   />
                 ) : null}

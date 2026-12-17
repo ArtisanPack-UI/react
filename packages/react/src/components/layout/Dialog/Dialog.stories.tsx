@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../form/Button/Button';
 import { Input } from '../../form/Input/Input';
 import { Dialog } from './Dialog';
+import { GlassBackdrop } from '../../../internal/story-backdrop';
 
 const meta: Meta<typeof Dialog> = {
   title: 'Layout/Dialog',
@@ -19,7 +20,7 @@ const meta: Meta<typeof Dialog> = {
   argTypes: {
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
     role: { control: 'select', options: ['dialog', 'alertdialog'] },
-    surface: { control: 'select', options: ['overlay', 'glass'] },
+    surface: { control: 'select', options: ['overlay', 'glass-subtle', 'glass', 'glass-strong'] },
     color: {
       control: 'select',
       options: ['primary', 'secondary', 'accent', 'neutral', 'success', 'warning', 'error', 'info'],
@@ -119,6 +120,28 @@ export const InPlace: Story = {
       <div style={{ position: 'relative', minHeight: 320 }}>
         <Story />
       </div>
+    ),
+  ],
+};
+
+/** glass-strong, the overlay level, open in place over a photo. */
+export const GlassStrong: Story = {
+  args: {
+    open: true,
+    modal: false,
+    portal: false,
+    surface: 'glass-strong',
+    icon: 'user',
+    title: 'Invite member',
+    description: 'Members can edit every listing.',
+    children: "They'll get an email with a link to join the project.",
+    footer: <Button>Send invite</Button>,
+  },
+  decorators: [
+    (Story) => (
+      <GlassBackdrop minHeight={360}>
+        <Story />
+      </GlassBackdrop>
     ),
   ],
 };

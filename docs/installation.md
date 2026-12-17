@@ -24,7 +24,7 @@ npm install @artisanpack-ui/react @artisanpack-ui/css
 | Package                         | Why you need it                                                                                         |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `@artisanpack-ui/react`         | The components, the theme helpers, and the AI admin components on the `/ai` subpath.                    |
-| `@artisanpack-ui/css`           | The design system's styles. The components ship no CSS of their own.                                    |
+| `@artisanpack-ui/css`           | The design system's styles. The components ship no CSS of their own. 2.2 needs 1.1 or later.            |
 | `@artisanpack-ui/behavior`      | The behavior engine (focus, keyboard and ARIA). Installed for you as a dependency.                      |
 | `@zag-js/react`                 | The React adapter for the behavior engine's state machines. Installed for you as a dependency.          |
 | `@artisanpack-ui/react-laravel` | Optional. Helpers for Laravel apps built with Inertia. See [Laravel and Inertia](#laravel-and-inertia). |
@@ -92,6 +92,6 @@ npm install @artisanpack-ui/react-laravel @inertiajs/react
 
 They add Inertia navigation to Menu, Breadcrumbs, Pagination and Link, form helpers on Inertia's `useForm`, auth helpers and Laravel flash messages as toasts. See [Laravel and Inertia](laravel-inertia.md).
 
-## Upgrading from 1.x
+## Upgrading
 
-Version 2.0 replaces DaisyUI with `@artisanpack-ui/css` and renames some components and props. A codemod does most of the work. See [Upgrading from 1.x](upgrading.md).
+Version 2.2 needs `@artisanpack-ui/css` 1.1 or later: upgrade it with the components. Version 2.0 replaces DaisyUI with `@artisanpack-ui/css` and renames some components and props, and a codemod does most of the work. See [Upgrading](upgrading.md).

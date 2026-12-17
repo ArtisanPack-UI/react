@@ -12,6 +12,12 @@ meta_description: Fixes for unstyled components, theme flashes, hydration warnin
 
 **Fix:** Install `@artisanpack-ui/css` and import it once, in your app's entry or your Tailwind stylesheet. See [Load the CSS](installation.md#load-the-css).
 
+## New 2.2 components are unstyled, but older ones look right
+
+**Cause:** `@artisanpack-ui/css` is still on 1.0. Styles for the components and `glass-subtle`/`glass-strong` surfaces added in 2.2 exist only from 1.1, and upgrading `@artisanpack-ui/react` doesn't upgrade the CSS package.
+
+**Fix:** Run `npm install @artisanpack-ui/css@^1.1` and rebuild. See [From 2.1 to 2.2](upgrading.md#from-21-to-22).
+
 ## Tailwind restyles the components, or utilities don't override them
 
 **Cause:** The layer order line is missing, or it comes after `@import 'tailwindcss';`. Without it, Tailwind's Preflight and the design system's layers apply in the wrong order.

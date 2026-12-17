@@ -4,5 +4,6 @@ dist/
 .DS_Store
 coverage/
 storybook-static/
+.storybook/storybook.lock
 .idea/
 build/
