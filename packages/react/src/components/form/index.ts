@@ -198,8 +198,8 @@ export {
 
 export {
   FilterChip,
-  FILTER_CHIP_LABELS,
-  filterChipLabels,
+  FILTER_CHIP_STRINGS,
+  filterChipStrings,
   type FilterChipProps,
   type FilterChipPart,
   type FilterChipPlacement,

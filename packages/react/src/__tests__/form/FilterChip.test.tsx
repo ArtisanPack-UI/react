@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest';
 import { expectReactParity } from '@artisanpack-ui/testing/react';
 import {
-  FILTER_CHIP_LABELS,
+  FILTER_CHIP_STRINGS,
   FilterChip,
   type FilterChipProps,
 } from '../../components/form/FilterChip/FilterChip';
@@ -213,7 +213,7 @@ describe('FilterChip', () => {
   });
 
   it('exports the English defaults', () => {
-    expect(FILTER_CHIP_LABELS).toEqual({
+    expect(FILTER_CHIP_STRINGS).toEqual({
       separator: ':',
       join: ', ',
       more: '+{count}',

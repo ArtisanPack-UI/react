@@ -165,8 +165,13 @@ export interface GlobalBarStrings {
   clearAll?: string;
   clearAllCount?: string;
   more?: string;
-  /** May hold more plural forms separated by `|`. */
+  /**
+   * The more chip's name; `{count}` is the hidden filters. May hold more
+   * plural forms separated by `|`, which the locale's plural rules pick from
+   * (D-093).
+   */
   moreAccessible?: string;
+  /** `moreAccessible` when the count is one (the locale's `one` plural category). */
   moreAccessibleOne?: string;
   moreTitle?: string;
   remove?: string;

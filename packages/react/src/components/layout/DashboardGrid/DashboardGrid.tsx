@@ -10,7 +10,12 @@
  * Built on `useDashboardGrid` from `@artisanpack-ui/behavior/react`, the
  * controller every stack shares. It's controlled: `layout` comes in, and
  * `onLayoutChange` reports each drop, resize or removal for the app to store
- * and pass back. A change the app doesn't take is undone. Renders the
+ * and pass back. A change the app doesn't take is undone. Every move has a
+ * single-pointer alternative (WCAG 2.5.7): click the grip to pick a widget
+ * up, click a cell to put it there, and click the size chip to step its
+ * size. Each step is announced through the page's {@link Announcer} (D-073);
+ * the drag-and-drop engine's own live region speaks only when no Announcer
+ * heard it, so a page never has two regions saying it. Renders the
  * `.apui-dashboard-grid` markup contract styled by `@artisanpack-ui/css`;
  * parts are scoped `dashboard-grid`.
  *

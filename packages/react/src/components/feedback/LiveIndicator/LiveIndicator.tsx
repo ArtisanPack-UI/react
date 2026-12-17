@@ -74,7 +74,9 @@ export interface LiveIndicatorProps extends Omit<HTMLAttributes<HTMLSpanElement>
    * `updating`, `error`, `errorAt`, `justNow`, `announcePaused`,
    * `announceResumed`, `announceError`, `announceErrorOne`,
    * `announceErrorNow`). `{time}` is the relative time and `{seconds}` the
-   * retry wait. Keys you leave out keep their translated defaults.
+   * retry wait. `announceError` may hold more plural forms separated by `|`
+   * (D-093), and `announceErrorOne` is its form for one second. Keys you
+   * leave out keep their translated defaults.
    */
   strings?: LiveIndicatorStrings;
   /** Extra classes per part; `classes.root` merges with `className`. */

@@ -72,31 +72,31 @@ On form fields, every other native attribute (`name`, `autoComplete`, `aria-*`, 
 
 All in `/form`.
 
-| Component                                                                                                     | Also exported                            |
-| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| [Form](https://docs.artisanpackui.dev/documentation/design-system/components/form)                            |                                          |
-| [Fieldset](https://docs.artisanpackui.dev/documentation/design-system/components/fieldset)                    |                                          |
-| [Input](https://docs.artisanpackui.dev/documentation/design-system/components/input)                          |                                          |
-| [LockedField](https://docs.artisanpackui.dev/documentation/design-system/components/locked-field)             |                                          |
-| [Password](https://docs.artisanpackui.dev/documentation/design-system/components/password)                    | `passwordStrength`, `PASSWORD_LABELS`    |
-| [Pin](https://docs.artisanpackui.dev/documentation/design-system/components/pin)                              |                                          |
-| [Textarea](https://docs.artisanpackui.dev/documentation/design-system/components/textarea)                    |                                          |
-| [Select](https://docs.artisanpackui.dev/documentation/design-system/components/select)                        |                                          |
-| [Combobox](https://docs.artisanpackui.dev/documentation/design-system/components/combobox)                    |                                          |
-| [ConditionBuilder](https://docs.artisanpackui.dev/documentation/design-system/components/condition-builder)   | `conditionBuilderStrings`                |
-| [FilterChip](https://docs.artisanpackui.dev/documentation/design-system/components/filter-chip)               | `filterChipLabels`, `FILTER_CHIP_LABELS` |
-| [Checkbox](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox)                    |                                          |
-| [CheckboxGroup](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox-group)         |                                          |
-| [RadioGroup](https://docs.artisanpackui.dev/documentation/design-system/components/radio-group)               |                                          |
-| [SegmentedControl](https://docs.artisanpackui.dev/documentation/design-system/components/segmented-control)   |                                          |
-| [Toggle](https://docs.artisanpackui.dev/documentation/design-system/components/toggle)                        |                                          |
-| [Range](https://docs.artisanpackui.dev/documentation/design-system/components/range)                          |                                          |
-| [Rating](https://docs.artisanpackui.dev/documentation/design-system/components/rating)                        |                                          |
-| [ColorPicker](https://docs.artisanpackui.dev/documentation/design-system/components/color-picker)             |                                          |
-| [DatePicker](https://docs.artisanpackui.dev/documentation/design-system/components/date-picker)               |                                          |
-| [File](https://docs.artisanpackui.dev/documentation/design-system/components/file)                            | `formatFileSize`                         |
-| [Signature](https://docs.artisanpackui.dev/documentation/design-system/components/signature)                  |                                          |
-| [ValidationSummary](https://docs.artisanpackui.dev/documentation/design-system/components/validation-summary) |                                          |
+| Component                                                                                                     | Also exported                              |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Form](https://docs.artisanpackui.dev/documentation/design-system/components/form)                            |                                            |
+| [Fieldset](https://docs.artisanpackui.dev/documentation/design-system/components/fieldset)                    |                                            |
+| [Input](https://docs.artisanpackui.dev/documentation/design-system/components/input)                          |                                            |
+| [LockedField](https://docs.artisanpackui.dev/documentation/design-system/components/locked-field)             |                                            |
+| [Password](https://docs.artisanpackui.dev/documentation/design-system/components/password)                    | `passwordStrength`, `PASSWORD_LABELS`      |
+| [Pin](https://docs.artisanpackui.dev/documentation/design-system/components/pin)                              |                                            |
+| [Textarea](https://docs.artisanpackui.dev/documentation/design-system/components/textarea)                    |                                            |
+| [Select](https://docs.artisanpackui.dev/documentation/design-system/components/select)                        |                                            |
+| [Combobox](https://docs.artisanpackui.dev/documentation/design-system/components/combobox)                    |                                            |
+| [ConditionBuilder](https://docs.artisanpackui.dev/documentation/design-system/components/condition-builder)   | `conditionBuilderStrings`                  |
+| [FilterChip](https://docs.artisanpackui.dev/documentation/design-system/components/filter-chip)               | `filterChipStrings`, `FILTER_CHIP_STRINGS` |
+| [Checkbox](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox)                    |                                            |
+| [CheckboxGroup](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox-group)         |                                            |
+| [RadioGroup](https://docs.artisanpackui.dev/documentation/design-system/components/radio-group)               |                                            |
+| [SegmentedControl](https://docs.artisanpackui.dev/documentation/design-system/components/segmented-control)   |                                            |
+| [Toggle](https://docs.artisanpackui.dev/documentation/design-system/components/toggle)                        |                                            |
+| [Range](https://docs.artisanpackui.dev/documentation/design-system/components/range)                          |                                            |
+| [Rating](https://docs.artisanpackui.dev/documentation/design-system/components/rating)                        |                                            |
+| [ColorPicker](https://docs.artisanpackui.dev/documentation/design-system/components/color-picker)             |                                            |
+| [DatePicker](https://docs.artisanpackui.dev/documentation/design-system/components/date-picker)               |                                            |
+| [File](https://docs.artisanpackui.dev/documentation/design-system/components/file)                            | `formatFileSize`                           |
+| [Signature](https://docs.artisanpackui.dev/documentation/design-system/components/signature)                  |                                            |
+| [ValidationSummary](https://docs.artisanpackui.dev/documentation/design-system/components/validation-summary) |                                            |
 
 **LockedField security:** the lock is presentation only. The server must still refuse a change to a setting the config fixes, whatever the form sends.
 
