@@ -96,6 +96,14 @@ export { Radio } from './Radio/Radio';
 export type { RadioProps, RadioOption } from './Radio/Radio';
 
 export { RadioGroup } from './RadioGroup/RadioGroup';
+
+export { SegmentedControl } from './SegmentedControl/SegmentedControl';
+export type {
+  SegmentedControlProps,
+  SegmentedControlOption,
+  SegmentedControlPart,
+  SegmentedControlSize,
+} from './SegmentedControl/SegmentedControl';
 export type {
   RadioGroupProps,
   RadioGroupOption,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Table } from './Table';
 import type { TableKey, TableSort } from './Table';
+import { GLASS_LEVELS, GlassBackdrop } from '../../../internal/story-backdrop';
 
 const meta: Meta<typeof Table> = {
   title: 'Data Display/Table',
@@ -109,4 +110,23 @@ export const Empty: Story = {
 
 export const Glass: Story = {
   args: { title: 'Transaction history', headers, rows, surface: 'glass' },
+};
+
+/** The glass levels over a photo. */
+export const GlassLevels: Story = {
+  render: () => (
+    <GlassBackdrop>
+      <div style={{ display: 'grid', gap: 16 }}>
+        {GLASS_LEVELS.map((surface) => (
+          <Table
+            key={surface}
+            title={surface}
+            headers={headers}
+            rows={rows.slice(0, 3)}
+            surface={surface}
+          />
+        ))}
+      </div>
+    </GlassBackdrop>
+  ),
 };

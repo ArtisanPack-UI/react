@@ -81,3 +81,13 @@ export type {
   GlobalBarStrings,
   GlobalBarLinkCopy,
 } from './GlobalBar/GlobalBar';
+
+export { Outline } from './Outline/Outline';
+export type {
+  OutlineProps,
+  OutlinePart,
+  OutlineEntry,
+  OutlineLayout,
+  OutlineNode,
+  OutlineTarget,
+} from './Outline/Outline';

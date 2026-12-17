@@ -25,8 +25,11 @@ export type DrawerSide = 'end' | 'start' | 'bottom';
 /** The panel's width of a {@link Drawer} at the start or end side. */
 export type DrawerSize = 'sm' | 'md' | 'lg';
 
-/** The panel's surface of a {@link Drawer}. */
-export type DrawerSurface = 'overlay' | 'glass';
+/**
+ * The panel's surface of a {@link Drawer}. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type DrawerSurface = 'overlay' | 'glass-subtle' | 'glass' | 'glass-strong';
 
 /** The parts a {@link Drawer} accepts extra classes for. `root` is the panel. */
 export type DrawerPart =

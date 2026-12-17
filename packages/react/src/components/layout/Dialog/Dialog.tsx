@@ -22,8 +22,11 @@ import { Button } from '../../form/Button/Button';
 /** The panel's width of a {@link Dialog}. */
 export type DialogSize = 'sm' | 'md' | 'lg';
 
-/** The panel's surface of a {@link Dialog}. */
-export type DialogSurface = 'overlay' | 'glass';
+/**
+ * The panel's surface of a {@link Dialog}. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type DialogSurface = 'overlay' | 'glass-subtle' | 'glass' | 'glass-strong';
 
 /** The ARIA role of a {@link Dialog}. */
 export type DialogRole = 'dialog' | 'alertdialog';

@@ -71,6 +71,16 @@ export { announceFrom } from '@artisanpack-ui/behavior';
 export type { AnnouncerPoliteness } from '@artisanpack-ui/behavior';
 
 export { LiveIndicator } from './LiveIndicator/LiveIndicator';
+
+export { SaveStatus } from './SaveStatus/SaveStatus';
+export type {
+  SaveStatusProps,
+  SaveStatusSize,
+  SaveStatusPart,
+  SaveStatusState,
+  SaveStatusStrings,
+  SaveStatusTime,
+} from './SaveStatus/SaveStatus';
 export type {
   LiveIndicatorProps,
   LiveIndicatorSize,

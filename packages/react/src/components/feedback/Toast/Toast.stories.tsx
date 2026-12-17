@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../form/Button/Button';
 import { Toast } from './Toast';
 import { Toaster, toast } from './Toaster';
+import { GLASS_LEVELS, GlassBackdrop } from '../../../internal/story-backdrop';
 
 const meta: Meta<typeof Toast> = {
   title: 'Feedback/Toast',
@@ -21,7 +22,7 @@ const meta: Meta<typeof Toast> = {
       options: ['primary', 'secondary', 'accent', 'neutral', 'success', 'warning', 'error', 'info'],
     },
     variant: { control: 'select', options: ['default', 'inverse'] },
-    surface: { control: 'select', options: ['overlay', 'glass'] },
+    surface: { control: 'select', options: ['overlay', 'glass-subtle', 'glass', 'glass-strong'] },
   },
 };
 
@@ -88,5 +89,24 @@ export const WithToaster: Story = {
         </Button>
       </div>
     </>
+  ),
+};
+
+/** The glass levels over a photo; a toast is an overlay, so glass-strong fits it best. */
+export const GlassLevels: Story = {
+  render: () => (
+    <GlassBackdrop>
+      <div style={{ display: 'grid', gap: 12, maxWidth: 360 }}>
+        {GLASS_LEVELS.map((surface) => (
+          <Toast
+            key={surface}
+            surface={surface}
+            color="success"
+            title={surface}
+            description="Listing saved."
+          />
+        ))}
+      </div>
+    </GlassBackdrop>
   ),
 };

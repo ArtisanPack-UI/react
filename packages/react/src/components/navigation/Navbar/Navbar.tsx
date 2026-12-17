@@ -28,8 +28,11 @@ import { safeHref } from '../../../internal/url';
 /** A full-width bar or a rounded island. */
 export type NavbarLayout = 'bar' | 'island';
 
-/** The bar's surface. */
-export type NavbarSurface = 'default' | 'glass';
+/**
+ * The bar's surface. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type NavbarSurface = 'default' | 'glass-subtle' | 'glass' | 'glass-strong';
 
 /** The parts a {@link Navbar} accepts extra classes for. `root` is the header. */
 export type NavbarPart = 'root' | 'brand' | 'links' | 'link' | 'search' | 'actions';

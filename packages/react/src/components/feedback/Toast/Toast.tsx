@@ -34,8 +34,11 @@ export type ToastColor =
 /** Visual treatment of a {@link Toast}. */
 export type ToastVariant = 'default' | 'inverse';
 
-/** The surface of a {@link Toast}. */
-export type ToastSurface = 'overlay' | 'glass';
+/**
+ * The surface of a {@link Toast}. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type ToastSurface = 'overlay' | 'glass-subtle' | 'glass' | 'glass-strong';
 
 /** The parts a {@link Toast} accepts extra classes for. */
 export type ToastPart = 'root' | 'icon' | 'title' | 'description' | 'actions' | 'closeTrigger';

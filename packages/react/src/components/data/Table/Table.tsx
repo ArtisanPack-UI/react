@@ -111,8 +111,8 @@ export interface TableProps<Row = Record<string, unknown>> extends Omit<
   label?: string;
   /** Row height, padding and type size. Unset follows the page's density. */
   density?: 'compact' | 'default' | 'comfortable';
-  /** `glass` puts the table on a translucent surface. @defaultValue `'default'` */
-  surface?: 'default' | 'glass';
+  /** The glass levels put the table on a translucent surface: `glass-subtle` for chrome, `glass` for content, `glass-strong` for overlays. @defaultValue `'default'` */
+  surface?: 'default' | 'glass-subtle' | 'glass' | 'glass-strong';
   /** Keeps the header row in view while the rows scroll. @defaultValue `true` */
   stickyHeader?: boolean;
   /** Hides the header row visually; screen readers still announce it. @defaultValue `false` */

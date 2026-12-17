@@ -31,8 +31,11 @@ export type AlertColor =
 /** Visual treatment of an {@link Alert}. */
 export type AlertVariant = 'soft' | 'outline' | 'solid';
 
-/** The surface of an {@link Alert}. */
-export type AlertSurface = 'default' | 'glass';
+/**
+ * The surface of an {@link Alert}. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type AlertSurface = 'default' | 'glass-subtle' | 'glass' | 'glass-strong';
 
 /** The parts an {@link Alert} accepts extra classes for. */
 export type AlertPart = 'root' | 'icon' | 'title' | 'description' | 'actions' | 'closeTrigger';

@@ -20,7 +20,7 @@ const meta: Meta<typeof Drawer> = {
   argTypes: {
     side: { control: 'select', options: ['end', 'start', 'bottom'] },
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
-    surface: { control: 'select', options: ['overlay', 'glass'] },
+    surface: { control: 'select', options: ['overlay', 'glass-subtle', 'glass', 'glass-strong'] },
   },
 };
 
