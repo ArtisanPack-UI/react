@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react';
+import { StrictMode, createRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -1003,6 +1003,99 @@ describe('ConditionBuilder conditions on the server', () => {
           group.getAttribute('label'),
         ),
       ).toEqual(['Account', 'Traffic']);
+    });
+
+    it("gives padded rows ids the stored rows don't already have when min rises", () => {
+      const onValueChange = vi.fn();
+      const { container, rerender } = render(
+        <Controlled initial={[]} min={1} onValueChange={onValueChange} />,
+      );
+      expect(rowsOf(container)).toHaveLength(1);
+      rerender(<Controlled initial={[]} min={2} onValueChange={onValueChange} />);
+      const rows = rowsOf(container);
+      expect(rows).toHaveLength(2);
+      const ids = rows.map((row) => row.getAttribute('data-id'));
+      expect(new Set(ids).size).toBe(2);
+      fireEvent.change(valueField(rows[0]!).querySelector('select')!, {
+        target: { value: 'team' },
+      });
+      const [first, second] = rowsOf(container);
+      expect(valueField(first!).querySelector('select')!.value).toBe('team');
+      expect(valueField(second!).querySelector('select')!.value).not.toBe('team');
+      const last = onValueChange.mock.calls.at(-1)![0] as Condition[];
+      expect(last.map((row) => row.value)).toEqual(['team', '']);
+    });
+
+    it("gives id-less rows ids the other rows don't already have", () => {
+      const onValueChange = vi.fn();
+      function Rows() {
+        const [conditions, setConditions] = useState<Condition[] | null>(null);
+        return (
+          <ConditionBuilder
+            properties={properties}
+            value={
+              conditions ?? ([{ property: 'coupon', operator: 'is', value: 'A' }] as Condition[])
+            }
+            onValueChange={(next) => {
+              onValueChange(next);
+              // Keep the seeded row and add another id-less one at index 0.
+              if (conditions === null)
+                setConditions([
+                  { property: 'coupon', operator: 'is', value: 'B' } as Condition,
+                  ...next,
+                ]);
+            }}
+          />
+        );
+      }
+      const { container } = render(<Rows />);
+      const ids = rowsOf(container).map((row) => row.getAttribute('data-id'));
+      expect(ids).toHaveLength(2);
+      expect(new Set(ids).size).toBe(2);
+    });
+
+    it('shows identical errors again when Save clones the unchanged rows', () => {
+      function CloneOnSave() {
+        const [conditions, setConditions] = useState<Condition[]>([
+          { id: 'c1', property: 'seats', operator: 'eq', value: '' },
+        ]);
+        const [errors, setErrors] = useState({});
+        return (
+          <>
+            <ConditionBuilder
+              value={conditions}
+              onValueChange={setConditions}
+              properties={properties}
+              errors={errors}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const copy = conditions.map((row) => ({ ...row }));
+                setConditions(copy);
+                setErrors(validateConditions(copy, properties));
+              }}
+            >
+              Save
+            </button>
+          </>
+        );
+      }
+      const { container } = render(
+        <StrictMode>
+          <CloneOnSave />
+        </StrictMode>,
+      );
+      const save = screen.getByRole('button', { name: 'Save' });
+      const input = () => screen.getByRole('spinbutton', { name: 'Value' });
+      fireEvent.click(save);
+      expect(q(container, 'rowError')!.textContent).toBe('Enter a value.');
+      fireEvent.change(input(), { target: { value: '3' } });
+      fireEvent.change(input(), { target: { value: '' } });
+      expect(q(container, 'rowError')).toBeNull();
+      fireEvent.click(save);
+      expect(q(container, 'rowError')!.textContent).toBe('Enter a value.');
+      expect(input().getAttribute('aria-invalid')).toBe('true');
     });
 
     it("keeps a callback ref's cleanup", () => {

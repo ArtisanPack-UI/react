@@ -125,9 +125,11 @@ export interface ConditionBuilderProps extends Omit<
    *
    * A new `errors` object shows its messages again, even when they match the
    * last ones, so a resubmission that fails the same way shows them again.
-   * The exception is the render that carries an edit: an object that is new
-   * only because the parent re-rendered with the edited rows doesn't bring
-   * back the message the edit just hid. Keep `errors` in state (or a server
+   * The exception is the render that carries an edit made in the builder (a
+   * field changed, or a row added or removed): an object that is new only
+   * because the parent re-rendered with the edited rows doesn't bring back
+   * the message the edit just hid. Rows replaced with an unchanged copy, such
+   * as a Save handler that clones them, don't count as an edit. Keep `errors` in state (or a server
    * response, or `useMemo`) rather than building it inline: an object rebuilt
    * on every render brings hidden messages back whenever the parent
    * re-renders for another reason. Passing `undefined` clears every message.
@@ -221,8 +223,11 @@ const errorsKey = (errors: ConditionErrors | undefined) => JSON.stringify(errors
 
 /**
  * Gives rows without an id a deterministic one (`c-{seed}-{index}`) and pads
- * to `min` the same way, so rows built on render have the same ids on the
- * server and in the browser. Returns `rows` itself when nothing changes.
+ * to `min` the same way (`c-{seed}-p{n}`), so rows built on render have the
+ * same ids on the server and in the browser. An id a row already has is
+ * skipped, so a padded row stored by the parent and padded again under a
+ * higher `min` doesn't share its id. Returns `rows` itself when nothing
+ * changes.
  */
 function seedConditions(
   rows: Condition[] | undefined,
@@ -232,16 +237,28 @@ function seedConditions(
 ): Condition[] {
   const input = Array.isArray(rows) ? rows : [];
   let changed = !Array.isArray(rows);
+  const taken = new Set<string>();
+  for (const row of input) {
+    if (row && typeof row === 'object' && typeof row.id === 'string' && row.id) taken.add(row.id);
+  }
+  const fresh = (base: string) => {
+    let id = base;
+    for (let suffix = 1; taken.has(id); suffix += 1) id = `${base}-${suffix}`;
+    taken.add(id);
+    return id;
+  };
   const out = input.map((row, index) => {
     if (!row || typeof row !== 'object' || (typeof row.id === 'string' && row.id)) return row;
     changed = true;
-    return { ...row, id: `c-${seed}-${index}` };
+    return { ...row, id: fresh(`c-${seed}-${index}`) };
   });
   const objects = out.filter((row) => row && typeof row === 'object').length;
   if (objects < min) {
     const offered = conditionProperties(properties);
+    let next = 0;
     for (let index = 0; index < min - objects; index += 1) {
-      out.push(createCondition(offered, `c-${seed}-p${index}`));
+      while (taken.has(`c-${seed}-p${next}`)) next += 1;
+      out.push(createCondition(offered, fresh(`c-${seed}-p${next}`)));
     }
     changed = true;
   }
@@ -346,30 +363,49 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
       announce,
     });
 
+    // `edited` is set by this builder's own add, remove and field handlers,
+    // and read (then cleared) on the next render that brings new rows or new
+    // errors. A render is an edit only when that flag is set and the rows'
+    // content changed, so a parent that clones unchanged rows on Save still
+    // gets its identical errors shown again.
     const [tracked, setTracked] = useState(() => ({
       rows: api.conditions,
+      rowsKey: JSON.stringify(api.conditions),
       errors,
       key: errorsKey(errors),
       shown: errors ?? NO_ERRORS,
+      edited: false,
     }));
     let shownErrors = tracked.shown;
     if (tracked.rows !== api.conditions || tracked.errors !== errors) {
       const fresh = tracked.errors !== errors;
       const key = fresh ? errorsKey(errors) : tracked.key;
+      const rowsKey =
+        tracked.rows === api.conditions ? tracked.rowsKey : JSON.stringify(api.conditions);
+      const edit = tracked.edited && rowsKey !== tracked.rowsKey;
       // New content always shows. The same content in a new object shows
       // again too, unless this render also carries an edit to the rows.
-      if (fresh && (key !== tracked.key || tracked.rows === api.conditions)) {
+      if (fresh && (key !== tracked.key || !edit)) {
         shownErrors = errors ?? NO_ERRORS;
       }
-      setTracked({ rows: api.conditions, errors, key, shown: shownErrors });
+      setTracked({
+        rows: api.conditions,
+        rowsKey,
+        errors,
+        key,
+        shown: shownErrors,
+        edited: false,
+      });
     }
+    const markEdited = () =>
+      setTracked((previous) => (previous.edited ? previous : { ...previous, edited: true }));
     const errorFor = (rowId: string, field: Field) => shownErrors[rowId]?.[field] ?? '';
     const hideError = (rowId: string, field: Field) =>
       setTracked((previous) => {
         const row = previous.shown[rowId];
-        if (!row?.[field]) return previous;
+        if (!row?.[field]) return previous.edited ? previous : { ...previous, edited: true };
         const { [field]: _hidden, ...others } = row;
-        return { ...previous, shown: { ...previous.shown, [rowId]: others } };
+        return { ...previous, edited: true, shown: { ...previous.shown, [rowId]: others } };
       });
 
     const hintText = hint ?? stringsProp?.hint;
@@ -575,7 +611,10 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
               leadingIcon="x"
               aria-label={api.removeLabel(index, row)}
               disabled={disabled}
-              onClick={() => api.remove(row.id)}
+              onClick={() => {
+                markEdited();
+                api.remove(row.id);
+              }}
             />
           ) : null}
           {messages.length ? (
@@ -636,7 +675,10 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
             size="sm"
             leadingIcon="plus"
             disabled={disabled}
-            onClick={() => api.add()}
+            onClick={() => {
+              markEdited();
+              api.add();
+            }}
           >
             {text.add}
           </Button>
