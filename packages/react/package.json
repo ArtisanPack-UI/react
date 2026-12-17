@@ -60,13 +60,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@artisanpack-ui/behavior": "^1.0.0",
+    "@artisanpack-ui/behavior": "^1.1.0",
     "@zag-js/react": "~1.47.0"
   },
   "devDependencies": {
-    "@artisanpack-ui/css": "^1.0.0",
-    "@artisanpack-ui/manifest": "^1.0.0",
-    "@artisanpack-ui/testing": "^1.0.0",
+    "@artisanpack-ui/css": "^1.1.0",
+    "@artisanpack-ui/manifest": "^1.1.0",
+    "@artisanpack-ui/testing": "^1.1.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.14",

@@ -77,7 +77,37 @@ export { Sparkline } from './Sparkline/Sparkline';
 export type { SparklineProps, SparklinePart, SparklineVariant } from './Sparkline/Sparkline';
 
 export { Chart } from './Chart/Chart';
-export type { ChartProps, ChartSeries, ChartType, ChartPart, ChartNotation } from './Chart/Chart';
+export type {
+  ChartProps,
+  ChartSeries,
+  ChartType,
+  ChartPart,
+  ChartNotation,
+  ChartOrientation,
+  ChartAt,
+  ChartAnnotationInput,
+  ChartAnomalyInput,
+  ChartRangeInput,
+  ChartThresholdInput,
+  ChartBandInput,
+  ChartExpected,
+  ChartStrings,
+  ChartAnnotationSelect,
+  ChartAnomalySelect,
+  ChartMarkSelect,
+} from './Chart/Chart';
+
+export { FunnelChart } from './FunnelChart/FunnelChart';
+export type {
+  FunnelChartProps,
+  FunnelChartPart,
+  FunnelChartStrings,
+  FunnelGroupInput,
+  FunnelGroupSelect,
+  FunnelLayout,
+  FunnelStepInput,
+  FunnelStepSelect,
+} from './FunnelChart/FunnelChart';
 
 export { ImageGallery } from './ImageGallery/ImageGallery';
 export type {

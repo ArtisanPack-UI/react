@@ -15,9 +15,32 @@ const declaredProps: (keyof ChartProps)[] = [
   'prefix',
   'suffix',
   'notation',
+  'locale',
+  'labelEvery',
   'width',
   'height',
+  'orientation',
+  'limit',
+  'other',
+  'annotations',
+  'gaps',
+  'processing',
+  'anomalies',
+  'expected',
+  'patterns',
+  'directLabels',
+  'dimension',
+  'selected',
+  'threshold',
+  'band',
+  'strings',
   'classes',
+];
+
+const declaredEvents: (keyof ChartProps)[] = [
+  'onAnnotationSelect',
+  'onAnomalySelect',
+  'onMarkSelect',
 ];
 
 const weeks = ['W1', 'W2', 'W3', 'W4'];
@@ -37,8 +60,12 @@ const parts = (container: HTMLElement) => [
 
 describe('Chart', () => {
   it('matches the design-system manifest', async () => {
+    // The gate's generic samples don't name a category (processing,
+    // selected), label every category (labelEvery 1) or give threshold and
+    // band an `at`/`start`, so they draw nothing; the tests below cover them.
     await expectReactParity(Chart, 'Chart', {
-      declared: { props: declaredProps, events: [] },
+      declared: { props: declaredProps, events: declaredEvents },
+      ignoreEffects: ['labelEvery', 'processing', 'selected', 'threshold', 'band'],
     });
   });
 
@@ -112,6 +139,7 @@ describe('Chart', () => {
         'actions',
         'body',
         'plot',
+        'hatch',
         'grid',
         'axis',
         'area',

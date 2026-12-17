@@ -111,18 +111,19 @@ All in `/form`.
 
 ## Data display
 
-| Component                                                                                    | Subpath           | Also exported                                  |
-| -------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| [Badge](https://docs.artisanpackui.dev/documentation/design-system/components/badge)         | `/data`           |                                                |
-| [Avatar](https://docs.artisanpackui.dev/documentation/design-system/components/avatar)       | `/data`           | `AvatarGroup`, `avatarInitials`, `avatarColor` |
-| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)           | `/data`           |                                                |
-| [KpiCard](https://docs.artisanpackui.dev/documentation/design-system/components/kpi-card)    | `/data`           |                                                |
-| [Sparkline](https://docs.artisanpackui.dev/documentation/design-system/components/sparkline) | `/data`           |                                                |
-| [Table](https://docs.artisanpackui.dev/documentation/design-system/components/table)         | `/data`           | `tableValue`                                   |
-| [Chart](https://docs.artisanpackui.dev/documentation/design-system/components/chart)         | `/data`, `/chart` |                                                |
-| [Timeline](https://docs.artisanpackui.dev/documentation/design-system/components/timeline)   | `/data`           | `TimelineItem`                                 |
-| [ListItem](https://docs.artisanpackui.dev/documentation/design-system/components/list-item)  | `/layout`         | `List`                                         |
-| [Calendar](https://docs.artisanpackui.dev/documentation/design-system/components/calendar)   | `/data`           |                                                |
+| Component                                                                                         | Subpath           | Also exported                                  |
+| ------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
+| [Badge](https://docs.artisanpackui.dev/documentation/design-system/components/badge)              | `/data`           |                                                |
+| [Avatar](https://docs.artisanpackui.dev/documentation/design-system/components/avatar)            | `/data`           | `AvatarGroup`, `avatarInitials`, `avatarColor` |
+| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)                | `/data`           |                                                |
+| [KpiCard](https://docs.artisanpackui.dev/documentation/design-system/components/kpi-card)         | `/data`           |                                                |
+| [Sparkline](https://docs.artisanpackui.dev/documentation/design-system/components/sparkline)      | `/data`           |                                                |
+| [Table](https://docs.artisanpackui.dev/documentation/design-system/components/table)              | `/data`           | `tableValue`                                   |
+| [Chart](https://docs.artisanpackui.dev/documentation/design-system/components/chart)              | `/data`, `/chart` |                                                |
+| [FunnelChart](https://docs.artisanpackui.dev/documentation/design-system/components/funnel-chart) | `/data`           |                                                |
+| [Timeline](https://docs.artisanpackui.dev/documentation/design-system/components/timeline)        | `/data`           | `TimelineItem`                                 |
+| [ListItem](https://docs.artisanpackui.dev/documentation/design-system/components/list-item)       | `/layout`         | `List`                                         |
+| [Calendar](https://docs.artisanpackui.dev/documentation/design-system/components/calendar)        | `/data`           |                                                |
 
 ## Feedback
 

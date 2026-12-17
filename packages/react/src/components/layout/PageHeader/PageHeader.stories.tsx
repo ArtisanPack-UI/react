@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Avatar } from '../../data/Avatar/Avatar';
+import { Badge } from '../../data/Badge/Badge';
 import { Button } from '../../form/Button/Button';
 import { Breadcrumbs } from '../../navigation/Breadcrumbs/Breadcrumbs';
 import { Tab, Tabs } from '../Tabs/Tabs';
@@ -12,7 +14,7 @@ const meta: Meta<typeof PageHeader> = {
     docs: {
       description: {
         component:
-          'The title block at the top of a page: breadcrumbs, then the title with its description and meta beside the actions, then tabs.',
+          'The title block at the top of a page: breadcrumbs, then the title with its media, description and meta beside the actions, then tabs.',
       },
     },
   },
@@ -48,5 +50,27 @@ export const WithMeta: Story = {
     title: 'The Grove at Greenfield',
     meta: 'Draft · Edited 20 min ago',
     actions: <Button size="sm">Publish</Button>,
+  },
+};
+
+export const WithMedia: Story = {
+  args: {
+    title: 'Olivia Rhye',
+    description: 'olivia@example.com',
+    meta: (
+      <>
+        <Badge color="success">Active</Badge>
+        Customer since March 2024
+      </>
+    ),
+    media: <Avatar initials="OR" />,
+    actions: (
+      <>
+        <Button variant="outline" color="neutral" size="sm">
+          Email
+        </Button>
+        <Button size="sm">Edit customer</Button>
+      </>
+    ),
   },
 };
