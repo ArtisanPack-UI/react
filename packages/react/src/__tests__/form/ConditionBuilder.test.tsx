@@ -1,4 +1,6 @@
 import { createRef, useState } from 'react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectReactParity } from '@artisanpack-ui/testing/react';
@@ -833,6 +835,174 @@ describe('ConditionBuilder conditions on the server', () => {
       plain.unmount();
       const caller = render(<ConditionBuilder properties={properties} aria-invalid="true" />);
       expect(rootOf(caller.container).getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('shows identical errors again after a field was edited', () => {
+      function Resubmit() {
+        const [conditions, setConditions] = useState<Condition[]>([
+          { id: 'c1', property: 'seats', operator: 'eq', value: '' },
+        ]);
+        const [errors, setErrors] = useState({});
+        return (
+          <>
+            <ConditionBuilder
+              value={conditions}
+              onValueChange={setConditions}
+              properties={properties}
+              errors={errors}
+            />
+            <button
+              type="button"
+              onClick={() => setErrors(validateConditions(conditions, properties))}
+            >
+              Save
+            </button>
+          </>
+        );
+      }
+      const { container } = render(<Resubmit />);
+      const save = screen.getByRole('button', { name: 'Save' });
+      fireEvent.click(save);
+      expect(q(container, 'rowError')!.textContent).toBe('Enter a value.');
+      const input = () => screen.getByRole('spinbutton', { name: 'Value' });
+      fireEvent.change(input(), { target: { value: '3' } });
+      expect(q(container, 'rowError')).toBeNull();
+      fireEvent.change(input(), { target: { value: '' } });
+      expect(q(container, 'rowError')).toBeNull();
+      fireEvent.click(save);
+      expect(q(container, 'rowError')!.textContent).toBe('Enter a value.');
+      expect(input().getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it("doesn't bring back an edited field's message from an inline errors literal", () => {
+      function Inline() {
+        const [conditions, setConditions] = useState<Condition[]>([
+          { id: 'c1', property: 'coupon', operator: 'is', value: '' },
+          { id: 'c2', property: 'seats', operator: 'eq', value: 'x' },
+        ]);
+        return (
+          <ConditionBuilder
+            value={conditions}
+            onValueChange={setConditions}
+            properties={properties}
+            errors={{ c1: { value: 'Enter a value.' }, c2: { value: 'Enter a number.' } }}
+          />
+        );
+      }
+      const { container } = render(<Inline />);
+      const [first, second] = rowsOf(container);
+      expect(q(first!, 'rowError')!.textContent).toBe('Enter a value.');
+      const firstInput = within(first!).getByRole('textbox', { name: 'Value' });
+      fireEvent.change(firstInput, { target: { value: 'S' } });
+      fireEvent.change(firstInput, { target: { value: 'SP' } });
+      expect(q(first!, 'rowError')).toBeNull();
+      expect(firstInput.hasAttribute('aria-invalid')).toBe(false);
+      // The other row's message stays.
+      expect(q(second!, 'rowError')!.textContent).toBe('Enter a number.');
+      fireEvent.change(within(second!).getByRole('spinbutton', { name: 'Value' }), {
+        target: { value: '4' },
+      });
+      expect(q(first!, 'rowError')).toBeNull();
+      expect(q(second!, 'rowError')).toBeNull();
+    });
+
+    it('shows changed errors even in the render that carries an edit, and clears on undefined', () => {
+      function Live() {
+        const [conditions, setConditions] = useState<Condition[]>([
+          { id: 'c1', property: 'seats', operator: 'eq', value: '' },
+        ]);
+        const [errors, setErrors] = useState<ReturnType<typeof validateConditions> | undefined>(
+          () => validateConditions(conditions, properties),
+        );
+        return (
+          <>
+            <ConditionBuilder
+              value={conditions}
+              onValueChange={(next) => {
+                setConditions(next);
+                setErrors(validateConditions(next, properties));
+              }}
+              properties={properties}
+              errors={errors}
+            />
+            <button type="button" onClick={() => setErrors(undefined)}>
+              Clear
+            </button>
+          </>
+        );
+      }
+      const { container } = render(<Live />);
+      expect(q(container, 'rowError')!.textContent).toBe('Enter a value.');
+      fireEvent.change(screen.getByRole('spinbutton', { name: 'Value' }), {
+        target: { value: '3' },
+      });
+      expect(q(container, 'rowError')).toBeNull();
+      fireEvent.change(screen.getByRole('spinbutton', { name: 'Value' }), {
+        target: { value: '' },
+      });
+      expect(q(container, 'rowError')!.textContent).toBe('Enter a value.');
+      fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+      expect(q(container, 'rowError')).toBeNull();
+    });
+
+    it('hydrates without a mismatch with min', async () => {
+      const element = <ConditionBuilder properties={properties} min={1} name="conditions" />;
+      const host = document.createElement('div');
+      host.innerHTML = renderToString(element);
+      document.body.append(host);
+      const serverId = q(host, 'row')!.getAttribute('data-id');
+      expect(serverId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const onRecoverableError = vi.fn();
+      const root = await act(async () => hydrateRoot(host, element, { onRecoverableError }));
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(q(host, 'row')!.getAttribute('data-id')).toBe(serverId);
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it('hydrates a controlled value without ids, then reports the ids once', async () => {
+      const onValueChange = vi.fn();
+      const value = [{ property: 'plan', operator: 'is', value: 'pro' } as Condition];
+      const element = (
+        <ConditionBuilder properties={properties} value={value} onValueChange={onValueChange} />
+      );
+      const host = document.createElement('div');
+      host.innerHTML = renderToString(element);
+      document.body.append(host);
+      const serverId = q(host, 'row')!.getAttribute('data-id');
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const root = await act(async () => hydrateRoot(host, element));
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(q(host, 'row')!.getAttribute('data-id')).toBe(serverId);
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+      expect(onValueChange.mock.calls[0]![0][0]).toEqual(
+        expect.objectContaining({ id: serverId, property: 'plan' }),
+      );
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it('renders grouped properties under twelve as a Select with optgroups', () => {
+      const grouped: ConditionProperty[] = [
+        { key: 'plan', label: 'Plan', group: 'Account' },
+        { key: 'seats', label: 'Seats', type: 'number', group: 'Account' },
+        { key: 'utm', label: 'UTM source', group: 'Traffic' },
+      ];
+      const { container } = render(
+        <ConditionBuilder
+          properties={grouped}
+          defaultValue={[{ id: 'c1', property: 'plan', operator: 'is', value: '' }]}
+        />,
+      );
+      const property = q(rowsOf(container)[0]!, 'property')!;
+      expect(property.querySelector('[role="combobox"]:not(select)')).toBeNull();
+      expect(
+        Array.from(property.querySelectorAll('select optgroup')).map((group) =>
+          group.getAttribute('label'),
+        ),
+      ).toEqual(['Account', 'Traffic']);
     });
 
     it("keeps a callback ref's cleanup", () => {

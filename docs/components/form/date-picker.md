@@ -166,7 +166,7 @@ Each comparison pick is announced through the page's [Announcer](../feedback/ann
 
 ### Footer, popover and states
 
-`footer` adds a row under the calendar, such as a summary and an Apply button. The calendar renders at the end of `<body>`; set `portal={false}` to render it in place. Pass `open` and `onOpenChange` to control it. `readonly` (or the native `readOnly`) keeps the field focusable but the calendar doesn't open. `size` sets the control height. `hint`, `error`, `invalid`, `disabled` and `required` work as on [Input](input.md).
+`footer` adds a row under the calendar, such as a summary and an Apply button. The calendar renders at the end of `<body>`; set `portal={false}` to render it in place. Pass `open` and `onOpenChange` to control it. `readonly` (or the native `readOnly`) keeps the field focusable but the calendar doesn't open, and the value is still submitted; a disabled DatePicker, like a native disabled field, isn't submitted. `size` sets the control height. `hint`, `error`, `invalid`, `disabled` and `required` work as on [Input](input.md).
 
 ```tsx
 import { DatePicker } from '@artisanpack-ui/react/form';
@@ -205,7 +205,7 @@ export function WeekdayMoveIn() {
 | `hint`                   | `ReactNode`                               | —                                                      | Help text under the field. Show the expected format here.                                                                    |
 | `error`                  | `string`                                  | —                                                      | Validation message. Marks the field invalid and is linked with `aria-describedby`.                                           |
 | `invalid`                | `boolean`                                 | `false`                                                | Marks the field invalid without a message.                                                                                   |
-| `disabled`               | `boolean`                                 | `false`                                                | Disables the inputs and the calendar button. Emitted as `data-disabled`.                                                     |
+| `disabled`               | `boolean`                                 | `false`                                                | Disables the inputs and the calendar button; the value isn't submitted. Emitted as `data-disabled`.                          |
 | `readonly`               | `boolean`                                 | `false`                                                | Read-only: focusable, the calendar doesn't open. The native `readOnly` works too; `readonly` wins.                           |
 | `required`               | `boolean`                                 | `false`                                                | Sets `required` and shows the required mark.                                                                                 |
 | `placeholder`            | `string`                                  | The pattern, such as `MM/DD/YYYY`                      | Placeholder text.                                                                                                            |

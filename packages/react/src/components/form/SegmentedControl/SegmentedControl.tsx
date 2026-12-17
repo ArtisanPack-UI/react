@@ -66,10 +66,12 @@ export type SegmentedControlPart =
 /**
  * Props for the {@link SegmentedControl} component.
  *
- * `className`, `style` and `id` go to the root, and `aria-label`,
- * `aria-labelledby` and `aria-describedby` to the radiogroup, so each segment
- * keeps its own name. Other input attributes (such as `form`, `autoFocus` or
- * `onBlur`) land on every radio.
+ * `className`, `style` and `id` go to the root, and `aria-labelledby` and
+ * `aria-describedby` to the radiogroup (yours added after the label's id and
+ * the hint and error ids), so each segment keeps its own name. The group is
+ * always named by `label`, so an `aria-label` you pass isn't used: use
+ * `hideLabel` to hide the label instead. Other input attributes (such as
+ * `form`, `autoFocus` or `onBlur`) land on every radio.
  */
 export interface SegmentedControlProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,

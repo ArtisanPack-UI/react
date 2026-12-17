@@ -94,6 +94,8 @@ export function FunnelStep() {
 
 `error` is a message for the whole builder, such as "Add at least one condition." `errors` holds per-row messages keyed by row id; each marks its control invalid and shows under its row until that field is edited. Validate with `validateConditions` from `@artisanpack-ui/behavior`, which returns errors in that shape.
 
+A new `errors` object shows its messages again, even when they match the last ones, so a resubmission that fails the same way (from `validateConditions` or a server response) shows them again. The exception is the render that carries an edit: an object that is new only because the parent re-rendered with the edited rows doesn't bring back the message the edit just hid. Keep `errors` in state, take it from a server response, or memoize it with `useMemo`, rather than building it inline: an object rebuilt on every render brings hidden messages back whenever the parent re-renders for another reason. Passing `undefined` clears every message.
+
 ```tsx
 import { useState, type FormEvent } from 'react';
 import { validateConditions } from '@artisanpack-ui/behavior';
@@ -154,7 +156,7 @@ With `name`, each row renders hidden inputs: `name[0][property]`, `name[0][opera
 | `label`         | `string`                                        | `'Conditions'`, translated | The fieldset's legend.                                                                                                                                        |
 | `hint`          | `string`                                        | —                          | A line under the rows, linked to the fieldset with `aria-describedby`. Without it, `strings.hint` shows when you set it.                                      |
 | `error`         | `string`                                        | —                          | A message for the whole builder. Sets `aria-invalid` on the fieldset.                                                                                         |
-| `errors`        | `ConditionErrors`                               | —                          | Per-row messages keyed by row id. Each marks its control invalid and shows under its row.                                                                     |
+| `errors`        | `ConditionErrors`                               | —                          | Per-row messages keyed by row id. Each marks its control invalid and shows under its row. A new object shows its messages again; see [Errors](#errors).       |
 | `size`          | `'sm' \| 'md'`                                  | `'sm'`                     | The controls' size. Emitted as `data-size`.                                                                                                                   |
 | `disabled`      | `boolean`                                       | `false`                    | Disables every control. Emitted as `data-disabled`.                                                                                                           |
 | `name`          | `string`                                        | —                          | Submits the rows in hidden inputs: `name[0][property]`, `name[0][operator]`, `name[0][value]`, …                                                              |
@@ -170,7 +172,7 @@ With `name`, each row renders hidden inputs: `name[0][property]`, `name[0][opera
 | ---------- | -------------- | --------------- | ------------- |
 | `value`    | `defaultValue` | `onValueChange` | `Condition[]` |
 
-Rows without an id get one, and the rows are padded to `min`; a controlled value that needed that is reported once through `onValueChange`. See [React conventions](../../components.md#react-conventions).
+Rows without an id get one, and the rows are padded to `min`; a controlled value that needed that is reported once through `onValueChange`. Those ids come from `useId`, so they match between server rendering and hydration. See [React conventions](../../components.md#react-conventions).
 
 ## Callbacks
 
