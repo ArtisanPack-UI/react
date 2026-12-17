@@ -28,7 +28,30 @@ export { ProgressRadial } from './ProgressRadial/ProgressRadial';
 export type { ProgressRadialProps, ProgressRadialPart } from './ProgressRadial/ProgressRadial';
 
 export { Stat } from './Stat/Stat';
-export type { StatProps, StatColor, StatPart, StatSize, StatTrend } from './Stat/Stat';
+export type {
+  StatProps,
+  StatColor,
+  StatPart,
+  StatSize,
+  StatTrend,
+  StatSentiment,
+  StatDeltaState,
+} from './Stat/Stat';
+export { formatNumber, formatDelta, formatShare } from '@artisanpack-ui/behavior';
+export type {
+  NumberFormatOptions,
+  NumberStyle,
+  NumberNotation,
+  NumberStrings,
+  DeltaFormatOptions,
+  FormattedDelta,
+  DeltaTrend,
+  DeltaSentiment,
+  DeltaState,
+  ShareFormatOptions,
+  FormattedShare,
+  SampleSize,
+} from '@artisanpack-ui/behavior';
 
 export { KpiCard } from './KpiCard/KpiCard';
 export type { KpiCardProps, KpiCardPart, KpiCardStat, KpiCardTarget } from './KpiCard/KpiCard';
@@ -98,6 +121,17 @@ export type {
 } from './Chart/Chart';
 
 export { FunnelChart } from './FunnelChart/FunnelChart';
+export { GeoMap } from './GeoMap/GeoMap';
+export type {
+  GeoMapProps,
+  GeoMapPart,
+  GeoMapTileSelect,
+  GeoMapDatum,
+  GeoMapLayout,
+  GeoMapState,
+  GeoMapStrings,
+  GeoTileInput,
+} from './GeoMap/GeoMap';
 export type {
   FunnelChartProps,
   FunnelChartPart,

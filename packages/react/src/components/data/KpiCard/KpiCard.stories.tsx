@@ -62,3 +62,38 @@ export const WithPeriod: Story = {
     style: { maxWidth: 360 },
   },
 };
+
+/** The stat object takes Stat's sentiment, delta state and live props. */
+export const SentimentAndStates: Story = {
+  render: () => (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+      <KpiCard
+        stat={{
+          label: 'Bounce rate',
+          value: '41.3%',
+          delta: '2.6 pp',
+          trend: 'down',
+          sentiment: 'positive',
+          description: 'vs previous 28 days',
+        }}
+        sparkline={[46, 45, 44, 44, 43, 42, 41]}
+      />
+      <KpiCard
+        stat={{
+          label: 'Goal completions',
+          value: '312',
+          deltaState: 'new',
+          description: 'vs previous 28 days',
+        }}
+      />
+      <KpiCard
+        stat={{
+          label: 'Scroll depth',
+          value: '62%',
+          deltaState: 'missing',
+          description: 'vs previous 28 days',
+        }}
+      />
+    </div>
+  ),
+};

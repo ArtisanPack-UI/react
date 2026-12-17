@@ -1,6 +1,6 @@
 import { createRef } from 'react';
-import { render } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { TranslationProvider } from '../../i18n/translator';
 import { expectReactParity } from '@artisanpack-ui/testing/react';
 import { KpiCard, type KpiCardProps } from '../../components/data/KpiCard/KpiCard';
@@ -46,6 +46,90 @@ describe('KpiCard', () => {
     expect(root.querySelector('[data-part="delta"]')!.textContent).toBe('Increase 8.1%');
     expect(root.querySelector('svg[data-part="sparkline"]')).toBeNull();
     expect(root.querySelector('[data-part="target"]')).toBeNull();
+  });
+
+  it('passes sentiment and its hidden label through to the delta', () => {
+    const { container } = render(
+      <KpiCard
+        stat={{
+          ...stat,
+          trend: 'down',
+          delta: '2.6 pp',
+          sentiment: 'positive',
+          positiveLabel: 'Good',
+        }}
+      />,
+    );
+    const delta = container.querySelector('[data-scope="kpi-card"][data-part="delta"]')!;
+    expect(delta.getAttribute('data-trend')).toBe('down');
+    expect(delta.getAttribute('data-sentiment')).toBe('positive');
+    expect(delta.textContent).toBe('Decrease, Good 2.6 pp');
+  });
+
+  it('passes the New and missing states through, with their labels', () => {
+    const { container } = render(
+      <>
+        <KpiCard stat={{ ...stat, deltaState: 'new', newLabel: 'Nuevo' }} />
+        <KpiCard stat={{ label: 'Scroll depth', value: '62%', deltaState: 'missing' }} />
+      </>,
+    );
+    const [fresh, missing] = Array.from(
+      container.querySelectorAll('[data-scope="kpi-card"][data-part="delta"]'),
+    );
+    expect(fresh!.getAttribute('data-state')).toBe('new');
+    expect(fresh!.querySelector('svg')).toBeNull();
+    expect(fresh!.textContent).toBe('Nuevo');
+    expect(missing!.getAttribute('data-state')).toBe('missing');
+    expect(missing!.querySelector('[aria-hidden="true"]')!.textContent).toBe('—');
+    expect(missing!.querySelector('.apui-sr-only')!.textContent).toBe('No data to compare');
+  });
+
+  describe('live', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('marks the value live and crossfades a new one, instantly under reduced motion', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let reduce = false;
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn((query: string) => ({
+          matches: reduce && query.includes('prefers-reduced-motion'),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+      const { container, rerender } = render(<KpiCard stat={{ ...stat, live: true }} />);
+      const value = container.querySelector<HTMLElement>(
+        '[data-scope="kpi-card"][data-part="value"]',
+      )!;
+      expect(value.hasAttribute('data-live')).toBe(true);
+
+      rerender(<KpiCard stat={{ ...stat, value: '$16,000.00', live: true }} />);
+      await act(() => Promise.resolve());
+      const ghost = value.querySelector('[data-part="valueGhost"]')!;
+      expect(ghost.getAttribute('data-scope')).toBe('kpi-card');
+      expect(ghost.getAttribute('aria-hidden')).toBe('true');
+      expect(ghost.textContent).toBe('$15,708.98');
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(value.querySelector('[data-part="valueGhost"]')).toBeNull();
+
+      reduce = true;
+      rerender(<KpiCard stat={{ ...stat, value: '$17,000.00', live: true }} />);
+      await act(() => Promise.resolve());
+      expect(value.querySelector('[data-part="valueGhost"]')).toBeNull();
+      expect(value.hasAttribute('data-changing')).toBe(false);
+    });
+
+    it('is not live by default', () => {
+      const { container } = render(<KpiCard stat={stat} />);
+      expect(container.querySelector('[data-part="value"]')!.hasAttribute('data-live')).toBe(false);
+    });
   });
 
   it('draws the trend as an area sparkline beside the value', () => {

@@ -5,13 +5,16 @@
  * for a single date or a range, and with `time` it's DateTime (date and time
  * in one field). It runs on the behavior engine's date-picker machine
  * (`useDatePicker`) and renders the `.apui-date-picker` markup contract
- * styled by `@artisanpack-ui/css`. Values are ISO 8601 strings.
+ * styled by `@artisanpack-ui/css`. Values are ISO 8601 strings. A
+ * comparison range (#129, D-072) can be drawn on the same calendar and
+ * picked with `selecting="comparison"`.
  *
  * @packageDocumentation
  */
 
 import {
   type DatePickerMode,
+  type DatePickerSelecting,
   type DatePickerValue,
   timeOptions,
   toIso,
@@ -27,7 +30,7 @@ import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts'
 import { Portal } from '../../../internal/portal';
 import { Button } from '../Button/Button';
 
-export type { DatePickerMode, DatePickerValue };
+export type { DatePickerMode, DatePickerSelecting, DatePickerValue };
 
 /** Control height of a {@link DatePicker}. */
 export type DatePickerSize = 'sm' | 'md' | 'lg';
@@ -132,6 +135,31 @@ export interface DatePickerProps extends Omit<
   endLabel?: string;
   /** The time-zone line; `{zone}` stands for the zone. @defaultValue `'Time zone: {zone}'` */
   timeZoneLabel?: string;
+  /**
+   * A comparison range drawn on the same calendar as the value (D-072): two
+   * ISO dates, or one while its end is being picked. Its days get a dashed
+   * edge over a hatch (`data-comparison`, `data-comparison-start`,
+   * `data-comparison-end`) and each day's name ends with `comparisonLabel`.
+   * Pair it with `onComparisonChange`.
+   */
+  comparison?: string[] | null;
+  /**
+   * Which range a picked day sets: the value (`range`), or the `comparison`.
+   * While it's `comparison`, a click, Enter or Space on a day sets the
+   * comparison instead and the calendar stays open. Emitted as
+   * `data-selecting` on the root and the grid. @defaultValue `'range'`
+   */
+  selecting?: DatePickerSelecting;
+  /**
+   * With `selecting="comparison"`, one picked day starts a whole comparison
+   * as long as the value. A range that would run past `min` or `max`, or over
+   * an unavailable day, isn't picked. @defaultValue `false`
+   */
+  matchLength?: boolean;
+  /** Added after a comma to the name of each day in the comparison range. @defaultValue `'comparison range'` */
+  comparisonLabel?: string;
+  /** Called with the ISO dates when a picked day changes the comparison: one while its end is still to pick, then two. */
+  onComparisonChange?: (comparison: string[]) => void;
   /** Extra classes per part; `classes.root` merges with `className`. */
   classes?: PartClasses<DatePickerPart>;
 }
@@ -186,6 +214,11 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       timeLabel: timeLabelProp,
       endLabel: endLabelProp,
       timeZoneLabel: timeZoneLabelProp,
+      comparison,
+      selecting,
+      matchLength,
+      comparisonLabel: comparisonLabelProp,
+      onComparisonChange,
       classes = {},
       className,
       id: explicitId,
@@ -201,6 +234,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     const timeLabel = timeLabelProp ?? t('Time');
     const endLabel = endLabelProp ?? t('End date');
     const timeZoneLabel = timeZoneLabelProp ?? t('Time zone: {zone}');
+    const comparisonLabel = comparisonLabelProp ?? t('comparison range');
     const locale = localeProp ?? translatorLocale ?? 'en-US';
     const isReadonly = readonly ?? readOnly ?? false;
     const isInvalid = invalid || Boolean(error);
@@ -251,11 +285,19 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       required,
       invalid: isInvalid,
       placeholder,
+      comparison,
+      selecting,
+      matchLength,
+      onComparisonChange: (details) => onComparisonChange?.(details.value),
       labels: {
         trigger: triggerLabel ?? (hasTime ? t('Choose date and time') : t('Choose date')),
         previous: previousLabel,
         next: nextLabel,
         calendar: calendarLabel,
+        comparison: comparisonLabel,
+        comparisonPicked: t('Comparison range: {start} to {end}'),
+        comparisonStarted: t('Comparison range starts {start}'),
+        comparisonRefused: t('That range goes past the dates you can pick'),
       },
     });
 
