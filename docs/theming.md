@@ -32,7 +32,7 @@ import { ThemeToggle } from '@artisanpack-ui/react';
 | `icon`                | One button that switches light and dark.   |
 | `menu`                | A button that opens a menu of the choices. |
 
-Uncontrolled, it starts on the stored choice. To control it, pass `value` and `onValueChange`; a pick then only reports the choice, and the toggle applies it once `value` changes to it. `choices` limits the options, `persist={false}` skips storage, and the `…Label` props translate the text. See the [ThemeToggle page](https://docs.artisanpackui.dev/documentation/design-system/components/theme-toggle) for every prop.
+Uncontrolled, it starts on the stored choice. To control it, pass `value` and `onValueChange`; a pick then only reports the choice, and the toggle applies it once `value` changes to it. `choices` limits the options, `persist={false}` skips storage, and the `…Label` props translate the text. See the [ThemeToggle page](components/utility/theme-toggle.md) for every prop.
 
 ## ThemeScript
 
@@ -75,6 +75,13 @@ For a region with its own theme, density or preset, set the attribute on its ele
 ## ThemeProvider and useTheme
 
 `ThemeProvider` and `useTheme` are still exported for apps that used them in 1.x. You don't need them in 2.0: the provider holds a `colorScheme` (`light`, `dark` or `system`) in React context, but doesn't set `data-theme` itself. When a `ThemeToggle` renders inside a `ThemeProvider`, it starts from the provider's `colorScheme` and calls `setColorScheme` on every pick. High contrast reaches the provider as `light`, because the provider has no high contrast value.
+
+| Export              | What it is                                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ThemeProvider`     | Props: `defaultColorScheme` (a `ColorScheme`, `'system'` by default) and `children`. It follows the system setting live.                  |
+| `useTheme()`        | Returns a `ThemeContextValue`. Throws outside a `ThemeProvider`.                                                                          |
+| `ThemeContextValue` | `colorScheme`, the chosen `ColorScheme`; `resolvedColorScheme`, `'light'` or `'dark'` after resolving `system`; `setColorScheme(scheme)`. |
+| `ColorScheme`       | `'light' \| 'dark' \| 'system'`                                                                                                           |
 
 ## Coming from 1.x
 

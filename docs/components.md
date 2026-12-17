@@ -5,7 +5,7 @@ menu_order: 40
 
 # Components
 
-Each component has a page in the design system documentation with a React tab, live examples, and tables of its props, parts and events. The tables below list every component in `@artisanpack-ui/react` 2.0, linked to that page, with the subpath it's exported from and the extra exports that go with it.
+Every component in `@artisanpack-ui/react` and `@artisanpack-ui/react-laravel` has its own page here, with examples and the full reference: every prop, callback, part and exported type, its subcomponents and helpers, and its accessibility. The pages are grouped by the subpath each component is exported from. Each also links to the component's page in the design system documentation, with live examples, anatomy and tokens.
 
 ## Importing
 
@@ -17,7 +17,7 @@ import { Button } from '@artisanpack-ui/react/form';
 import { Dialog } from '@artisanpack-ui/react/layout';
 ```
 
-The subpaths are `/form`, `/layout`, `/navigation`, `/data`, `/feedback` and `/utility`. `/chart` exports only `Chart`, `/i18n` the [translation](translations.md) provider and hook, and `/ai` holds the [AI Components](ai-components.md), which the root doesn't export. See [Bundle Size](bundle-size.md) for when the subpaths matter.
+The subpaths are `/form`, `/layout`, `/navigation`, `/data`, `/feedback` and `/utility`. `/chart` exports only `Chart`, `/i18n` the [translation](translations.md) provider and hook, and `/ai` holds the [AI components](components/ai.md), which the root doesn't export. See [Bundle Size](bundle-size.md) for when the subpaths matter.
 
 ## React conventions
 
@@ -45,186 +45,39 @@ const [open, setOpen] = useState(false);
 
 **Data or children.** Components made of items, such as Tabs, Menu, Accordion, Breadcrumbs, Steps and DropdownMenu, take either an array of item data (`items`, or `tabs` and `steps`) or child components (`Tab`, `MenuItem`, `AccordionItem`, …).
 
-**`className` and `classes`.** `className` goes to the component's root element. `classes` adds classes to individual parts, using the part names on the component's page; `classes.root` is merged with `className`.
+**`className` and `classes`.** `className` goes to the component's root element. `classes` adds classes to individual parts, using the part names in the Parts table on the component's page; `classes.root` is merged with `className`.
 
 ```tsx
 <Input label="Email" className="max-w-sm" classes={{ label: 'sr-only' }} />
 ```
 
-On form fields, every other native attribute (`name`, `autoComplete`, `aria-*`, `data-*`, `id`) goes to the native control, not the root. Combobox is the exception: its native attributes go to the root `<div>`, so name the input with its `label` prop rather than `aria-label`, and `name` sets its hidden inputs (one per selected value). Each component's [markup](https://docs.artisanpackui.dev/documentation/design-system/styling/component-markup) is documented, and your own CSS wins over the component styles without `!important` because of the [cascade layers](https://docs.artisanpackui.dev/documentation/design-system/styling/cascade-layers).
+On form fields, every other native attribute (`name`, `autoComplete`, `aria-*`, `data-*`, `id`) goes to the native control, not the root. Combobox is the exception: its native attributes go to the root `<div>`, so name the input with its `label` prop rather than `aria-label`, and `name` sets its hidden inputs (one per selected value). Each component's [markup](https://docs.artisanpackui.dev/documentation/design-system/styling/component-markup) is documented on the design system, and your own CSS wins over the component styles without `!important` because of the [cascade layers](https://docs.artisanpackui.dev/documentation/design-system/styling/cascade-layers).
 
 **Refs.** Components forward their ref. On form fields it points at the native control (`<input>`, `<select>`, `<textarea>`), except Combobox, whose ref is its root `<div>` (calling `focus()` on it won't focus the input). On CheckboxGroup, RadioGroup and Fieldset it points at the `<fieldset>`, and elsewhere at the root element or the element its documentation names.
 
-**Icons.** Props such as `leadingIcon` take a name from the [icon registry](https://docs.artisanpackui.dev/documentation/design-system/foundations/icons). `registerIcons` is also exported from `@artisanpack-ui/react`. Most of these props have a node counterpart (`icon`, `iconEnd`) for your own SVG.
+**Icons.** Props such as `leadingIcon` take a name from the [icon registry](https://docs.artisanpackui.dev/documentation/design-system/foundations/icons). `registerIcons` is also exported from `@artisanpack-ui/react`; see [Hooks and Utilities](utilities.md#icons). Most of these props have a node counterpart (`icon`, `iconEnd`) for your own SVG.
 
-**Theme script.** `ThemeScript` isn't a component on the design system pages; see [Theming](theming.md).
+**Theme script.** `ThemeScript` isn't a component page; see [Theming](theming.md).
 
-## Actions
+## By category
 
-| Component                                                                                    | Subpath       | Also exported |
-| -------------------------------------------------------------------------------------------- | ------------- | ------------- |
-| [Button](https://docs.artisanpackui.dev/documentation/design-system/components/button)       | `/form`       |               |
-| [Link](https://docs.artisanpackui.dev/documentation/design-system/components/link)           | `/navigation` |               |
-| [Clipboard](https://docs.artisanpackui.dev/documentation/design-system/components/clipboard) | `/utility`    |               |
-| [Swap](https://docs.artisanpackui.dev/documentation/design-system/components/swap)           | `/utility`    |               |
+**[Form](components/form.md)** (`/form`): [Button](components/form/button.md), [Checkbox](components/form/checkbox.md), [CheckboxGroup](components/form/checkbox-group.md), [CodeEditor](components/form/code-editor.md), [ColorPicker](components/form/color-picker.md), [Combobox](components/form/combobox.md), [ConditionBuilder](components/form/condition-builder.md), [DatePicker](components/form/date-picker.md), [Fieldset](components/form/fieldset.md), [File](components/form/file.md), [FilterChip](components/form/filter-chip.md), [Form](components/form/form-component.md), [Input](components/form/input.md), [LockedField](components/form/locked-field.md), [Password](components/form/password.md), [Pin](components/form/pin.md), [RadioGroup](components/form/radio-group.md), [Range](components/form/range.md), [Rating](components/form/rating.md), [RichTextEditor](components/form/rich-text-editor.md), [SegmentedControl](components/form/segmented-control.md), [Select](components/form/select.md), [Signature](components/form/signature.md), [Textarea](components/form/textarea.md), [Toggle](components/form/toggle.md), [ValidationSummary](components/form/validation-summary.md).
 
-## Forms
+**[Layout](components/layout.md)** (`/layout`): [Accordion](components/layout/accordion.md), [AppShell](components/layout/app-shell.md), [Card](components/layout/card.md), [Collapse](components/layout/collapse.md), [DashboardGrid](components/layout/dashboard-grid.md), [DashboardWidget](components/layout/dashboard-widget.md), [Dialog](components/layout/dialog.md), [Divider](components/layout/divider.md), [Drawer](components/layout/drawer.md), [DropdownMenu](components/layout/dropdown-menu.md), [Grid](components/layout/grid.md), [Heading](components/layout/heading.md), [ListItem](components/layout/list-item.md), [PageHeader](components/layout/page-header.md), [Popover](components/layout/popover.md), [ReportShell](components/layout/report-shell.md), [Stack](components/layout/stack.md), [Tabs](components/layout/tabs.md), [Text](components/layout/text.md), [UserMenu](components/layout/user-menu.md), [WidgetFrame](components/layout/widget-frame.md).
 
-All in `/form`.
+**[Navigation](components/navigation.md)** (`/navigation`): [Breadcrumbs](components/navigation/breadcrumbs.md), [GlobalBar](components/navigation/global-bar.md), [Link](components/navigation/link.md), [Menu](components/navigation/menu.md), [Navbar](components/navigation/navbar.md), [Outline](components/navigation/outline.md), [Pagination](components/navigation/pagination.md), [Spotlight](components/navigation/spotlight.md), [Steps](components/navigation/steps.md).
 
-| Component                                                                                                     | Also exported                              |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Form](https://docs.artisanpackui.dev/documentation/design-system/components/form)                            |                                            |
-| [Fieldset](https://docs.artisanpackui.dev/documentation/design-system/components/fieldset)                    |                                            |
-| [Input](https://docs.artisanpackui.dev/documentation/design-system/components/input)                          |                                            |
-| [LockedField](https://docs.artisanpackui.dev/documentation/design-system/components/locked-field)             |                                            |
-| [Password](https://docs.artisanpackui.dev/documentation/design-system/components/password)                    | `passwordStrength`, `PASSWORD_LABELS`      |
-| [Pin](https://docs.artisanpackui.dev/documentation/design-system/components/pin)                              |                                            |
-| [Textarea](https://docs.artisanpackui.dev/documentation/design-system/components/textarea)                    |                                            |
-| [Select](https://docs.artisanpackui.dev/documentation/design-system/components/select)                        |                                            |
-| [Combobox](https://docs.artisanpackui.dev/documentation/design-system/components/combobox)                    |                                            |
-| [ConditionBuilder](https://docs.artisanpackui.dev/documentation/design-system/components/condition-builder)   | `conditionBuilderStrings`                  |
-| [FilterChip](https://docs.artisanpackui.dev/documentation/design-system/components/filter-chip)               | `filterChipStrings`, `FILTER_CHIP_STRINGS` |
-| [Checkbox](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox)                    |                                            |
-| [CheckboxGroup](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox-group)         |                                            |
-| [RadioGroup](https://docs.artisanpackui.dev/documentation/design-system/components/radio-group)               |                                            |
-| [SegmentedControl](https://docs.artisanpackui.dev/documentation/design-system/components/segmented-control)   |                                            |
-| [Toggle](https://docs.artisanpackui.dev/documentation/design-system/components/toggle)                        |                                            |
-| [Range](https://docs.artisanpackui.dev/documentation/design-system/components/range)                          |                                            |
-| [Rating](https://docs.artisanpackui.dev/documentation/design-system/components/rating)                        |                                            |
-| [ColorPicker](https://docs.artisanpackui.dev/documentation/design-system/components/color-picker)             |                                            |
-| [DatePicker](https://docs.artisanpackui.dev/documentation/design-system/components/date-picker)               |                                            |
-| [File](https://docs.artisanpackui.dev/documentation/design-system/components/file)                            | `formatFileSize`                           |
-| [Signature](https://docs.artisanpackui.dev/documentation/design-system/components/signature)                  |                                            |
-| [ValidationSummary](https://docs.artisanpackui.dev/documentation/design-system/components/validation-summary) |                                            |
+**[Data](components/data.md)** (`/data`): [Avatar](components/data/avatar.md), [Badge](components/data/badge.md), [Calendar](components/data/calendar.md), [Carousel](components/data/carousel.md), [Chart](components/data/chart.md), [Code](components/data/code.md), [Diff](components/data/diff.md), [EventLog](components/data/event-log.md), [FunnelChart](components/data/funnel-chart.md), [GeoMap](components/data/geo-map.md), [ImageGallery](components/data/image-gallery.md), [ImageSlider](components/data/image-slider.md), [KpiCard](components/data/kpi-card.md), [Progress](components/data/progress.md), [ProgressRadial](components/data/progress-radial.md), [Sparkline](components/data/sparkline.md), [Stat](components/data/stat.md), [SummaryCallout](components/data/summary-callout.md), [Table](components/data/table.md), [Timeline](components/data/timeline.md).
 
-**LockedField security:** the lock is presentation only. The server must still refuse a change to a setting the config fixes, whatever the form sends.
+**[Feedback](components/feedback.md)** (`/feedback`): [Alert](components/feedback/alert.md), [Announcer](components/feedback/announcer.md), [EmptyState](components/feedback/empty-state.md), [ErrorState](components/feedback/error-state.md), [LiveIndicator](components/feedback/live-indicator.md), [Loading](components/feedback/loading.md), [RestrictedValue](components/feedback/restricted-value.md), [SaveStatus](components/feedback/save-status.md), [Skeleton](components/feedback/skeleton.md), [Toast](components/feedback/toast.md).
 
-## Editors and content
+**[Utility](components/utility.md)** (`/utility`): [Clipboard](components/utility/clipboard.md), [Icon](components/utility/icon.md), [Kbd](components/utility/kbd.md), [Markdown](components/utility/markdown.md), [Swap](components/utility/swap.md), [ThemeToggle](components/utility/theme-toggle.md), [Tooltip](components/utility/tooltip.md), [TruncateMiddle](components/utility/truncate-middle.md).
 
-| Component                                                                                                | Subpath    |
-| -------------------------------------------------------------------------------------------------------- | ---------- |
-| [RichTextEditor](https://docs.artisanpackui.dev/documentation/design-system/components/rich-text-editor) | `/form`    |
-| [CodeEditor](https://docs.artisanpackui.dev/documentation/design-system/components/code-editor)          | `/form`    |
-| [Markdown](https://docs.artisanpackui.dev/documentation/design-system/components/markdown)               | `/utility` |
-| [Code](https://docs.artisanpackui.dev/documentation/design-system/components/code)                       | `/data`    |
-| [Kbd](https://docs.artisanpackui.dev/documentation/design-system/components/kbd)                         | `/utility` |
-| [Diff](https://docs.artisanpackui.dev/documentation/design-system/components/diff)                       | `/data`    |
-| [Heading](https://docs.artisanpackui.dev/documentation/design-system/components/heading)                 | `/layout`  |
-| [Text](https://docs.artisanpackui.dev/documentation/design-system/components/text)                       | `/layout`  |
-| [Divider](https://docs.artisanpackui.dev/documentation/design-system/components/divider)                 | `/layout`  |
-| [Icon](https://docs.artisanpackui.dev/documentation/design-system/components/icon)                       | `/utility` |
+**[AI](components/ai.md)** (`/ai`): [FeatureToggles](components/ai/feature-toggles.md), [SettingsPage](components/ai/settings-page.md), [UsageDashboard](components/ai/usage-dashboard.md).
 
-## Data display
+**[Inertia](components/inertia.md)** (`@artisanpack-ui/react-laravel`): [AppLayout](components/inertia/app-layout.md), [AuthGuard](components/inertia/auth-guard.md), [InertiaBreadcrumbs](components/inertia/inertia-breadcrumbs.md), [InertiaForm](components/inertia/inertia-form.md), [InertiaLink](components/inertia/inertia-link.md), [InertiaMenu](components/inertia/inertia-menu.md), [InertiaPagination](components/inertia/inertia-pagination.md), [InertiaToastProvider](components/inertia/inertia-toast-provider.md).
 
-| Component                                                                                               | Subpath           | Also exported                                  |
-| ------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| [Badge](https://docs.artisanpackui.dev/documentation/design-system/components/badge)                    | `/data`           |                                                |
-| [Avatar](https://docs.artisanpackui.dev/documentation/design-system/components/avatar)                  | `/data`           | `AvatarGroup`, `avatarInitials`, `avatarColor` |
-| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)                      | `/data`           | `formatNumber`, `formatDelta`, `formatShare`   |
-| [KpiCard](https://docs.artisanpackui.dev/documentation/design-system/components/kpi-card)               | `/data`           |                                                |
-| [SummaryCallout](https://docs.artisanpackui.dev/documentation/design-system/components/summary-callout) | `/data`           |                                                |
-| [Sparkline](https://docs.artisanpackui.dev/documentation/design-system/components/sparkline)            | `/data`           |                                                |
-| [Table](https://docs.artisanpackui.dev/documentation/design-system/components/table)                    | `/data`           | `tableValue`                                   |
-| [Chart](https://docs.artisanpackui.dev/documentation/design-system/components/chart)                    | `/data`, `/chart` |                                                |
-| [FunnelChart](https://docs.artisanpackui.dev/documentation/design-system/components/funnel-chart)       | `/data`           |                                                |
-| [GeoMap](https://docs.artisanpackui.dev/documentation/design-system/components/geo-map)                 | `/data`           |                                                |
-| [Timeline](https://docs.artisanpackui.dev/documentation/design-system/components/timeline)              | `/data`           | `TimelineItem`, `groupTimelineSessions`        |
-| [EventLog](https://docs.artisanpackui.dev/documentation/design-system/components/event-log)             | `/data`           | `eventLogStrings`                              |
-| [TruncateMiddle](https://docs.artisanpackui.dev/documentation/design-system/components/truncate-middle) | `/utility`        |                                                |
-| [ListItem](https://docs.artisanpackui.dev/documentation/design-system/components/list-item)             | `/layout`         | `List`                                         |
-| [Calendar](https://docs.artisanpackui.dev/documentation/design-system/components/calendar)              | `/data`           |                                                |
-
-**SummaryCallout security:** AI output is untrusted, because visitor data reaches the prompt. Never render it as HTML: have the model return the sentence as text segments and render each as text, wrapping the figures in `<mark>` yourself, as the [AI example](https://docs.artisanpackui.dev/documentation/design-system/components/summary-callout) does.
-
-**EventLog security:** every row is set as text. Servers should send the time they received each event, never the client's, and limit how many events each push carries.
-
-## Feedback
-
-| Component                                                                                                 | Subpath     | Also exported                       |
-| --------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
-| [Alert](https://docs.artisanpackui.dev/documentation/design-system/components/alert)                      | `/feedback` |                                     |
-| [Toast](https://docs.artisanpackui.dev/documentation/design-system/components/toast)                      | `/feedback` | `Toaster`, `toast`, `createToaster` |
-| [Loading](https://docs.artisanpackui.dev/documentation/design-system/components/loading)                  | `/feedback` |                                     |
-| [Progress](https://docs.artisanpackui.dev/documentation/design-system/components/progress)                | `/data`     |                                     |
-| [ProgressRadial](https://docs.artisanpackui.dev/documentation/design-system/components/progress-radial)   | `/data`     |                                     |
-| [Skeleton](https://docs.artisanpackui.dev/documentation/design-system/components/skeleton)                | `/feedback` |                                     |
-| [EmptyState](https://docs.artisanpackui.dev/documentation/design-system/components/empty-state)           | `/feedback` |                                     |
-| [ErrorState](https://docs.artisanpackui.dev/documentation/design-system/components/error-state)           | `/feedback` |                                     |
-| [Announcer](https://docs.artisanpackui.dev/documentation/design-system/components/announcer)              | `/feedback` | `announceFrom`                      |
-| [LiveIndicator](https://docs.artisanpackui.dev/documentation/design-system/components/live-indicator)     | `/feedback` |                                     |
-| [SaveStatus](https://docs.artisanpackui.dev/documentation/design-system/components/save-status)           | `/feedback` |                                     |
-| [RestrictedValue](https://docs.artisanpackui.dev/documentation/design-system/components/restricted-value) | `/feedback` |                                     |
-
-**RestrictedValue security:** it's presentation only and has no prop or slot for the hidden value. The server must never send what the viewer can't see.
-
-## Overlays
-
-| Component                                                                                           | Subpath       | Also exported                                                    |
-| --------------------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------- |
-| [Dialog](https://docs.artisanpackui.dev/documentation/design-system/components/dialog)              | `/layout`     |                                                                  |
-| [Drawer](https://docs.artisanpackui.dev/documentation/design-system/components/drawer)              | `/layout`     |                                                                  |
-| [Popover](https://docs.artisanpackui.dev/documentation/design-system/components/popover)            | `/layout`     |                                                                  |
-| [Tooltip](https://docs.artisanpackui.dev/documentation/design-system/components/tooltip)            | `/utility`    |                                                                  |
-| [DropdownMenu](https://docs.artisanpackui.dev/documentation/design-system/components/dropdown-menu) | `/layout`     | `DropdownMenuItem`, `DropdownMenuGroup`, `DropdownMenuSeparator` |
-| [Spotlight](https://docs.artisanpackui.dev/documentation/design-system/components/spotlight)        | `/navigation` |                                                                  |
-
-## Navigation
-
-| Component                                                                                        | Subpath       | Also exported                                       |
-| ------------------------------------------------------------------------------------------------ | ------------- | --------------------------------------------------- |
-| [Navbar](https://docs.artisanpackui.dev/documentation/design-system/components/navbar)           | `/navigation` | `NavbarItem`                                        |
-| [Menu](https://docs.artisanpackui.dev/documentation/design-system/components/menu)               | `/navigation` | `MenuItem`, `MenuSub`, `MenuTitle`, `MenuSeparator` |
-| [Outline](https://docs.artisanpackui.dev/documentation/design-system/components/outline)         | `/navigation` |                                                     |
-| [UserMenu](https://docs.artisanpackui.dev/documentation/design-system/components/user-menu)      | `/layout`     |                                                     |
-| [Tabs](https://docs.artisanpackui.dev/documentation/design-system/components/tabs)               | `/layout`     | `Tab`                                               |
-| [Steps](https://docs.artisanpackui.dev/documentation/design-system/components/steps)             | `/navigation` | `Step`                                              |
-| [Pagination](https://docs.artisanpackui.dev/documentation/design-system/components/pagination)   | `/navigation` | `paginationRange`                                   |
-| [Breadcrumbs](https://docs.artisanpackui.dev/documentation/design-system/components/breadcrumbs) | `/navigation` | `BreadcrumbsItem`                                   |
-| [GlobalBar](https://docs.artisanpackui.dev/documentation/design-system/components/global-bar)    | `/navigation` |                                                     |
-
-**GlobalBar security:** the report state comes from the URL and the client, so treat it as untrusted on the server. Validate dimensions and operators against your registered dimensions and map dimensions to columns through that registry, authorize `site` against the user's sites, accept only known IANA time zones, and cap the number of filters and values.
-
-## Disclosure
-
-All in `/layout`.
-
-| Component                                                                                    | Also exported   |
-| -------------------------------------------------------------------------------------------- | --------------- |
-| [Accordion](https://docs.artisanpackui.dev/documentation/design-system/components/accordion) | `AccordionItem` |
-| [Collapse](https://docs.artisanpackui.dev/documentation/design-system/components/collapse)   |                 |
-
-## Layout
-
-All in `/layout`.
-
-| Component                                                                                                 |
-| --------------------------------------------------------------------------------------------------------- |
-| [AppShell](https://docs.artisanpackui.dev/documentation/design-system/components/app-shell)               |
-| [ReportShell](https://docs.artisanpackui.dev/documentation/design-system/components/report-shell)         |
-| [PageHeader](https://docs.artisanpackui.dev/documentation/design-system/components/page-header)           |
-| [Card](https://docs.artisanpackui.dev/documentation/design-system/components/card)                        |
-| [WidgetFrame](https://docs.artisanpackui.dev/documentation/design-system/components/widget-frame)         |
-| [DashboardGrid](https://docs.artisanpackui.dev/documentation/design-system/components/dashboard-grid)     |
-| [DashboardWidget](https://docs.artisanpackui.dev/documentation/design-system/components/dashboard-widget) |
-| [Grid](https://docs.artisanpackui.dev/documentation/design-system/components/grid)                        |
-| [Stack](https://docs.artisanpackui.dev/documentation/design-system/components/stack)                      |
-
-## Media
-
-All in `/data`.
-
-| Component                                                                                           |
-| --------------------------------------------------------------------------------------------------- |
-| [ImageGallery](https://docs.artisanpackui.dev/documentation/design-system/components/image-gallery) |
-| [Carousel](https://docs.artisanpackui.dev/documentation/design-system/components/carousel)          |
-| [ImageSlider](https://docs.artisanpackui.dev/documentation/design-system/components/image-slider)   |
-
-## Theme
-
-| Component                                                                                         | Subpath    | Also exported |
-| ------------------------------------------------------------------------------------------------- | ---------- | ------------- |
-| [ThemeToggle](https://docs.artisanpackui.dev/documentation/design-system/components/theme-toggle) | `/utility` | `ThemeScript` |
+Chart is also exported alone from `/chart`. Subcomponents and helpers, such as `Tab`, `AccordionItem`, `Toaster` and `toast`, `paginationRange` or `formatFileSize`, are documented on their parent component's page; [Hooks and Utilities](utilities.md) lists the helpers.
 
 ## Livewire-only components
 
@@ -232,24 +85,4 @@ All in `/data`.
 
 ## Deprecated components
 
-These 1.x components are still exported so an app keeps building while it migrates. They're marked `@deprecated` and will be removed in a later major release. Each one is an alias: it renders its replacement, maps its 1.x props onto it, and warns once in development.
-
-| Deprecated                                  | Use instead                                                     |
-| ------------------------------------------- | --------------------------------------------------------------- |
-| `Modal`                                     | `Dialog`                                                        |
-| `Dropdown`, `DropdownItem`                  | `DropdownMenu`, `DropdownMenuItem`                              |
-| `SpotlightSearch`                           | `Spotlight`                                                     |
-| `Sidebar`                                   | `AppShell`                                                      |
-| `Radio`                                     | `RadioGroup`                                                    |
-| `Editor`                                    | `CodeEditor`                                                    |
-| `ErrorDisplay`                              | `ErrorState`                                                    |
-| `ToastProvider`, `ToastMessage`, `useToast` | `Toaster` and `toast` (see [Hooks and Utilities](utilities.md)) |
-
-What changes when you keep a deprecated import:
-
-- **Refs** point at the replacement's element: the dialog panel for `Modal`, the menu panel for `Dropdown`, the Spotlight panel, the fieldset for `Radio` and the textarea for `Editor`.
-- **Props with no equivalent are ignored:** `Modal`'s `bottom` (use a `Drawer` with `side="bottom"`), `Dropdown`'s `top` and `hover`, `SpotlightSearch`'s `renderLink` (give items an `href`), `Sidebar`'s `side` and `overlay`, and `Radio`'s `color`.
-- **`Sidebar`** maps `open` to AppShell's `collapsed`, with the collapse button on, and a Tailwind width class such as `w-64` to `sidebarWidth`.
-- **`ToastProvider`** renders a `Toaster` for the shared `toast`, and `useToast()` calls `toast.create()`. Toast titles are strings, so a message that isn't text is reduced to its text. Toasts beyond `max` now queue instead of replacing the oldest, and `dismissAll()` also clears toasts created with `toast.create()`.
-
-The [upgrade codemod](upgrading.md) rewrites most of these for you.
+The 1.x `Modal`, `Dropdown`, `DropdownItem`, `SpotlightSearch`, `Sidebar`, `Radio`, `Editor`, `ErrorDisplay`, `ToastProvider`, `ToastMessage` and `useToast` are still exported, as aliases of their replacements, so an app keeps building while it migrates. [Deprecated components](components/deprecated.md) lists what each renders and how its props map, and the [upgrade codemod](upgrading.md) rewrites most of them for you.
