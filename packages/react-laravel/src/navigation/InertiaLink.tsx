@@ -3,6 +3,8 @@ import { Link } from '@inertiajs/react';
 import type { ButtonColor, ButtonSize, ButtonVariant } from '@artisanpack-ui/react/form';
 import { Loading } from '@artisanpack-ui/react/feedback';
 
+import { isSafeInertiaHref } from '../internal/url';
+
 /**
  * The colors {@link InertiaLink} takes with `asButton`: a design-system
  * Button color, or the 1.x `ghost` and `outline`, which map to a neutral
@@ -34,6 +36,55 @@ export interface InertiaLinkProps extends Omit<ComponentProps<typeof Link>, 'siz
   loading?: boolean;
 }
 
+/**
+ * Inertia's visit options and `as`: props of Inertia's `Link` that aren't
+ * DOM attributes, left off the anchor rendered for a dropped `href`.
+ */
+const VISIT_PROPS = [
+  'as',
+  'data',
+  'method',
+  'preserveScroll',
+  'preserveState',
+  'preserveUrl',
+  'replace',
+  'only',
+  'except',
+  'headers',
+  'queryStringArrayFormat',
+  'async',
+  'onCancelToken',
+  'onBefore',
+  'onStart',
+  'onProgress',
+  'onFinish',
+  'onCancel',
+  'onSuccess',
+  'onError',
+  'onPrefetching',
+  'onPrefetched',
+  'prefetch',
+  'cacheFor',
+  'cacheTags',
+  'viewTransition',
+  'component',
+  'instant',
+  'pageProps',
+] as const;
+
+/** Whether Inertia's `href` (a URL, or a `{ url, method }` pair) is allowed. */
+function allowsHref(href: InertiaLinkProps['href']): boolean {
+  const url = typeof href === 'object' && href !== null ? href.url : href;
+  return url === undefined || isSafeInertiaHref(url);
+}
+
+/** The props with Inertia's visit options removed, for a plain anchor. */
+function anchorProps(props: Record<string, unknown>): Record<string, unknown> {
+  const rest = { ...props };
+  for (const key of VISIT_PROPS) delete rest[key];
+  return rest;
+}
+
 /** The variant and color a 1.x `color` maps to. */
 function buttonStyle(
   color: InertiaLinkColor | undefined,
@@ -54,6 +105,10 @@ function buttonStyle(
  * (`.apui-button` with `data-variant`, `data-color` and `data-size`, and its
  * `icon`, `label`, `iconEnd` and `spinner` parts), styled by
  * `@artisanpack-ui/css`. Without it, it's a plain link.
+ *
+ * Only relative, http, https, mailto, tel and sms URLs are used: with any
+ * other `href` (`javascript:`) it renders an anchor without one, which
+ * doesn't navigate.
  *
  * @see {@link InertiaLinkProps} for available props
  *
@@ -86,10 +141,19 @@ export const InertiaLink = forwardRef<HTMLAnchorElement, InertiaLinkProps>(
       className,
       children,
       onClick: userOnClick,
+      href,
       ...rest
     },
     ref,
   ) => {
+    // A dropped href renders an `<a>` without one: no navigation, and none of
+    // Inertia's visit options reach the DOM.
+    const allowed = allowsHref(href);
+    const Anchor = (allowed ? Link : 'a') as typeof Link;
+    const target = allowed
+      ? { href, ...rest }
+      : (anchorProps(rest) as Omit<ComponentProps<typeof Link>, 'ref'>);
+
     const handleClick = (event: MouseEvent<Element>) => {
       if (loading) {
         event.preventDefault();
@@ -108,7 +172,7 @@ export const InertiaLink = forwardRef<HTMLAnchorElement, InertiaLinkProps>(
 
     if (!asButton) {
       return (
-        <Link ref={ref} className={className} {...state} {...rest}>
+        <Anchor ref={ref} className={className} {...state} {...target}>
           {/* As in 1.x, the spinner takes the icon's place on a plain link. */}
           {loading ? (
             <Loading size="sm" delay={0} aria-hidden="true" />
@@ -117,20 +181,20 @@ export const InertiaLink = forwardRef<HTMLAnchorElement, InertiaLinkProps>(
           ) : null}
           {children}
           {iconRight ? <span aria-hidden="true">{iconRight}</span> : null}
-        </Link>
+        </Anchor>
       );
     }
 
     const style = buttonStyle(color, variant);
     return (
-      <Link
+      <Anchor
         ref={ref}
         className={['apui-button', className].filter(Boolean).join(' ')}
         data-variant={style.variant}
         data-color={style.color}
         data-size={size}
         {...state}
-        {...rest}
+        {...target}
       >
         {icon ? (
           <span data-scope="button" data-part="icon" aria-hidden="true">
@@ -148,7 +212,7 @@ export const InertiaLink = forwardRef<HTMLAnchorElement, InertiaLinkProps>(
           </span>
         ) : null}
         {loading ? <span data-scope="button" data-part="spinner" aria-hidden="true" /> : null}
-      </Link>
+      </Anchor>
     );
   },
 );

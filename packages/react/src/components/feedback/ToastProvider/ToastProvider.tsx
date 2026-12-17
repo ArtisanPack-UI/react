@@ -34,8 +34,8 @@ import { Toaster, toast, type ToastPlacement } from '../Toast/Toaster';
 /** The colors a 1.x toast takes. */
 type ToastItemColor = 'info' | 'success' | 'warning' | 'error';
 
-/** The 1.x DaisyUI position classes. */
-type ToastPosition =
+/** The 1.x DaisyUI position classes the deprecated ToastProvider takes. */
+export type ToastPosition =
   | 'toast-start'
   | 'toast-center'
   | 'toast-end'

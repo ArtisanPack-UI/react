@@ -69,7 +69,7 @@ export function StoreDashboard() {
 }
 ```
 
-Each `DashboardWidget` is matched to its layout item by `widgetId`, and the grid renders the widgets in reading order (by row, then column) whatever order you pass them in, so the tab order follows the screen. Render only widgets; any other child is placed after them, inside the list.
+Each `DashboardWidget` is matched to its layout item by `widgetId`, and the grid renders the widgets in reading order (by row, then column) whatever order you pass them in, so the tab order follows the screen. Only children whose `widgetId` is in the layout are list items; children wrapped in a Fragment count as direct children. Every other child, such as a note, renders after the list, outside it, even if it has a `widgetId` of its own. A DashboardWidget there renders nothing and logs a warning in development: that's a widget whose item was removed from the layout, or a second widget with the same id.
 
 ### The layout
 
@@ -232,6 +232,32 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-dashboa
 
 In edit mode the root also holds the visually hidden instructions that describe every grip.
 
+## Functions
+
+### dashboardGridStrings
+
+```ts
+function dashboardGridStrings(t: TranslateFunction): DashboardGridStringSet;
+```
+
+Returns DashboardGrid's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text), with every key filled. The placeholders are left for the grid to fill. DashboardGrid calls it itself; use it to start from the translated defaults when you replace some of them.
+
+```tsx
+import { useTranslator } from '@artisanpack-ui/react';
+import {
+  DashboardGrid,
+  dashboardGridStrings,
+  type DashboardGridProps,
+} from '@artisanpack-ui/react/layout';
+
+export function TranslatedGrid(props: DashboardGridProps) {
+  const { t } = useTranslator();
+  const strings = { ...dashboardGridStrings(t), grip: t('Drag {name}') };
+
+  return <DashboardGrid {...props} strings={{ ...strings, ...props.strings }} />;
+}
+```
+
 ## Translated text
 
 | Text                   | Default English                                                                                                                                                                  |
@@ -264,6 +290,7 @@ import type {
   DashboardGridPart,
   DashboardGridProps,
   DashboardGridStrings,
+  DashboardGridStringSet,
   DashboardItem,
   DashboardLayout,
   DashboardLayoutChange,
@@ -271,15 +298,16 @@ import type {
 } from '@artisanpack-ui/react/layout';
 ```
 
-| Type                    | Description                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `DashboardGridProps`    | The component's props, including the native `<div>` attributes.                                                     |
-| `DashboardItem`         | One widget's place in the widest grid: `{ id: string, x: number, y: number, w: number, h: number, size?: string }`. |
-| `DashboardLayout`       | `DashboardItem[]`: one item per widget, for the widest grid.                                                        |
-| `DashboardLayoutChange` | What changed: `{ type: 'move' \| 'resize' \| 'remove', id: string, method: 'pointer' \| 'keyboard' }`.              |
-| `DashboardSize`         | A named size: `{ name: string, w: number, h: number, label?: string }`. `label` defaults to `name`.                 |
-| `DashboardGridStrings`  | Replacement strings, by key: `Partial<Record<'grip' \| 'remove' \| 'sizeButton' \| 'instructions' \| …, string>>`.  |
-| `DashboardGridPart`     | `'root' \| 'grid' \| 'preview'`                                                                                     |
+| Type                     | Description                                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `DashboardGridProps`     | The component's props, including the native `<div>` attributes.                                                       |
+| `DashboardItem`          | One widget's place in the widest grid: `{ id: string, x: number, y: number, w: number, h: number, size?: string }`.   |
+| `DashboardLayout`        | `DashboardItem[]`: one item per widget, for the widest grid.                                                          |
+| `DashboardLayoutChange`  | What changed: `{ type: 'move' \| 'resize' \| 'remove', id: string, method: 'pointer' \| 'keyboard' }`.                |
+| `DashboardSize`          | A named size: `{ name: string, w: number, h: number, label?: string }`. `label` defaults to `name`.                   |
+| `DashboardGridStrings`   | Replacement strings, by key: `Partial<Record<'grip' \| 'remove' \| 'sizeButton' \| 'instructions' \| …, string>>`.    |
+| `DashboardGridStringSet` | `Required<DashboardGridStrings>`: every string, filled. What [`dashboardGridStrings`](#dashboardgridstrings) returns. |
+| `DashboardGridPart`      | `'root' \| 'grid' \| 'preview'`                                                                                       |
 
 ## Accessibility
 

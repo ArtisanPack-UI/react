@@ -60,7 +60,7 @@ export function DeepTrail() {
 
 ### Unsafe URLs
 
-Plain [Breadcrumbs](../navigation/breadcrumbs.md) drop disallowed URLs, such as `javascript:`. InertiaBreadcrumbs hands every `href` to Inertia's `<Link>` as is, so build the hrefs from your routes, not from user input, until [#161](https://github.com/ArtisanPack-UI/react/issues/161) is fixed.
+Like plain [Breadcrumbs](../navigation/breadcrumbs.md), InertiaBreadcrumbs only links relative, `http`, `https`, `mailto`, `tel` and `sms` URLs. An item whose `href` uses any other scheme, such as `javascript:`, renders as plain text, on React 18 as well as 19. The check also covers the URL Inertia renders: Inertia resolves a bare relative path, so `foo/../javascript:alert(1)` would become `javascript:alert(1)` and is dropped too.
 
 ## Props
 

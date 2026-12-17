@@ -122,7 +122,7 @@ export type {
 export { Sparkline } from './Sparkline/Sparkline';
 export type { SparklineProps, SparklinePart, SparklineVariant } from './Sparkline/Sparkline';
 
-export { Chart } from './Chart/Chart';
+export { Chart, chartStrings } from './Chart/Chart';
 export type {
   ChartProps,
   ChartSeries,
@@ -143,8 +143,8 @@ export type {
   ChartMarkSelect,
 } from './Chart/Chart';
 
-export { FunnelChart } from './FunnelChart/FunnelChart';
-export { GeoMap } from './GeoMap/GeoMap';
+export { FunnelChart, funnelChartStrings } from './FunnelChart/FunnelChart';
+export { GeoMap, geoMapStrings } from './GeoMap/GeoMap';
 export type {
   GeoMapProps,
   GeoMapPart,

@@ -101,15 +101,15 @@ InertiaMenu takes every [Menu prop](../navigation/menu.md#props) except that `it
 
 ### Item shape
 
-| Field      | Type                    | Default | Description                                                                                                                                  |
-| ---------- | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`      | `string`                | —       | Identifies the item for `activeKey`, and keys it.                                                                                            |
-| `label`    | `ReactNode`             | —       | Required. The item's text.                                                                                                                   |
-| `href`     | `string`                | —       | The URL Inertia's `<Link>` visits. Ignored on a sub-menu.                                                                                    |
-| `icon`     | `ReactNode`             | —       | An icon name from the [registry](https://docs.artisanpackui.dev/documentation/design-system/foundations/icons), or a node, before the label. |
-| `badge`    | `ReactNode`             | —       | A count or status at the end of the item or sub-menu toggle.                                                                                 |
-| `disabled` | `boolean`               | `false` | Disables the item, or a sub-menu's toggle.                                                                                                   |
-| `children` | `InertiaMenuItemType[]` | —       | Nested items. The item becomes a sub-menu.                                                                                                   |
+| Field      | Type                    | Default | Description                                                                                                                                                                                                               |
+| ---------- | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | `string`                | —       | Identifies the item for `activeKey`, and keys it.                                                                                                                                                                         |
+| `label`    | `ReactNode`             | —       | Required. The item's text.                                                                                                                                                                                                |
+| `href`     | `string`                | —       | The URL Inertia's `<Link>` visits. Ignored on a sub-menu. Only relative, `http`, `https`, `mailto`, `tel` and `sms` URLs are used, checked as Inertia renders them; an item with any other `href` renders without a link. |
+| `icon`     | `ReactNode`             | —       | An icon name from the [registry](https://docs.artisanpackui.dev/documentation/design-system/foundations/icons), or a node, before the label.                                                                              |
+| `badge`    | `ReactNode`             | —       | A count or status at the end of the item or sub-menu toggle.                                                                                                                                                              |
+| `disabled` | `boolean`               | `false` | Disables the item, or a sub-menu's toggle.                                                                                                                                                                                |
+| `children` | `InertiaMenuItemType[]` | —       | Nested items. The item becomes a sub-menu.                                                                                                                                                                                |
 
 `className`, `ref` (the `<nav>`) and other native attributes go to Menu, which puts them on the `<nav>`.
 

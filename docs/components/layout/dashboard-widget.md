@@ -106,24 +106,25 @@ Outside a DashboardGrid, a widget is a named group rather than a list item, and 
 
 ## Props
 
-| Prop          | Type                                           | Default                              | Description                                                                                                        |
-| ------------- | ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `widgetId`    | `string`                                       | —                                    | Required. The widget's id in the grid's layout. Rendered as `data-widget-id`.                                      |
-| `title`       | `string`                                       | —                                    | Required. The widget's name. It names the widget, its grip ("Move Revenue") and its remove button.                 |
-| `description` | `string`                                       | —                                    | A line under the title, such as "This month".                                                                      |
-| `sizes`       | `readonly string[]`                            | —                                    | The names of the grid's sizes this widget supports. Emitted as `data-sizes`. Unset, it supports them all.          |
-| `editing`     | `boolean`                                      | `false`                              | Shows the edit tools. Inside a DashboardGrid it follows the grid's `editing`; set it only for a widget on its own. |
-| `removable`   | `boolean`                                      | `true`                               | In edit mode, shows the remove button and lets Delete remove the widget.                                           |
-| `loading`     | `boolean`                                      | `false`                              | Shows the loading state in the body and sets `aria-busy` on the root. Emitted as `data-loading`.                   |
-| `empty`       | `boolean`                                      | `false`                              | Shows the empty state in the body: `emptyState`, or `emptyText`.                                                   |
-| `emptyText`   | `string`                                       | `'Nothing to show yet.'`, translated | The empty state's text.                                                                                            |
-| `error`       | `string`                                       | —                                    | Shows the error state in the body with this message.                                                               |
-| `actions`     | `ReactNode`                                    | —                                    | Content at the end of the header, such as a DropdownMenu. It stays usable in edit mode.                            |
-| `footer`      | `ReactNode`                                    | —                                    | Content in the footer, such as "Updated 2 minutes ago".                                                            |
-| `emptyState`  | `ReactNode`                                    | —                                    | The empty state's content, such as an EmptyState. Replaces `emptyText`.                                            |
-| `errorState`  | `ReactNode`                                    | —                                    | The error state's content, such as an Alert with a retry button. Replaces the `error` message.                     |
-| `classes`     | `Partial<Record<DashboardWidgetPart, string>>` | —                                    | Extra classes per [part](#parts). `classes.root` merges with `className`.                                          |
-| `children`    | `ReactNode`                                    | —                                    | The widget's content: a Stat, a Chart, a Table, a list. Replaced by a loading, error or empty state.               |
+| Prop           | Type                                           | Default                              | Description                                                                                                        |
+| -------------- | ---------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `widgetId`     | `string`                                       | —                                    | Required. The widget's id in the grid's layout. Rendered as `data-widget-id`.                                      |
+| `title`        | `string`                                       | —                                    | Required. The widget's name. It names the widget, its grip ("Move Revenue") and its remove button.                 |
+| `description`  | `string`                                       | —                                    | A line under the title, such as "This month".                                                                      |
+| `sizes`        | `readonly string[]`                            | —                                    | The names of the grid's sizes this widget supports. Emitted as `data-sizes`. Unset, it supports them all.          |
+| `editing`      | `boolean`                                      | `false`                              | Shows the edit tools. Inside a DashboardGrid it follows the grid's `editing`; set it only for a widget on its own. |
+| `removable`    | `boolean`                                      | `true`                               | In edit mode, shows the remove button and lets Delete remove the widget.                                           |
+| `loading`      | `boolean`                                      | `false`                              | Shows the loading state in the body and sets `aria-busy` on the root. Emitted as `data-loading`.                   |
+| `loadingLabel` | `string`                                       | `'Loading'`, translated              | The loading state's visually hidden text.                                                                          |
+| `empty`        | `boolean`                                      | `false`                              | Shows the empty state in the body: `emptyState`, or `emptyText`.                                                   |
+| `emptyText`    | `string`                                       | `'Nothing to show yet.'`, translated | The empty state's text.                                                                                            |
+| `error`        | `string`                                       | —                                    | Shows the error state in the body with this message.                                                               |
+| `actions`      | `ReactNode`                                    | —                                    | Content at the end of the header, such as a DropdownMenu. It stays usable in edit mode.                            |
+| `footer`       | `ReactNode`                                    | —                                    | Content in the footer, such as "Updated 2 minutes ago".                                                            |
+| `emptyState`   | `ReactNode`                                    | —                                    | The empty state's content, such as an EmptyState. Replaces `emptyText`.                                            |
+| `errorState`   | `ReactNode`                                    | —                                    | The error state's content, such as an Alert with a retry button. Replaces the `error` message.                     |
+| `classes`      | `Partial<Record<DashboardWidgetPart, string>>` | —                                    | Extra classes per [part](#parts). `classes.root` merges with `className`.                                          |
+| `children`     | `ReactNode`                                    | —                                    | The widget's content: a Stat, a Chart, a Table, a list. Replaced by a loading, error or empty state.               |
 
 `className`, `style`, the `ref` and other native `<div>` attributes go to the root `<div>`. Inside a grid, a `style` you pass merges after the grid's position custom properties. The native `title` attribute is replaced by the `title` prop.
 
@@ -153,10 +154,10 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-dashboa
 
 ## Translated text
 
-| Text                            | Default English          |
-| ------------------------------- | ------------------------ |
-| `emptyText`                     | `'Nothing to show yet.'` |
-| The loading state's hidden text | `'Loading'`              |
+| Text           | Default English          |
+| -------------- | ------------------------ |
+| `emptyText`    | `'Nothing to show yet.'` |
+| `loadingLabel` | `'Loading'`              |
 
 The grip, size chip and remove button names and the instructions come from the grid's `strings` (see [DashboardGrid](dashboard-grid.md#translated-text)); a widget on its own uses their defaults. A prop you pass wins. Without it, the defaults go through the nearest `TranslationProvider`, which translates them app-wide. See [Translations](../../translations.md).
 

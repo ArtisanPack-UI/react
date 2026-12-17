@@ -62,4 +62,26 @@ describe('InertiaBreadcrumbs', () => {
     expect(link).toHaveAttribute('data-part', 'link');
     expect(container.querySelector('.breadcrumbs, .text-sm, ul')).toBeNull();
   });
+
+  it.each([
+    'javascript:alert(1)',
+    'JAVASCRIPT:alert(1)',
+    'java\nscript:alert(1)',
+    'data:text/html,x',
+    'foo/../javascript:alert(1)',
+  ])('renders an item with an unsafe href (%j) as text, not a link', (href) => {
+    render(<InertiaBreadcrumbs items={[{ label: 'Bad', href }, { label: 'Current' }]} />);
+    expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();
+    expect(screen.getByText('Bad').closest('a')).toBeNull();
+    expect(document.querySelector('[href^="javascript" i]')).toBeNull();
+  });
+
+  it('keeps allowed schemes as Inertia links', () => {
+    render(
+      <InertiaBreadcrumbs
+        items={[{ label: 'Site', href: 'https://example.com' }, { label: 'Current' }]}
+      />,
+    );
+    expect(screen.getByTestId('inertia-link-https://example.com')).toBeInTheDocument();
+  });
 });

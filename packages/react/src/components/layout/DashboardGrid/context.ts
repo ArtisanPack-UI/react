@@ -71,6 +71,11 @@ export interface DashboardGridContextValue {
   itemStyle: (id: string) => CSSProperties;
   /** The named size a widget has in the layout, if any. */
   sizeOf: (id: string) => string | undefined;
+  /**
+   * Set for the children the grid renders after its list: a widget there
+   * (not in the layout, or a second one with an id) renders nothing.
+   */
+  outside?: boolean;
 }
 
 /** The enclosing DashboardGrid, or `null` for a widget rendered on its own. */

@@ -158,14 +158,91 @@ describe('DashboardGrid', () => {
     expect(ids(container)).toEqual(['revenue', 'orders', 'visitors']);
   });
 
-  it('puts children that are not widgets in the layout after the widgets', () => {
+  it('renders children that are not widgets after the list, not inside it', () => {
     const { container } = render(
       <DashboardGrid layout={LAYOUT}>
-        <DashboardWidget widgetId="extra" title="Extra" />
+        <p data-testid="note">Drag widgets to rearrange.</p>
         {widgets(['orders', 'revenue'])}
       </DashboardGrid>,
     );
-    expect(ids(container)).toEqual(['revenue', 'orders', 'extra']);
+    const list = screen.getByRole('list');
+    const note = screen.getByTestId('note');
+    expect(list.contains(note)).toBe(false);
+    expect(note.parentElement).toBe(container.querySelector('.apui-dashboard-grid'));
+    expect(list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Every child of the list is a list item, but the hidden preview.
+    for (const child of Array.from(list.children)) {
+      if (child.getAttribute('data-part') !== 'preview') {
+        expect(child.getAttribute('role')).toBe('listitem');
+      }
+    }
+    expect(ids(container)).toEqual(['revenue', 'orders']);
+  });
+
+  it("doesn't render a widget the layout doesn't hold, and warns in development", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const { container } = render(
+        <DashboardGrid layout={LAYOUT}>
+          <DashboardWidget widgetId="removed-widget" title="Removed" />
+          {widgets(['orders', 'revenue'])}
+        </DashboardGrid>,
+      );
+      expect(ids(container)).toEqual(['revenue', 'orders']);
+      expect(screen.queryByRole('listitem', { name: 'Removed' })).toBeNull();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"removed-widget"'));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('keeps widgets wrapped in a Fragment in the list, in reading order', () => {
+    const { container } = render(
+      <DashboardGrid layout={LAYOUT}>
+        <>
+          {widgets(['visitors', 'orders'])}
+          <p data-testid="note">Note</p>
+        </>
+        <DashboardWidget widgetId="revenue" title="Revenue" />
+      </DashboardGrid>,
+    );
+    const list = screen.getByRole('list');
+    expect(ids(container)).toEqual(['revenue', 'orders', 'visitors']);
+    for (const id of ['revenue', 'orders', 'visitors']) {
+      expect(widgetEl(container, id).parentElement).toBe(list);
+    }
+    expect(list.contains(screen.getByTestId('note'))).toBe(false);
+  });
+
+  it('still renders, after the list, content that has a widgetId but is not a widget', () => {
+    function Note({ widgetId }: { widgetId: string }) {
+      return <p data-testid="note">{widgetId}</p>;
+    }
+    render(
+      <DashboardGrid layout={LAYOUT}>
+        {widgets(['orders'])}
+        <Note widgetId="not-in-layout" />
+      </DashboardGrid>,
+    );
+    const note = screen.getByTestId('note');
+    expect(screen.getByRole('list').contains(note)).toBe(false);
+    expect(note).toHaveTextContent('not-in-layout');
+  });
+
+  it('renders only the first of two widgets with the same id', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const { container } = render(
+        <DashboardGrid layout={LAYOUT}>
+          <DashboardWidget widgetId="orders" title="Orders" />
+          <DashboardWidget widgetId="orders" title="Orders again" />
+        </DashboardGrid>,
+      );
+      expect(ids(container)).toEqual(['orders']);
+      expect(screen.queryByText('Orders again')).toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('places each widget on its wide cells with data-size', () => {

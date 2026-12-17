@@ -186,6 +186,7 @@ Pass extra classes to a part with `classes`, using the camelCase key. The root c
 
 ```ts
 import type {
+  ChoiceValue,
   RadioGroupOption,
   RadioGroupOrientation,
   RadioGroupPart,
@@ -200,6 +201,7 @@ import type {
 | `RadioGroupOption`      | `string \| { value: string \| number; label?: ReactNode; description?: ReactNode; meta?: ReactNode; disabled?: boolean }` |
 | `RadioGroupVariant`     | `'default' \| 'cards' \| 'segmented'`                                                                                     |
 | `RadioGroupOrientation` | `'vertical' \| 'horizontal'`                                                                                              |
+| `ChoiceValue`           | `string \| number`: an option's value, as `onValueChange` passes it back.                                                 |
 | `RadioGroupPart`        | The part names in the [Parts](#parts) table.                                                                              |
 
 ## Accessibility

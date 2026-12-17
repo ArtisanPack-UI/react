@@ -97,6 +97,9 @@ export type { RadioProps, RadioOption } from './Radio/Radio';
 
 export { RadioGroup } from './RadioGroup/RadioGroup';
 
+/** The value of a RadioGroup, CheckboxGroup or SegmentedControl option. */
+export type { ChoiceValue } from '../../internal/choice';
+
 export { SegmentedControl } from './SegmentedControl/SegmentedControl';
 export type {
   SegmentedControlProps,
@@ -155,6 +158,7 @@ export type {
   ComboboxSize,
   ComboboxColor,
   ComboboxPart,
+  ComboboxItem,
 } from './Combobox/Combobox';
 
 export { Signature } from './Signature/Signature';
@@ -194,6 +198,9 @@ export {
   type ConditionBuilderSize,
   type ConditionBuilderStrings,
   type ConditionBuilderPart,
+  type Condition,
+  type ConditionErrors,
+  type ConditionProperty,
 } from './ConditionBuilder/ConditionBuilder';
 
 export {

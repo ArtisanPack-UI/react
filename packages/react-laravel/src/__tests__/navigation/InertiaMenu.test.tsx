@@ -115,4 +115,14 @@ describe('InertiaMenu', () => {
     render(<InertiaMenu items={[{ key: 'home', label: 'Home', href: '/home' }]} />);
     expect(screen.getByTestId('inertia-link-/home')).toHaveAttribute('data-part', 'item');
   });
+
+  it.each(['javascript:alert(1)', 'foo/../javascript:alert(1)'])(
+    'renders an item with an unsafe href (%j) without a link',
+    (href) => {
+      render(<InertiaMenu items={[{ key: 'bad', label: 'Bad', href }]} />);
+      expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();
+      expect(document.querySelector('[href*="javascript" i]')).toBeNull();
+      expect(screen.getByText('Bad')).toBeInTheDocument();
+    },
+  );
 });

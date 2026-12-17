@@ -20,8 +20,11 @@ import { ConditionBuilder } from '@artisanpack-ui/react';
 
 ```tsx
 import { useState } from 'react';
-import type { Condition, ConditionProperty } from '@artisanpack-ui/behavior';
-import { ConditionBuilder } from '@artisanpack-ui/react/form';
+import {
+  ConditionBuilder,
+  type Condition,
+  type ConditionProperty,
+} from '@artisanpack-ui/react/form';
 
 const properties: ConditionProperty[] = [
   {
@@ -55,7 +58,7 @@ export function GoalConditions() {
 }
 ```
 
-The `Condition`, `ConditionProperty` and `ConditionErrors` types, and the server-side helpers, come from `@artisanpack-ui/behavior`, which this package depends on.
+The `Condition`, `ConditionProperty` and `ConditionErrors` types are re-exported from `@artisanpack-ui/behavior` on `/form` and the root. The server-side helpers, `validateConditions` and `sanitizeConditions`, come from `@artisanpack-ui/behavior`, which this package depends on.
 
 A row is `{ id, property, operator, value }`. `value` is always a string; a number property holds its digits, and a boolean holds `'true'` or `'false'`. Add creates a row with the first property and its first operator. Field labels show on the first row only (on every row when the builder is under 36rem wide); later rows keep them for screen readers.
 
@@ -78,8 +81,7 @@ Each property has a `key`, a `label` and a `type`, which sets its operators and 
 `min` is the fewest rows: the builder starts with that many and hides remove at it. `max` is the most: at that count, "Up to 5 conditions." replaces the Add button.
 
 ```tsx
-import type { ConditionProperty } from '@artisanpack-ui/behavior';
-import { ConditionBuilder } from '@artisanpack-ui/react/form';
+import { ConditionBuilder, type ConditionProperty } from '@artisanpack-ui/react/form';
 
 const properties: ConditionProperty[] = [{ key: 'path', label: 'Page path', type: 'url' }];
 
@@ -94,13 +96,15 @@ export function FunnelStep() {
 
 ```tsx
 import { useState, type FormEvent } from 'react';
+import { validateConditions } from '@artisanpack-ui/behavior';
 import {
-  validateConditions,
+  Button,
+  ConditionBuilder,
+  Form,
   type Condition,
   type ConditionErrors,
   type ConditionProperty,
-} from '@artisanpack-ui/behavior';
-import { Button, ConditionBuilder, Form } from '@artisanpack-ui/react/form';
+} from '@artisanpack-ui/react/form';
 
 const properties: ConditionProperty[] = [{ key: 'seats', label: 'Seats', type: 'number' }];
 
@@ -148,7 +152,7 @@ With `name`, each row renders hidden inputs: `name[0][property]`, `name[0][opera
 | `min`           | `number`                                        | `0`                        | The fewest rows: the builder starts with this many, and remove is hidden at it.                                                                               |
 | `max`           | `number`                                        | —                          | The most rows: at this count the limit text replaces Add.                                                                                                     |
 | `label`         | `string`                                        | `'Conditions'`, translated | The fieldset's legend.                                                                                                                                        |
-| `hint`          | `string`                                        | —                          | A line under the rows, linked to the fieldset with `aria-describedby`.                                                                                        |
+| `hint`          | `string`                                        | —                          | A line under the rows, linked to the fieldset with `aria-describedby`. Without it, `strings.hint` shows when you set it.                                      |
 | `error`         | `string`                                        | —                          | A message for the whole builder. Sets `aria-invalid` on the fieldset.                                                                                         |
 | `errors`        | `ConditionErrors`                               | —                          | Per-row messages keyed by row id. Each marks its control invalid and shows under its row.                                                                     |
 | `size`          | `'sm' \| 'md'`                                  | `'sm'`                     | The controls' size. Emitted as `data-size`.                                                                                                                   |
@@ -233,8 +237,8 @@ export function OperatorName({ operator }: { operator: string }) {
 | `add`              | `Add condition`                                                             |
 | `row`              | `Condition {index}`                                                         |
 | `remove`           | `Remove condition {index}: {condition}`                                     |
-| `limit`            | `Up to {max} conditions.`                                                   |
-| `limitOne`         | `Up to {max} condition.`                                                    |
+| `limit`            | `Up to {count} conditions.`                                                 |
+| `limitOne`         | `Up to {count} condition.`                                                  |
 | `empty`            | `empty`                                                                     |
 | `yes`              | `Yes`                                                                       |
 | `no`               | `No`                                                                        |
@@ -248,29 +252,31 @@ export function OperatorName({ operator }: { operator: string }) {
 | `valueTooLong`     | `Use {max} characters or fewer.`                                            |
 | `operators`        | Operator names by key, such as `is_not: 'is not'` and `gte: 'is at least'`. |
 
-`label` is also a prop, which wins. `limit` may hold more plural forms separated by `|`, and `limitOne` is its form when `max` is one; write `{max}` for the number in your own `limit`. `remove` is filled with the row's position and its condition read as text ("Remove condition 2: Plan is Pro"), and `empty` stands in for a missing value. Without a `limit` of your own, the translated "Up to {count} condition.|Up to {count} conditions." is used.
+`label` is also a prop, which wins. `limit` may hold more plural forms separated by `|`, and `limitOne` is its form when `max` is one; write `{count}` (or `{max}`) for the number in your own `limit` or `limitOne`. `hint` is the line under the rows when you don't pass the `hint` prop; it has no default. `remove` is filled with the row's position and its condition read as text ("Remove condition 2: Plan is Pro"), and `empty` stands in for a missing value. Without a `limit` of your own, the translated "Up to {count} condition.|Up to {count} conditions." is used.
 
 ## Types
 
 ```ts
 import type {
+  Condition,
   ConditionBuilderPart,
   ConditionBuilderProps,
   ConditionBuilderSize,
   ConditionBuilderStrings,
+  ConditionErrors,
+  ConditionProperty,
 } from '@artisanpack-ui/react/form';
-import type { Condition, ConditionErrors, ConditionProperty } from '@artisanpack-ui/behavior';
 ```
 
-| Type                      | Description                                                                                                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ConditionBuilderProps`   | The component's props, including the native `<fieldset>` attributes.                                                                                |
-| `ConditionBuilderSize`    | `'sm' \| 'md'`                                                                                                                                      |
-| `ConditionBuilderStrings` | The built-in text `strings` takes: every key in [Translated text](#translated-text), each optional.                                                 |
-| `ConditionBuilderPart`    | The part names in the [Parts](#parts) table.                                                                                                        |
-| `Condition`               | One row: `{ id: string; property: string; operator: string; value: string }`. From `@artisanpack-ui/behavior`.                                      |
-| `ConditionProperty`       | A registry property: `{ key; label; type?; operators?; operatorLabels?; values?; group?; filterable?; package? }`. From `@artisanpack-ui/behavior`. |
-| `ConditionErrors`         | `Record<string, { property?: string; operator?: string; value?: string }>`, keyed by row id. From `@artisanpack-ui/behavior`.                       |
+| Type                      | Description                                                                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ConditionBuilderProps`   | The component's props, including the native `<fieldset>` attributes.                                                                                            |
+| `ConditionBuilderSize`    | `'sm' \| 'md'`                                                                                                                                                  |
+| `ConditionBuilderStrings` | The built-in text `strings` takes: every key in [Translated text](#translated-text), each optional.                                                             |
+| `ConditionBuilderPart`    | The part names in the [Parts](#parts) table.                                                                                                                    |
+| `Condition`               | One row: `{ id: string; property: string; operator: string; value: string }`. Re-exported from `@artisanpack-ui/behavior`.                                      |
+| `ConditionProperty`       | A registry property: `{ key; label; type?; operators?; operatorLabels?; values?; group?; filterable?; package? }`. Re-exported from `@artisanpack-ui/behavior`. |
+| `ConditionErrors`         | `Record<string, { property?: string; operator?: string; value?: string }>`, keyed by row id. Re-exported from `@artisanpack-ui/behavior`.                       |
 
 ## Accessibility
 

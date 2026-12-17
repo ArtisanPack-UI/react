@@ -80,6 +80,12 @@ export type {
   GlobalBarMode,
   GlobalBarStrings,
   GlobalBarLinkCopy,
+  ReportChange,
+  ReportChangeReason,
+  ReportComparison,
+  ReportDimension,
+  ReportFilter,
+  ReportState,
 } from './GlobalBar/GlobalBar';
 
 export { Outline } from './Outline/Outline';

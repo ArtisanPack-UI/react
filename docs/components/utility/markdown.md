@@ -215,16 +215,24 @@ The tab, region, toolbar and button names default to the English text in the Pro
 ## Types
 
 ```ts
-import type { MarkdownMode, MarkdownPart, MarkdownProps } from '@artisanpack-ui/react/utility';
+import type {
+  MarkdownCommand,
+  MarkdownMode,
+  MarkdownPart,
+  MarkdownProps,
+  MarkdownShortcuts,
+  MarkdownToolbarItem,
+} from '@artisanpack-ui/react/utility';
 ```
 
-| Type            | Description                                                                        |
-| --------------- | ---------------------------------------------------------------------------------- |
-| `MarkdownProps` | The component's props.                                                             |
-| `MarkdownMode`  | `'preview' \| 'write' \| 'split'`                                                  |
-| `MarkdownPart`  | `'root' \| 'editor' \| 'preview' \| 'split' \| 'toolbar' \| 'button' \| 'divider'` |
-
-The `toolbar` and `shortcuts` props use `MarkdownToolbarItem`, `MarkdownCommand` and `MarkdownShortcuts`, which are exported from `@artisanpack-ui/behavior`, not from this package.
+| Type                  | Description                                                                                                                                                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MarkdownProps`       | The component's props.                                                                                                                                                                                                     |
+| `MarkdownMode`        | `'preview' \| 'write' \| 'split'`                                                                                                                                                                                          |
+| `MarkdownPart`        | `'root' \| 'editor' \| 'preview' \| 'split' \| 'toolbar' \| 'button' \| 'divider'`                                                                                                                                         |
+| `MarkdownCommand`     | A formatting command, one per toolbar button: `'heading2' \| 'heading3' \| 'bold' \| 'italic' \| 'bulletList' \| 'orderedList' \| 'taskList' \| 'quote' \| 'code' \| 'link'`. Re-exported from `@artisanpack-ui/behavior`. |
+| `MarkdownToolbarItem` | A `toolbar` entry: a `MarkdownCommand`, or `'\|'` for a divider. Re-exported from `@artisanpack-ui/behavior`.                                                                                                              |
+| `MarkdownShortcuts`   | The `shortcuts` prop: `Partial<Record<MarkdownCommand \| 'focusToolbar', string \| false \| null>>`. Re-exported from `@artisanpack-ui/behavior`.                                                                          |
 
 ## Accessibility
 

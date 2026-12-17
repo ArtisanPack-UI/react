@@ -57,6 +57,8 @@ import { Combobox } from '../Combobox/Combobox';
 import { Input } from '../Input/Input';
 import { Select, type SelectOption, type SelectOptionGroup } from '../Select/Select';
 
+export type { Condition, ConditionErrors, ConditionProperty };
+
 /** Control size of a {@link ConditionBuilder}. */
 export type ConditionBuilderSize = 'sm' | 'md';
 
@@ -104,7 +106,10 @@ export interface ConditionBuilderProps extends Omit<
   max?: number;
   /** The fieldset's legend. @defaultValue `'Conditions'` (translated) */
   label?: string;
-  /** A line under the rows, linked to the fieldset with `aria-describedby`. */
+  /**
+   * A line under the rows, linked to the fieldset with `aria-describedby`.
+   * Without it, `strings.hint` shows when it's set.
+   */
   hint?: string;
   /** A message for the whole builder, such as "Add at least one condition." */
   error?: string;
@@ -125,7 +130,8 @@ export interface ConditionBuilderProps extends Omit<
    * Replaces the built-in text (`CONDITION_STRINGS`); keys left out keep their
    * translated defaults. `limit` ("Up to {count} conditions.") may hold more
    * plural forms separated by `|` (D-093), and `limitOne` is its form when
-   * `max` is one.
+   * `max` is one; both fill `{count}` (or `{max}`) with `max`. `hint` shows
+   * under the rows when the `hint` prop isn't passed.
    */
   strings?: ConditionBuilderStrings;
   /** Extra classes per part; `classes.root` merges with `className`. */
@@ -266,7 +272,8 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
     });
 
     const uid = useId();
-    const hintId = hasContent(hint) ? `${uid}-hint` : undefined;
+    const hintText = hint ?? stringsProp?.hint;
+    const hintId = hasContent(hintText) ? `${uid}-hint` : undefined;
     const errorId = error ? `${uid}-error` : undefined;
     const describedBy = [hintId, errorId, callerDescribedBy].filter(Boolean).join(' ') || undefined;
 
@@ -277,7 +284,8 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
       max === undefined
         ? ''
         : ownLimit
-          ? conditionLimitText(max, stringsProp, locale)
+          ? // The engine fills `{max}`; the default and the docs use `{count}`.
+            conditionLimitText(max, stringsProp, locale).replace(/\{count\}/g, String(max))
           : tChoice('Up to {count} condition.|Up to {count} conditions.', max);
 
     const part = (partName: ConditionBuilderPart) => ({
@@ -533,9 +541,9 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
         ) : (
           <p {...part('limit')}>{limitText}</p>
         )}
-        {hasContent(hint) ? (
+        {hasContent(hintText) ? (
           <p {...part('hint')} id={hintId}>
-            {hint}
+            {hintText}
           </p>
         ) : null}
         {error ? (

@@ -213,7 +213,7 @@ The visible input's text is never submitted. With `name`, the Combobox renders a
 | `portal`         | `boolean`                               | `true`                          | Renders the listbox at the end of the body (a React portal). Off renders it in place.                                            |
 | `leadingIcon`    | `string`                                | —                               | Icon name before the input, resolved through the icon registry. `icon` overrides it.                                             |
 | `icon`           | `ReactNode`                             | —                               | Your own leading icon. Overrides `leadingIcon`.                                                                                  |
-| `renderItem`     | `(option) => ReactNode`                 | —                               | Renders an option's label, given the option. The match highlighting is then up to you.                                           |
+| `renderItem`     | `(option: ComboboxItem) => ReactNode`   | —                               | Renders an option's label, given the option. The match highlighting is then up to you.                                           |
 | `empty`          | `ReactNode`                             | —                               | Replaces the text shown when nothing matches. Ignored while `loading`.                                                           |
 | `emptyLabel`     | `string`                                | `'No matches for “{search}”.'`  | Shown when nothing matches; `{search}` is the typed text.                                                                        |
 | `loadingLabel`   | `string`                                | `'Loading…'`                    | Shown in the listbox while loading.                                                                                              |
@@ -295,6 +295,7 @@ Combobox's placeholders use braces (`{search}`), not colons. A prop wins over th
 ```ts
 import type {
   ComboboxColor,
+  ComboboxItem,
   ComboboxOption,
   ComboboxPart,
   ComboboxProps,
@@ -303,14 +304,15 @@ import type {
 } from '@artisanpack-ui/react/form';
 ```
 
-| Type             | Description                                                                                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ComboboxProps`  | The component's props, including the native `<div>` attributes of the root.                                                   |
-| `ComboboxOption` | `string \| { value: string; label?: string; description?: string; icon?: string; color?: ComboboxColor; disabled?: boolean }` |
-| `ComboboxValue`  | `string \| string[] \| null`                                                                                                  |
-| `ComboboxColor`  | The eight semantic colors, for an option's chip.                                                                              |
-| `ComboboxSize`   | `'sm' \| 'md' \| 'lg'`                                                                                                        |
-| `ComboboxPart`   | The part names in the [Parts](#parts) table.                                                                                  |
+| Type             | Description                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ComboboxProps`  | The component's props, including the native `<div>` attributes of the root.                                                                                                                                   |
+| `ComboboxOption` | `string \| { value: string; label?: string; description?: string; icon?: string; color?: ComboboxColor; disabled?: boolean }`                                                                                 |
+| `ComboboxItem`   | The option `renderItem` receives: `{ value: string; label: string; description?: string; icon?: string; color?: string; disabled?: boolean; create?: boolean }`. Re-exported from `@artisanpack-ui/behavior`. |
+| `ComboboxValue`  | `string \| string[] \| null`                                                                                                                                                                                  |
+| `ComboboxColor`  | The eight semantic colors, for an option's chip.                                                                                                                                                              |
+| `ComboboxSize`   | `'sm' \| 'md' \| 'lg'`                                                                                                                                                                                        |
+| `ComboboxPart`   | The part names in the [Parts](#parts) table.                                                                                                                                                                  |
 
 ## Accessibility
 

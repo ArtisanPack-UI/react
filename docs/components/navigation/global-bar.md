@@ -16,16 +16,11 @@ import { GlobalBar } from '@artisanpack-ui/react/navigation';
 import { GlobalBar } from '@artisanpack-ui/react';
 ```
 
-The bar's state is a `ReportState`, which lives in the URL. The helpers that read and write it, and its types, come from `@artisanpack-ui/behavior`, which is installed with this package:
+The bar's state is a `ReportState`, which lives in the URL. Its types are re-exported from `@artisanpack-ui/behavior` on `/navigation` and the root. The helpers that read and write it come from `@artisanpack-ui/behavior`, which is installed with this package:
 
 ```ts
-import {
-  parseReportState,
-  pushReportState,
-  serializeReportState,
-  type ReportDimension,
-  type ReportState,
-} from '@artisanpack-ui/behavior';
+import { parseReportState, pushReportState, serializeReportState } from '@artisanpack-ui/behavior';
+import type { ReportDimension, ReportState } from '@artisanpack-ui/react/navigation';
 ```
 
 ## Usage
@@ -34,8 +29,12 @@ Parse the state from the URL, pass the dimensions your reports can filter by, an
 
 ```tsx
 import { useState } from 'react';
-import { parseReportState, type ReportDimension, type ReportState } from '@artisanpack-ui/behavior';
-import { GlobalBar } from '@artisanpack-ui/react/navigation';
+import { parseReportState } from '@artisanpack-ui/behavior';
+import {
+  GlobalBar,
+  type ReportDimension,
+  type ReportState,
+} from '@artisanpack-ui/react/navigation';
 
 const dimensions: ReportDimension[] = [
   {
@@ -72,8 +71,12 @@ A controlled bar doesn't follow Back and Forward on its own. Listen for `popstat
 
 ```tsx
 import { useEffect, useState } from 'react';
-import { parseReportState, type ReportDimension, type ReportState } from '@artisanpack-ui/behavior';
-import { GlobalBar } from '@artisanpack-ui/react/navigation';
+import { parseReportState } from '@artisanpack-ui/behavior';
+import {
+  GlobalBar,
+  type ReportDimension,
+  type ReportState,
+} from '@artisanpack-ui/react/navigation';
 
 export function HistoryAwareReport({ dimensions }: { dimensions: ReportDimension[] }) {
   const [report, setReport] = useState<ReportState>(() =>
@@ -99,8 +102,11 @@ export function HistoryAwareReport({ dimensions }: { dimensions: ReportDimension
 Without `value` or `defaultValue`, the bar reads its state from the URL itself, after hydration, and follows Back and Forward. Listen to `onValueChange` to load the report's data.
 
 ```tsx
-import type { ReportChange, ReportDimension } from '@artisanpack-ui/behavior';
-import { GlobalBar } from '@artisanpack-ui/react/navigation';
+import {
+  GlobalBar,
+  type ReportChange,
+  type ReportDimension,
+} from '@artisanpack-ui/react/navigation';
 
 export function UrlReport({
   dimensions,
@@ -129,8 +135,11 @@ The date range offers `ranges` (default `today`, `7d`, `28d`, `90d`, `month`) an
 
 ```tsx
 import { useState } from 'react';
-import type { ReportDimension, ReportState } from '@artisanpack-ui/behavior';
-import { GlobalBar } from '@artisanpack-ui/react/navigation';
+import {
+  GlobalBar,
+  type ReportDimension,
+  type ReportState,
+} from '@artisanpack-ui/react/navigation';
 
 export function WeeklyReport({
   initial,
@@ -162,9 +171,9 @@ Without the `site` prop, the state's site shows as text ("Site: acme-com"). Pass
 
 ```tsx
 import { useState } from 'react';
-import { pushReportState, type ReportState } from '@artisanpack-ui/behavior';
+import { pushReportState } from '@artisanpack-ui/behavior';
 import { Combobox } from '@artisanpack-ui/react/form';
-import { GlobalBar } from '@artisanpack-ui/react/navigation';
+import { GlobalBar, type ReportState } from '@artisanpack-ui/react/navigation';
 
 export function MultiSiteReport({ initial }: { initial: ReportState }) {
   const [report, setReport] = useState(initial);
@@ -202,8 +211,7 @@ The bar commits only what it changes itself. For a change you make, such as a si
 
 ```tsx
 import { useState } from 'react';
-import type { ReportState } from '@artisanpack-ui/behavior';
-import { GlobalBar } from '@artisanpack-ui/react/navigation';
+import { GlobalBar, type ReportState } from '@artisanpack-ui/react/navigation';
 
 export function BotAwareReport({ initial }: { initial: ReportState }) {
   const [report, setReport] = useState(initial);
@@ -390,15 +398,13 @@ import type {
   GlobalBarPart,
   GlobalBarProps,
   GlobalBarStrings,
-} from '@artisanpack-ui/react/navigation';
-import type {
   ReportChange,
   ReportChangeReason,
   ReportComparison,
   ReportDimension,
   ReportFilter,
   ReportState,
-} from '@artisanpack-ui/behavior';
+} from '@artisanpack-ui/react/navigation';
 ```
 
 | Type                 | Description                                                                                                                      |
@@ -415,7 +421,7 @@ import type {
 | `ReportDimension`    | A dimension: `key`, `label`, and optionally `group`, `operators`, `operatorLabels`, `type`, `values` and `package`.              |
 | `ReportFilter`       | One filter: `{ dimension: string; operator: string; values: string[] }`. Several values under `is` mean "is any of".             |
 
-The `Report*` types are declared in `@artisanpack-ui/behavior` and aren't exported from `@artisanpack-ui/react`; import them from there.
+The `Report*` types are re-exported from `@artisanpack-ui/behavior`. The helpers that work on them (`parseReportState`, `pushReportState`, `serializeReportState` and `mergeReportDimensions`) are exported from `@artisanpack-ui/behavior`, not from this package.
 
 ## Accessibility
 

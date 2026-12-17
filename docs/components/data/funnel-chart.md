@@ -211,6 +211,28 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-card.ap
 | `summary`     | `span`             | Groups: a column's conversion to the last step and its entries.                                               |
 | `table`       | `table`            | The data table under bars, named by the title. Only rendered with `tabular` and `layout="bars"`.              |
 
+## Functions
+
+### funnelChartStrings
+
+```ts
+function funnelChartStrings(t: TranslateFunction): FunnelChartStrings;
+```
+
+Returns FunnelChart's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text). FunnelChart calls it itself; use it to start from the translated defaults when you replace some of them.
+
+```tsx
+import { useTranslator } from '@artisanpack-ui/react';
+import { FunnelChart, funnelChartStrings, type FunnelStepInput } from '@artisanpack-ui/react/data';
+
+export function SignupFunnel({ steps }: { steps: FunnelStepInput[] }) {
+  const { t } = useTranslator();
+  const strings = { ...funnelChartStrings(t), value: t('Visitors') };
+
+  return <FunnelChart title={t('Signup funnel')} steps={steps} strings={strings} />;
+}
+```
+
 ## Translated text
 
 `strings` replaces any of these by name. Keys you leave out keep their translated defaults, and [`TranslationProvider`](../../translations.md) translates the defaults app-wide.

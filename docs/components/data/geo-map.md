@@ -177,6 +177,28 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-card.ap
 | `scaleStep`   | `span`             | A step of the scale with `data-step`, titled by the values it covers.                                                                                                                       |
 | `table`       | `table`            | The data table, named by the title. Only rendered with `tabular`. Each value is in a `bdi`.                                                                                                 |
 
+## Functions
+
+### geoMapStrings
+
+```ts
+function geoMapStrings(t: TranslateFunction): GeoMapStrings;
+```
+
+Returns GeoMap's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text). GeoMap calls it itself; use it to start from the translated defaults when you replace some of them.
+
+```tsx
+import { useTranslator } from '@artisanpack-ui/react';
+import { GeoMap, geoMapStrings, type GeoMapDatum } from '@artisanpack-ui/react/data';
+
+export function VisitorsByCountry({ data }: { data: GeoMapDatum[] }) {
+  const { t } = useTranslator();
+  const strings = { ...geoMapStrings(t), unknown: t('No country data yet') };
+
+  return <GeoMap title={t('Visitors by country')} data={data} strings={strings} />;
+}
+```
+
 ## Translated text
 
 `strings` replaces any of these by name. Keys you leave out keep their translated defaults, and [`TranslationProvider`](../../translations.md) translates the defaults app-wide.

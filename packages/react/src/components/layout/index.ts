@@ -39,6 +39,8 @@ export type {
   DashboardLayoutChange,
   DashboardSize,
 } from './DashboardGrid/DashboardGrid';
+export { dashboardGridStrings } from './DashboardGrid/context';
+export type { DashboardGridStringSet } from './DashboardGrid/context';
 
 export { DashboardWidget } from './DashboardWidget/DashboardWidget';
 export type { DashboardWidgetProps, DashboardWidgetPart } from './DashboardWidget/DashboardWidget';

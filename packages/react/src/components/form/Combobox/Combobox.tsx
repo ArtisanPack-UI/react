@@ -39,6 +39,8 @@ import { mergePartProps } from '../../../internal/merge';
 import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
 import { Portal } from '../../../internal/portal';
 
+export type { ComboboxItem };
+
 /** Control height of a {@link Combobox}. */
 export type ComboboxSize = 'sm' | 'md' | 'lg';
 

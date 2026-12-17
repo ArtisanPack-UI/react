@@ -124,17 +124,22 @@ A [`TranslationProvider`](../../translations.md) translates the defaults app-wid
 ## Types
 
 ```ts
-import type { KbdPart, KbdPlatform, KbdProps, KbdSize } from '@artisanpack-ui/react/utility';
+import type {
+  KbdLabels,
+  KbdPart,
+  KbdPlatform,
+  KbdProps,
+  KbdSize,
+} from '@artisanpack-ui/react/utility';
 ```
 
-| Type          | Description                  |
-| ------------- | ---------------------------- |
-| `KbdProps`    | The component's props.       |
-| `KbdSize`     | `'sm' \| 'md'`               |
-| `KbdPlatform` | `'auto' \| 'mac' \| 'other'` |
-| `KbdPart`     | `'root' \| 'combo' \| 'key'` |
-
-`labels` is typed `KbdLabels`, a `Partial<Record<…, string>>` keyed by the names above. It's exported from `@artisanpack-ui/behavior`, not from this package.
+| Type          | Description                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `KbdProps`    | The component's props.                                                                                                   |
+| `KbdSize`     | `'sm' \| 'md'`                                                                                                           |
+| `KbdPlatform` | `'auto' \| 'mac' \| 'other'`                                                                                             |
+| `KbdPart`     | `'root' \| 'combo' \| 'key'`                                                                                             |
+| `KbdLabels`   | The `labels` prop: a `Partial<Record<…, string>>` keyed by the names above. Re-exported from `@artisanpack-ui/behavior`. |
 
 ## Accessibility
 

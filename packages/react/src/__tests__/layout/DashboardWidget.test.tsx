@@ -167,6 +167,31 @@ describe('DashboardWidget', () => {
     expect(q(container, 'body')!.textContent).not.toContain('content');
   });
 
+  it('takes the loading text from loadingLabel', () => {
+    const { container } = render(
+      <TranslationProvider locale="de" messages={{ Loading: 'Wird geladen' }}>
+        <DashboardWidget
+          widgetId="revenue"
+          title="Revenue"
+          loading
+          loadingLabel="Fetching revenue"
+        />
+      </TranslationProvider>,
+    );
+    expect(q(container, 'state')!.querySelector('.apui-sr-only')!.textContent).toBe(
+      'Fetching revenue',
+    );
+  });
+
+  it('translates the default loading text', () => {
+    const { container } = render(
+      <TranslationProvider locale="de" messages={{ Loading: 'Wird geladen' }}>
+        <DashboardWidget widgetId="revenue" title="Revenue" loading />
+      </TranslationProvider>,
+    );
+    expect(q(container, 'state')!.querySelector('.apui-sr-only')!.textContent).toBe('Wird geladen');
+  });
+
   it('shows the empty state with its text, or the emptyState content', () => {
     const { container, rerender } = render(
       <DashboardWidget widgetId="goals" title="Goals" empty>

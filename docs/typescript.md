@@ -15,7 +15,7 @@ Each entry point has its own declarations, listed in the package's `exports`:
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `@artisanpack-ui/react`                                                                                    | Every component except the AI ones, `ThemeProvider` and `useTheme` |
 | `@artisanpack-ui/react/form`, `/layout`, `/navigation`, `/data`, `/feedback`, `/utility`                   | That category's components                                         |
-| `@artisanpack-ui/react/chart`                                                                              | `Chart` and its types                                              |
+| `@artisanpack-ui/react/chart`                                                                              | `Chart`, its types and `chartStrings`                              |
 | `@artisanpack-ui/react/ai`                                                                                 | The [AI Components](components/ai.md) and the API types            |
 | `@artisanpack-ui/react-laravel` and its subpaths (`/navigation`, `/form`, `/layout`, `/auth`, `/feedback`) | The [Laravel and Inertia](laravel-inertia.md) helpers              |
 

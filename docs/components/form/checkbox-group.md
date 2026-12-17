@@ -212,6 +212,7 @@ import type {
   CheckboxGroupOption,
   CheckboxGroupPart,
   CheckboxGroupProps,
+  ChoiceValue,
 } from '@artisanpack-ui/react/form';
 ```
 
@@ -219,6 +220,7 @@ import type {
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CheckboxGroupProps`  | The component's props, including the native `<fieldset>` attributes.                                                                                                                                  |
 | `CheckboxGroupOption` | `string \| { value: string \| number; label?: ReactNode; description?: ReactNode; meta?: ReactNode; disabled?: boolean }`. `meta` is part of the shared option type and isn't shown by CheckboxGroup. |
+| `ChoiceValue`         | `string \| number`: an option's value. `onValueChange` passes back an array of them.                                                                                                                  |
 | `CheckboxGroupPart`   | `'root' \| 'label' \| 'selectAll' \| 'items' \| 'hint' \| 'error'`                                                                                                                                    |
 
 ## Accessibility
