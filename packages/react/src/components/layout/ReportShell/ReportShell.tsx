@@ -351,7 +351,8 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
       onNavOpenChange?.(next);
     };
 
-    // The sidebar's collapsed state, mirrored from AppShell for the Tooltips.
+    // The sidebar's collapsed state, shared with AppShell (which remounts after an
+    // embedded round trip) and the Tooltips.
     const [isCollapsed, setCollapsed] = useState(collapsed);
     const [seenCollapsed, setSeenCollapsed] = useState(collapsed);
     if (seenCollapsed !== collapsed) {
@@ -624,7 +625,7 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
         ref={ref}
         className={cx('apui-report-shell', className)}
         data-state={state}
-        collapsed={collapsed}
+        collapsed={isCollapsed}
         onCollapsedChange={changeCollapsed}
         collapsible={collapsible}
         brand={brand}
