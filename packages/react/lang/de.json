@@ -27,6 +27,8 @@
   "{position} of {count}": "{position} von {count}",
   "{title}, tile map": "{title}, Kachelkarte",
   "+{count} more": "+{count} weitere",
+  "A filter can have up to {count} values.": "Ein Filter kann bis zu {count} Werte haben.",
+  "A report can have up to {count} filters.": "Ein Bericht kann bis zu {count} Filter haben.",
   "Actions": "Aktionen",
   "Add filter": "Filter hinzufügen",
   "Agenda": "Agenda",

@@ -658,12 +658,13 @@ describe('GlobalBar Copy link', () => {
       configurable: true,
     });
     const onLinkCopy = vi.fn();
-    window.history.replaceState(null, '', '/reports?range=7d');
+    // The URL says 7d; the bar shows 28d. The link is the bar's state.
+    window.history.replaceState(null, '', '/reports?range=7d#top');
     render(<GlobalBar {...base} value={state()} onLinkCopy={onLinkCopy} />);
     await interact(() => fireEvent.click(part('copyLink')!));
-    const url = window.location.href;
-    expect(url).toMatch(/\/reports\?range=7d$/);
+    const url = `${window.location.origin}/reports?site=acme-com&range=28d&tz=America%2FChicago&cmp=previous&f=country:is:US&f=device:is:mobile#top`;
     expect(writeText).toHaveBeenCalledWith(url);
+    expect(window.location.search).toBe('?range=7d');
     expect(part('copyLink')).toHaveAttribute('data-copied');
     expect(part('copyLabel')).toHaveTextContent('Copied');
     expect(announced.map((a) => a.message)).toContain('Link to this view copied');
@@ -684,9 +685,10 @@ describe('GlobalBar Copy link', () => {
     expect(panel).not.toHaveAttribute('hidden');
     expect(button).toHaveAttribute('aria-expanded', 'true');
     const input = part('linkInput') as HTMLInputElement;
-    expect(input.value).toBe(window.location.href);
+    const url = `${window.location.origin}/reports?site=acme-com&range=28d&tz=America%2FChicago&cmp=previous&f=country:is:US&f=device:is:mobile`;
+    expect(input.value).toBe(url);
     expect(input).toHaveFocus();
-    expect(onLinkCopy).toHaveBeenCalledWith({ url: window.location.href, copied: false });
+    expect(onLinkCopy).toHaveBeenCalledWith({ url, copied: false });
     await interact(() => fireEvent.keyDown(input, { key: 'Escape' }));
     expect(panel).toHaveAttribute('data-state', 'closed');
     expect(button).toHaveFocus();
@@ -885,5 +887,107 @@ describe('GlobalBar review fixes', () => {
     await interact(() => fireEvent.blur(start!));
     expect(onChange).not.toHaveBeenCalled();
     expect(announced.map((a) => a.message)).toContain('Pick a range of 3660 days or less.');
+  });
+
+  it('refuses a 21st filter and says why', async () => {
+    const onChange = vi.fn();
+    const twenty = state({
+      filters: Array.from({ length: 20 }, (_, i) => ({
+        dimension: 'page',
+        operator: `op${i}`,
+        values: ['/x'],
+      })),
+    });
+    render(<Controlled onChange={onChange} initial={twenty} />);
+    await interact(() => fireEvent.click(part('addFilter')!));
+    const panel = screen.getByRole('dialog', { name: 'Add filter' });
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Dimension'), { target: { value: 'page' } }),
+    );
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Value'), { target: { value: '/pricing' } }),
+    );
+    const push = vi.spyOn(window.history, 'pushState');
+    await interact(() => fireEvent.click(within(panel).getByRole('button', { name: 'Apply' })));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(announced.map((a) => a.message)).toContain('A report can have up to 20 filters.');
+    // The editor stays open to change the filter.
+    expect(screen.getByRole('dialog', { name: 'Add filter' })).toBeInTheDocument();
+  });
+
+  it('refuses a filter with more than 50 values, typed or merged', async () => {
+    const onChange = vi.fn();
+    const many = (from: number) => Array.from({ length: 30 }, (_, i) => `/p${from + i}`);
+    render(
+      <Controlled
+        onChange={onChange}
+        initial={state({
+          filters: [
+            { dimension: 'page', operator: 'is', values: many(0) },
+            { dimension: 'page', operator: 'contains', values: many(100) },
+          ],
+        })}
+      />,
+    );
+    // Merged: 30 + 30 values under one operator.
+    await interact(() => fireEvent.click(chipTrigger(rowChips()[1]!)));
+    let panel = screen.getAllByRole('dialog').find((d) => within(d).queryByLabelText('Condition'))!;
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Condition'), { target: { value: 'is' } }),
+    );
+    await interact(() => fireEvent.click(within(panel).getByRole('button', { name: 'Apply' })));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(announced.map((a) => a.message)).toContain('A filter can have up to 50 values.');
+    await interact(() => fireEvent.keyDown(document.activeElement!, { key: 'Escape' }));
+
+    // Typed: 51 values in one field.
+    await interact(() => fireEvent.click(part('addFilter')!));
+    panel = screen.getByRole('dialog', { name: 'Add filter' });
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Dimension'), { target: { value: 'device' } }),
+    );
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Dimension'), { target: { value: 'page' } }),
+    );
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Condition'), {
+        target: { value: 'not_contains' },
+      }),
+    );
+    await interact(() =>
+      fireEvent.change(within(panel).getByLabelText('Value'), {
+        target: { value: Array.from({ length: 51 }, (_, i) => `v${i}`).join(',') },
+      }),
+    );
+    await interact(() => fireEvent.click(within(panel).getByRole('button', { name: 'Apply' })));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('returns focus to the menu that opened a custom range when it closes', async () => {
+    render(<Controlled />);
+    const menuTrigger = within(part('range')!).getAllByRole('button')[0]!;
+    await interact(() => fireEvent.click(menuTrigger));
+    await interact(() => fireEvent.click(screen.getByRole('menuitem', { name: 'Custom range' })));
+    const [start] = within(part('range')!).getAllByRole('textbox');
+    await interact(() => fireEvent.keyDown(start!, { key: 'Escape' }));
+    expect(within(part('range')!).queryByRole('grid')).toBeNull();
+    await waitFor(() => expect(within(part('range')!).getAllByRole('button')[0]).toHaveFocus());
+  });
+
+  it('returns focus to the comparison menu after a custom comparison is picked', async () => {
+    render(<Controlled />);
+    await interact(() => fireEvent.click(within(part('comparison')!).getAllByRole('button')[0]!));
+    await interact(() => fireEvent.click(screen.getByRole('menuitem', { name: 'Custom…' })));
+    const grid = within(part('comparison')!).getByRole('grid');
+    const day = (iso: string) =>
+      grid.querySelector<HTMLElement>(
+        `[data-part="table-cell-trigger"][data-value="${iso}"]:not([data-outside-range])`,
+      )!;
+    await interact(() => fireEvent.click(day('2026-11-02')));
+    await interact(() => fireEvent.click(day('2026-11-09')));
+    await waitFor(() =>
+      expect(within(part('comparison')!).getAllByRole('button')[0]).toHaveFocus(),
+    );
   });
 });

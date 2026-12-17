@@ -305,6 +305,57 @@ describe('Stat live', () => {
     render(<Stat ref={fn} value="1" live />);
     expect(fn).toHaveBeenCalledWith(expect.any(HTMLDivElement));
   });
+
+  it.each([false, true])("runs a callback ref's returned cleanup on unmount (live %s)", (live) => {
+    const cleanup = vi.fn();
+    const fn = vi.fn((_: HTMLDivElement | null) => cleanup);
+    const { unmount } = render(<Stat ref={fn} value="1" live={live} />);
+    expect(fn).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(fn).not.toHaveBeenCalledWith(null);
+  });
+
+  it('calls a callback ref without a cleanup with null, and clears an object ref', () => {
+    const fn = vi.fn();
+    const object = createRef<HTMLDivElement>();
+    const first = render(<Stat ref={fn} value="1" />);
+    const second = render(<Stat ref={object} value="2" />);
+    expect(object.current).toBeInstanceOf(HTMLDivElement);
+    first.unmount();
+    second.unmount();
+    expect(fn).toHaveBeenLastCalledWith(null);
+    expect(object.current).toBeNull();
+  });
+
+  it('releases the ghost, data-changing and the width lock when live turns off mid-crossfade', async () => {
+    mockReducedMotion(false);
+    const { container, rerender } = render(<Stat value="37" unit="ms" live />);
+    const value = container.querySelector<HTMLElement>('[data-part="value"]')!;
+    rerender(<Stat value="41" unit="ms" live />);
+    await flush();
+    // The controller locked the width (jsdom measures 0, so lock it by hand).
+    value.style.minInlineSize = '40px';
+    expect(value.querySelector('[data-part="valueGhost"]')).not.toBeNull();
+    expect(value.hasAttribute('data-changing')).toBe(true);
+
+    rerender(<Stat value="41" unit="ms" />);
+    const released = () => {
+      expect(value.hasAttribute('data-live')).toBe(false);
+      expect(value.querySelector('[data-part="valueGhost"]')).toBeNull();
+      expect(value.hasAttribute('data-changing')).toBe(false);
+      expect(value.style.minInlineSize).toBe('');
+    };
+    released();
+
+    rerender(<Stat value="45" unit="ms" />);
+    await flush();
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    released();
+    expect(value.textContent).toBe('45ms');
+  });
 });
 
 describe('Stat translations', () => {

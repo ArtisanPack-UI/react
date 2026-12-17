@@ -20,7 +20,7 @@ import {
   toIso,
   useDatePicker,
 } from '@artisanpack-ui/behavior/react';
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
 import { FieldError, FieldHelp, FieldLabel, useFieldIds } from '../../../internal/field';
@@ -31,6 +31,19 @@ import { Portal } from '../../../internal/portal';
 import { Button } from '../Button/Button';
 
 export type { DatePickerMode, DatePickerSelecting, DatePickerValue };
+
+const dayNumber = (iso: string) => {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+  return Date.UTC(year, month - 1, day) / 86_400_000;
+};
+
+/** Whether a same-length pick's result really spans as many days as the value. */
+function sameLength(comparison: string[], value: string[]): boolean {
+  if (value.length < 2 || !value[0] || !value[1]) return true;
+  if (comparison.length < 2 || !comparison[0] || !comparison[1]) return false;
+  const length = (from: string, to: string) => Math.abs(dayNumber(to) - dayNumber(from));
+  return length(comparison[0], comparison[1]) === length(value[0], value[1]);
+}
 
 /** Control height of a {@link DatePicker}. */
 export type DatePickerSize = 'sm' | 'md' | 'lg';
@@ -251,6 +264,26 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     const describedBy =
       [helpId, zoneId, errorId, callerDescribedBy].filter(Boolean).join(' ') || undefined;
 
+    /*
+     * A refused pick (above) is announced as one: the behavior's success
+     * sentence, which follows at once, is rewritten before the Announcer reads it.
+     */
+    const refused = useRef(false);
+    const refusedText = t('That range goes past the dates you can pick');
+    useEffect(() => {
+      if (selecting !== 'comparison' || !matchLength) return;
+      const onAnnounce = (event: Event) => {
+        if (!refused.current) return;
+        const content = document.getElementById(`${id}-content`);
+        if (!content || !(event.target instanceof Node) || !content.contains(event.target)) return;
+        refused.current = false;
+        const detail = (event as CustomEvent<{ message?: string }>).detail;
+        if (detail) detail.message = refusedText;
+      };
+      window.addEventListener('announce', onAnnounce, true);
+      return () => window.removeEventListener('announce', onAnnounce, true);
+    }, [selecting, matchLength, id, refusedText]);
+
     const api = useDatePicker({
       id,
       ids: {
@@ -288,7 +321,22 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       comparison,
       selecting,
       matchLength,
-      onComparisonChange: (details) => onComparisonChange?.(details.value),
+      onComparisonChange: (details) => {
+        // behavior 1.1.0 reports a refused same-length pick as a success when the
+        // old comparison starts on the picked day: it hands back the old range.
+        if (
+          matchLength &&
+          !sameLength(
+            details.value,
+            api.value.map((date) => toIso(date)),
+          )
+        ) {
+          refused.current = true;
+          setTimeout(() => (refused.current = false));
+          return;
+        }
+        onComparisonChange?.(details.value);
+      },
       labels: {
         trigger: triggerLabel ?? (hasTime ? t('Choose date and time') : t('Choose date')),
         previous: previousLabel,

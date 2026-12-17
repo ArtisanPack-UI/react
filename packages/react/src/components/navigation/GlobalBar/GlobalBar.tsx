@@ -33,6 +33,7 @@ import {
   REPORT_RANGE_PRESETS,
   removeReportFilter,
   reportChangeAnnouncement,
+  serializeReportState,
   reportRangeLength,
   reportToday,
   resolveReportRange,
@@ -204,6 +205,10 @@ export interface GlobalBarStrings {
   apply?: string;
   /** React only: announced when a custom range is longer than the URL keeps. `{days}` is the limit. */
   rangeTooLong?: string;
+  /** React only: announced when a filter would go past the most a report keeps. `{count}` is the limit. */
+  tooManyFilters?: string;
+  /** React only: announced when a filter would hold more values than a report keeps. `{count}` is the limit. */
+  tooManyValues?: string;
 }
 
 type Strings = Required<
@@ -283,6 +288,12 @@ const MAX_RANGE_DAYS = 3660;
 
 /** The longest filter value `parseReportState` keeps (the behavior's `REPORT_MAX_VALUE_LENGTH`). */
 const MAX_VALUE_LENGTH = 500;
+
+/** The most filters `parseReportState` keeps (the behavior's `REPORT_MAX_FILTERS`, which it doesn't export). */
+const MAX_FILTERS = 20;
+
+/** The most values one filter keeps (the behavior's `REPORT_MAX_VALUES`). */
+const MAX_VALUES = 50;
 
 /** The chip triggers the controller focuses. */
 const CHIP_TRIGGER = '[data-scope="filter-chip"][data-part="trigger"]';
@@ -376,6 +387,8 @@ function useStrings(overrides: GlobalBarStrings | undefined): Strings {
     value: t('Value'),
     apply: t('Apply'),
     rangeTooLong: t('Pick a range of {days} days or less.'),
+    tooManyFilters: t('A report can have up to {count} filters.'),
+    tooManyValues: t('A filter can have up to {count} values.'),
     ...overrides,
     operators: {
       is: t('is'),
@@ -432,7 +445,8 @@ interface FilterEditorProps {
   /** The filter being edited; without it, a new one. */
   filter?: ReportFilter;
   strings: Strings;
-  onApply: (filter: ReportFilter) => void;
+  /** Returns false when the filter is refused (over a limit), which keeps the editor open. */
+  onApply: (filter: ReportFilter) => boolean;
 }
 
 function FilterEditor({ dimensions, filter, strings, onApply }: FilterEditorProps) {
@@ -542,7 +556,8 @@ interface ChipProps {
   portal: boolean;
   classes: PartClasses<GlobalBarPart>;
   onRemove: () => void;
-  onEdit: (next: ReportFilter) => void;
+  /** Returns false when the change is refused, which keeps the editor open. */
+  onEdit: (next: ReportFilter) => boolean;
 }
 
 /**
@@ -652,8 +667,9 @@ function FilterChipItem({
                   filter={filter}
                   strings={strings}
                   onApply={(next) => {
-                    setOpen(false);
-                    onEdit(next);
+                    const accepted = onEdit(next);
+                    if (accepted) setOpen(false);
+                    return accepted;
                   }}
                 />
               </div>
@@ -742,6 +758,12 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     const compared = comparisonRange(resolved, state.comparison);
 
     const bar = useGlobalBar(rootRef, {
+      // Copy link copies the state on show, on the current page, whatever the URL holds.
+      url: () => {
+        const query = serializeReportState(state);
+        const { origin, pathname, hash } = window.location;
+        return `${origin}${pathname}${query ? `?${query}` : ''}${hash}`;
+      },
       strings: {
         more: strings.more,
         moreAccessible: strings.moreAccessible,
@@ -823,10 +845,30 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
       requestAnimationFrame(() => setTimeout(() => bar.current?.markAdded(key)));
     }, [filterKeys, bar]);
 
+    /**
+     * Whether `filters` stays within what `parseReportState` keeps, so the URL
+     * never holds a state it would cut. Over a limit, the change is refused and
+     * the reason announced.
+     */
+    const withinLimits = (filters: ReportFilter[]) => {
+      if (filters.length > MAX_FILTERS) {
+        bar.current?.announce(fill(strings.tooManyFilters, { count: MAX_FILTERS }));
+        return false;
+      }
+      if (filters.some((f) => f.values.length > MAX_VALUES)) {
+        bar.current?.announce(fill(strings.tooManyValues, { count: MAX_VALUES }));
+        return false;
+      }
+      return true;
+    };
+
     const addFilter = (filter: ReportFilter) => {
+      const next = addReportFilter(state, filter);
+      if (!withinLimits(next.filters)) return false;
       const replaced = state.filters.some((f) => filterKey(f) === filterKey(filter));
       if (!replaced) added.current = filterKey(filter);
-      commit(addReportFilter(state, filter), replaced ? 'filter-change' : 'filter-add', filter);
+      commit(next, replaced ? 'filter-change' : 'filter-add', filter);
+      return true;
     };
 
     const editFilter = (index: number, edited: ReportFilter) => {
@@ -837,9 +879,11 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
         : edited;
       const filters = state.filters.filter((f) => f !== other);
       filters[filters.indexOf(state.filters[index]!)] = filter;
+      if (!withinLimits(filters)) return false;
       // A new key remounts the chip: hand focus to it once it renders.
       if (filterKey(filter) !== filterKey(state.filters[index]!)) added.current = filterKey(filter);
       commit({ ...state, filters }, 'filter-change', filter);
+      return true;
     };
 
     const removeFilter = (index: number) =>
@@ -865,6 +909,18 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     /* Row one: the range and the comparison */
 
     const [editing, setEditing] = useState<'range' | 'comparison' | null>(null);
+    const rangeRef = useRef<HTMLDivElement>(null);
+    const comparisonRef = useRef<HTMLDivElement>(null);
+    /** Closes a custom range or comparison and hands focus back to the menu that opened it. */
+    const closeEditor = () => {
+      const from = editing === 'range' ? rangeRef.current : comparisonRef.current;
+      setEditing(null);
+      requestAnimationFrame(() =>
+        from
+          ?.querySelector<HTMLElement>('[data-scope="dropdown-menu"][data-part="trigger"]')
+          ?.focus(),
+      );
+    };
     const [comparisonDraft, setComparisonDraft] = useState<string[]>([]);
 
     const presets = ranges.filter(isRangePreset);
@@ -1026,7 +1082,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
                 {hasContent(site) ? site : fill(strings.site, { site: state.site ?? '' })}
               </div>
             ) : null}
-            <div {...part('range')} className={classes.range}>
+            <div {...part('range')} ref={rangeRef} className={classes.range}>
               <DropdownMenu
                 portal={portal}
                 label={
@@ -1051,18 +1107,18 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
                   defaultValue={[resolved.from, resolved.to]}
                   defaultOpen
                   onOpenChange={(open) => {
-                    if (!open) setEditing(null);
+                    if (!open) closeEditor();
                   }}
                   onValueChange={(next: DatePickerValue) => {
                     if (!Array.isArray(next) || !next[0] || !next[1]) return;
                     if (tooLong(next[0], next[1])) return;
-                    setEditing(null);
+                    closeEditor();
                     commit({ ...state, range: { from: next[0], to: next[1] } }, 'range');
                   }}
                 />
               ) : null}
             </div>
-            <div {...part('comparison')} className={classes.comparison}>
+            <div {...part('comparison')} ref={comparisonRef} className={classes.comparison}>
               <DropdownMenu
                 portal={portal}
                 label={
@@ -1092,12 +1148,12 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
                   selecting="comparison"
                   defaultOpen
                   onOpenChange={(open) => {
-                    if (!open) setEditing(null);
+                    if (!open) closeEditor();
                   }}
                   onComparisonChange={(next) => {
                     setComparisonDraft(next);
                     if (next.length < 2 || tooLong(next[0]!, next[1]!)) return;
-                    setEditing(null);
+                    closeEditor();
                     commit(
                       { ...state, comparison: { from: next[0]!, to: next[1]! } },
                       'comparison',
@@ -1378,7 +1434,7 @@ interface AddFilterProps {
   inSheet?: boolean;
   /** The trigger button, for the sheet's focus after a removal. */
   triggerRef?: Ref<HTMLButtonElement>;
-  onApply: (filter: ReportFilter) => void;
+  onApply: (filter: ReportFilter) => boolean;
 }
 
 /** Add filter: a ghost Button opening a Popover with the dimensions by group, the condition and the values. */
@@ -1418,8 +1474,9 @@ function AddFilter({
           dimensions={dimensions}
           strings={strings}
           onApply={(filter) => {
-            setOpen(false);
-            onApply(filter);
+            const accepted = onApply(filter);
+            if (accepted) setOpen(false);
+            return accepted;
           }}
         />
       ) : null}

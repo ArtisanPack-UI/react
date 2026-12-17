@@ -282,10 +282,10 @@ describe('ReportShell', () => {
       'credit',
       'content',
     ]);
-    // The announcer sits outside main and the content, so aria-busy never mutes it.
-    const announcer = root.querySelector('.apui-announcer')!;
-    expect(announcer.parentElement).toBe(root);
-    expect(announcer.previousElementSibling).toBe(main);
+    // The announcer is portalled to the body, outside the content's aria-busy and a modal's aria-hidden.
+    const announcer = document.querySelector('.apui-announcer')!;
+    expect(root.contains(announcer)).toBe(false);
+    expect(announcer.parentElement).toBe(document.body);
     expect(root.querySelector('[data-part="content"]')?.textContent).toBe('Page content');
   });
 
@@ -417,6 +417,24 @@ describe('ReportShell', () => {
       await waitFor(() => expect(trigger).toHaveFocus());
     });
 
+    it('phone: the open Drawer hides the page but never the Announcer', async () => {
+      renderShell({ navOpen: true, current: 'forms' });
+      await screen.findByRole('dialog', { name: 'Reports' });
+      const app = shell().parentElement!;
+      // Zag hides the rest of the page on the next frame.
+      await waitFor(() => expect(app.closest('[aria-hidden="true"]')).not.toBeNull());
+      const announcer = document.querySelector('.apui-announcer')!;
+      expect(announcer.closest('[aria-hidden="true"], [inert]')).toBeNull();
+      act(() => {
+        announceFrom(part(shell(), 'busy') ?? shell(), 'Report updated.');
+      });
+      await waitFor(() =>
+        expect(announcer.querySelector('[data-part="polite"]')?.textContent).toBe(
+          'Report updated.',
+        ),
+      );
+    });
+
     it('phone: following a link closes the Drawer; setting navOpen does not report', async () => {
       const onNavOpenChange = vi.fn();
       const { rerender } = renderShell({ navOpen: true, onNavOpenChange });
@@ -471,16 +489,8 @@ describe('ReportShell', () => {
       expect(part(root, 'mobile-bar')).toBeNull();
       expect(root.textContent).not.toContain('Olivia');
       const order = [...root.children].map((el) => el.getAttribute('data-part'));
-      expect(order).toEqual([
-        'page-header',
-        'credit',
-        'nav',
-        'global-bar',
-        'notice',
-        'content',
-        'root',
-      ]);
-      expect(root.lastElementChild?.className).toBe('apui-announcer');
+      expect(order).toEqual(['page-header', 'credit', 'nav', 'global-bar', 'notice', 'content']);
+      expect(document.querySelectorAll('.apui-announcer')).toHaveLength(1);
     });
 
     it('turns the navigation into underline links, utility pages at the end', () => {
@@ -554,7 +564,7 @@ describe('ReportShell', () => {
       vi.advanceTimersByTime(150);
     });
     const polite = () =>
-      shell().querySelector('[data-scope="announcer"][data-part="polite"]')!.textContent;
+      document.querySelector('[data-scope="announcer"][data-part="polite"]')!.textContent;
     expect(polite()).toBe('Report updating.');
     rerender(
       <ReportShell pages={pages} groups={groups} state="ready">
@@ -584,7 +594,7 @@ describe('ReportShell', () => {
     expect(ref.current?.querySelector('[data-part="content"]')?.className).toBe('c');
     expect(part(ref.current!, 'global-bar')?.className).toBe('g');
     expect(part(ref.current!, 'credit')?.className).toBe('cr');
-    expect(ref.current?.querySelector('.apui-announcer')?.className).toBe('apui-announcer an');
+    expect(document.querySelector('.apui-announcer')?.className).toBe('apui-announcer an');
   });
 });
 

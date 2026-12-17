@@ -27,6 +27,8 @@
   "{position} of {count}": "{position} من {count}",
   "{title}, tile map": "{title}، خريطة مربعات",
   "+{count} more": "+{count} أخرى",
+  "A filter can have up to {count} values.": "يمكن أن يحتوي عامل التصفية على {count} قيمة كحد أقصى.",
+  "A report can have up to {count} filters.": "يمكن أن يحتوي التقرير على {count} عامل تصفية كحد أقصى.",
   "Actions": "الإجراءات",
   "Add filter": "إضافة عامل تصفية",
   "Agenda": "جدول الأعمال",

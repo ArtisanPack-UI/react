@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom';
 const subscribe = () => () => {};
 
 /** `false` on the server and while hydrating, `true` on the client after. */
-function useIsClient(): boolean {
+export function useIsClient(): boolean {
   return useSyncExternalStore(
     subscribe,
     () => true,

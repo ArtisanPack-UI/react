@@ -298,6 +298,55 @@ describe('GeoMap', () => {
     expect(outer).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps each map its own tab stop and arrow keys when one is nested in the other', () => {
+    const { container } = render(
+      <GeoMap
+        title="Outer"
+        tiles={tiles}
+        data={tileData}
+        dimension="Place"
+        actions={<GeoMap title="Inner" tiles={tiles} data={tileData} dimension="Place" />}
+      />,
+    );
+    const [outerRoot, innerRoot] = [...container.querySelectorAll<HTMLElement>('.apui-geo-map')];
+    const own = (root: HTMLElement) =>
+      [...root.querySelectorAll<HTMLElement>('button[data-part="tile"]')].filter(
+        (button) => button.closest('.apui-geo-map') === root,
+      );
+    const stopOf = (root: HTMLElement) =>
+      own(root)
+        .filter((button) => button.getAttribute('tabindex') === '0')
+        .map((button) => button.dataset.code);
+    const outerTile = (code: string) => own(outerRoot!).find((b) => b.dataset.code === code)!;
+    const innerTile = (code: string) => own(innerRoot!).find((b) => b.dataset.code === code)!;
+
+    // Focusing the inner map leaves the outer map's stop alone.
+    act(() => innerTile('CC').focus());
+    expect(stopOf(innerRoot!)).toEqual(['CC']);
+    expect(stopOf(outerRoot!)).toEqual(['AA']);
+    // And focusing the outer map leaves the inner map's.
+    act(() => outerTile('AB').focus());
+    expect(stopOf(outerRoot!)).toEqual(['AB']);
+    expect(stopOf(innerRoot!)).toEqual(['CC']);
+
+    // An inner arrow key moves within the inner map only, once.
+    act(() => innerTile('AA').focus());
+    fireEvent.keyDown(innerTile('AA'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(innerTile('AB'));
+    expect(stopOf(outerRoot!)).toEqual(['AB']);
+  });
+
+  it('lets the arrow keys of a top-level map bubble', () => {
+    const onKeyDown = vi.fn();
+    const { container } = render(
+      <div onKeyDown={onKeyDown}>
+        <GeoMap title="Places" tiles={tiles} data={tileData} dimension="Place" />
+      </div>,
+    );
+    fireEvent.keyDown(tile(container, 'AA'), { key: 'ArrowRight' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing on a click without onTileSelect', () => {
     const { container } = render(<GeoMap title="Visitors" data={data} dimension="Country" />);
     expect(() => fireEvent.click(tile(container, 'US'))).not.toThrow();
@@ -398,6 +447,38 @@ describe('GeoMap tooltip', () => {
     expect(tooltip.hidden).toBe(false);
     rerender(<GeoMap title="Visitors" data={[{ code: 'US', value: 9000 }, ...data.slice(1)]} />);
     expect(tooltip.hidden).toBe(true);
+  });
+
+  it('closes an open tooltip when its tile is removed', () => {
+    const { container, rerender } = render(
+      <GeoMap title="Visitors" layout="rank" data={data} dimension="Country" />,
+    );
+    const tooltip = q(container, 'tooltip')[0]!;
+    fireEvent.mouseOver(tile(container, 'US'));
+    expect(tooltip.hidden).toBe(false);
+    rerender(<GeoMap title="Visitors" layout="rank" data={data.slice(1)} dimension="Country" />);
+    expect(container.querySelector('[data-code="US"]')).toBeNull();
+    expect(tooltip.hidden).toBe(true);
+  });
+
+  it('closes an open tooltip when the dimension turns its tile into a button', () => {
+    const { container, rerender } = render(<GeoMap title="Visitors" data={data} />);
+    const tooltip = q(container, 'tooltip')[0]!;
+    fireEvent.mouseOver(tile(container, 'US'));
+    expect(tooltip.hidden).toBe(false);
+    rerender(<GeoMap title="Visitors" data={data} dimension="Country" />);
+    expect(tile(container, 'US').tagName).toBe('BUTTON');
+    expect(tooltip.hidden).toBe(true);
+  });
+
+  it('keeps an open tooltip when only the selection changes', () => {
+    const { container, rerender } = render(
+      <GeoMap title="Visitors" data={data} dimension="Country" />,
+    );
+    const tooltip = q(container, 'tooltip')[0]!;
+    fireEvent.mouseOver(tile(container, 'US'));
+    rerender(<GeoMap title="Visitors" data={data} dimension="Country" selected={['US']} />);
+    expect(tooltip.hidden).toBe(false);
   });
 });
 

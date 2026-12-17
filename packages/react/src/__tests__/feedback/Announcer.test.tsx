@@ -1,4 +1,6 @@
 import { createRef } from 'react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announceFrom } from '@artisanpack-ui/behavior';
@@ -16,11 +18,12 @@ const declaredProps: (keyof AnnouncerProps)[] = [
   'listen',
   'classes',
   'announceRef',
+  'portal',
 ];
 
-const polite = (container: Element) => container.querySelector('[data-part="polite"]')!.textContent;
-const assertive = (container: Element) =>
-  container.querySelector('[data-part="assertive"]')!.textContent;
+// The regions are portalled to the end of the body.
+const polite = () => document.querySelector('[data-part="polite"]')!.textContent;
+const assertive = () => document.querySelector('[data-part="assertive"]')!.textContent;
 
 const wait = (ms: number) =>
   act(() => {
@@ -31,7 +34,7 @@ describe('Announcer parity', () => {
   it('matches the design-system manifest', async () => {
     await expectReactParity(Announcer, 'Announcer', {
       declared: { props: declaredProps, events: [] },
-      ignoreDeclared: ['announceRef'],
+      ignoreDeclared: ['announceRef', 'portal'],
       // Timing only: nothing shows in the markup.
       ignoreEffects: ['delay', 'throttle', 'clearAfter'],
     });
@@ -49,7 +52,10 @@ describe('Announcer', () => {
 
   it('renders both regions empty, with their roles', () => {
     const { container } = render(<Announcer classes={{ polite: 'p', assertive: 'a' }} />);
-    const root = container.firstElementChild!;
+    // Portalled out of the app's container, marked so a modal's aria-hidden skips it.
+    expect(container.childElementCount).toBe(0);
+    const root = document.body.lastElementChild!;
+    expect(root.hasAttribute('data-live-announcer')).toBe(true);
     expect(root.className).toBe('apui-announcer');
     expect(root.getAttribute('data-scope')).toBe('announcer');
     expect(root.getAttribute('data-part')).toBe('root');
@@ -66,7 +72,7 @@ describe('Announcer', () => {
   });
 
   it('reads messages that arrive together as one sentence, each once', async () => {
-    const { container } = render(<Announcer clearAfter={0} />);
+    render(<Announcer clearAfter={0} />);
     const button = document.createElement('button');
     document.body.append(button);
     act(() => {
@@ -74,59 +80,59 @@ describe('Announcer', () => {
       announceFrom(button, 'Report updating.');
       announceFrom(button, 'Report updating.');
     });
-    expect(polite(container)).toBe('');
+    expect(polite()).toBe('');
     await wait(150);
-    expect(polite(container)).toBe('Filter added: Country is United States. Report updating.');
+    expect(polite()).toBe('Filter added: Country is United States. Report updating.');
     button.remove();
   });
 
   it('honours delay and clears after clearAfter', async () => {
-    const { container } = render(<Announcer delay={400} clearAfter={1000} />);
+    render(<Announcer delay={400} clearAfter={1000} />);
     act(() => {
       announceFrom(document.body, 'Report updated.');
     });
     await wait(300);
-    expect(polite(container)).toBe('');
+    expect(polite()).toBe('');
     await wait(100);
-    expect(polite(container)).toBe('Report updated.');
+    expect(polite()).toBe('Report updated.');
     await wait(1000);
-    expect(polite(container)).toBe('');
+    expect(polite()).toBe('');
   });
 
   it('reads a repeated message again, emptying the region first', async () => {
-    const { container } = render(<Announcer clearAfter={0} />);
+    render(<Announcer clearAfter={0} />);
     act(() => {
       announceFrom(document.body, 'Link copied.');
     });
     await wait(150);
-    expect(polite(container)).toBe('Link copied.');
+    expect(polite()).toBe('Link copied.');
     act(() => {
       announceFrom(document.body, 'Link copied.');
     });
     await wait(150);
-    expect(polite(container)).toBe('');
+    expect(polite()).toBe('');
     await wait(100);
-    expect(polite(container)).toBe('Link copied.');
+    expect(polite()).toBe('Link copied.');
   });
 
   it('sends assertive messages to the assertive region only', async () => {
-    const { container } = render(<Announcer clearAfter={0} />);
+    render(<Announcer clearAfter={0} />);
     act(() => {
       announceFrom(document.body, "Realtime can't update.", 'assertive');
       announceFrom(document.body, 'Report updated.');
     });
     await wait(150);
-    expect(assertive(container)).toBe("Realtime can't update.");
-    expect(polite(container)).toBe('Report updated.');
+    expect(assertive()).toBe("Realtime can't update.");
+    expect(polite()).toBe('Report updated.');
   });
 
   it('keeps throttled utterances apart and reads what waited together', async () => {
-    const { container } = render(<Announcer throttle={1000} clearAfter={0} />);
+    render(<Announcer throttle={1000} clearAfter={0} />);
     act(() => {
       announceFrom(document.body, 'One.');
     });
     await wait(150);
-    expect(polite(container)).toBe('One.');
+    expect(polite()).toBe('One.');
     act(() => {
       announceFrom(document.body, 'Two.');
     });
@@ -135,55 +141,83 @@ describe('Announcer', () => {
       announceFrom(document.body, 'Three.');
     });
     await wait(300);
-    expect(polite(container)).toBe('One.');
+    expect(polite()).toBe('One.');
     await wait(600);
-    expect(polite(container)).toBe('Two. Three.');
+    expect(polite()).toBe('Two. Three.');
   });
 
   it('never empties a region on a re-render mid-sentence', async () => {
-    const { container, rerender } = render(<Announcer clearAfter={0} />);
+    const { rerender } = render(<Announcer clearAfter={0} />);
     act(() => {
       announceFrom(document.body, 'Report updated.');
     });
     await wait(150);
-    expect(polite(container)).toBe('Report updated.');
+    expect(polite()).toBe('Report updated.');
     rerender(<Announcer clearAfter={0} classes={{ polite: 'changed' }} className="x" />);
     rerender(<Announcer clearAfter={5000} />);
-    expect(polite(container)).toBe('Report updated.');
+    expect(polite()).toBe('Report updated.');
     // The re-render's options apply to the next utterance without reattaching.
     act(() => {
       announceFrom(document.body, 'Filter removed.');
     });
     await wait(150);
-    expect(polite(container)).toBe('Filter removed.');
+    expect(polite()).toBe('Filter removed.');
     await wait(5000);
-    expect(polite(container)).toBe('');
+    expect(polite()).toBe('');
   });
 
   it('speaks only through announceRef with listen="none"', async () => {
     const announceRef = createRef<AnnounceFunction>();
     const ref = createRef<HTMLDivElement>();
-    const { container } = render(
-      <Announcer ref={ref} listen="none" clearAfter={0} announceRef={announceRef} />,
-    );
+    render(<Announcer ref={ref} listen="none" clearAfter={0} announceRef={announceRef} />);
     expect(ref.current?.className).toBe('apui-announcer');
     act(() => {
       announceFrom(document.body, 'Ignored.');
     });
     await wait(150);
-    expect(polite(container)).toBe('');
+    expect(polite()).toBe('');
     act(() => {
       announceRef.current!('Heard.');
       announceRef.current!('Failed.', 'assertive');
     });
     await wait(150);
-    expect(polite(container)).toBe('Heard.');
-    expect(assertive(container)).toBe('Failed.');
+    expect(polite()).toBe('Heard.');
+    expect(assertive()).toBe('Failed.');
+  });
+
+  it('keeps what announceRef says before the controller attaches', async () => {
+    // A callback ref runs during commit, before the effect that attaches the controller.
+    render(<Announcer clearAfter={0} announceRef={(announce) => announce?.('Ready.')} />);
+    await wait(150);
+    expect(polite()).toBe('Ready.');
+  });
+
+  it('renders in place on the server, and with portal off', () => {
+    const html = renderToString(<Announcer />);
+    expect(html).toContain('class="apui-announcer"');
+    expect(html).toContain('data-live-announcer=""');
+    const { container } = render(<Announcer portal={false} />);
+    expect(container.firstElementChild?.className).toBe('apui-announcer');
+  });
+
+  it('moves out of the hydrated markup and still speaks', async () => {
+    const host = document.createElement('div');
+    host.innerHTML = renderToString(<Announcer clearAfter={0} />);
+    document.body.append(host);
+    const root = await act(async () => hydrateRoot(host, <Announcer clearAfter={0} />));
+    expect(host.querySelector('.apui-announcer')).toBeNull();
+    act(() => {
+      announceFrom(host, 'Hydrated.');
+    });
+    await wait(150);
+    expect(polite()).toBe('Hydrated.');
+    act(() => root.unmount());
+    host.remove();
   });
 
   it('stops listening once unmounted', async () => {
-    const { container, unmount } = render(<Announcer />);
-    const root = container.firstElementChild!;
+    const { unmount } = render(<Announcer />);
+    const root = document.querySelector('.apui-announcer')!;
     unmount();
     act(() => {
       announceFrom(window, 'After unmount.');

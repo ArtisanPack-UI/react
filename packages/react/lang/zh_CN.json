@@ -27,6 +27,8 @@
   "{position} of {count}": "第 {position} 个，共 {count} 个",
   "{title}, tile map": "{title}，瓦片地图",
   "+{count} more": "+另外 {count} 项",
+  "A filter can have up to {count} values.": "一个筛选条件最多可以有 {count} 个值。",
+  "A report can have up to {count} filters.": "一个报告最多可以有 {count} 个筛选条件。",
   "Actions": "操作",
   "Add filter": "添加筛选条件",
   "Agenda": "日程",

@@ -440,6 +440,31 @@ describe('DatePicker comparison range', () => {
     expect(onComparisonChange).toHaveBeenCalledTimes(2);
   });
 
+  it('refuses a same-length pick past max even when the old comparison starts on that day', async () => {
+    const onComparisonChange = vi.fn();
+    const announced: string[] = [];
+    const listen = (event: Event) => announced.push((event as CustomEvent).detail.message);
+    document.addEventListener('announce', listen);
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-25', '2026-11-26']}
+        max="2026-11-27"
+        selecting="comparison"
+        matchLength
+        onComparisonChange={onComparisonChange}
+      />,
+    );
+    await interact(() => fireEvent.click(cell('2026-11-25')));
+    document.removeEventListener('announce', listen);
+    expect(onComparisonChange).not.toHaveBeenCalled();
+    expect(announced).toEqual(['That range goes past the dates you can pick']);
+  });
+
   it('refuses a whole range that runs past max', async () => {
     const onComparisonChange = vi.fn();
     render(

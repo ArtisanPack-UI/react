@@ -27,6 +27,8 @@
   "{position} of {count}": "{position} de {count}",
   "{title}, tile map": "{title}, mapa de mosaicos",
   "+{count} more": "+{count} más",
+  "A filter can have up to {count} values.": "Un filtro puede tener hasta {count} valores.",
+  "A report can have up to {count} filters.": "Un informe puede tener hasta {count} filtros.",
   "Actions": "Acciones",
   "Add filter": "Añadir filtro",
   "Agenda": "Agenda",

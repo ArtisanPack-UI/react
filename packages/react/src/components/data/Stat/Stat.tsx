@@ -256,15 +256,42 @@ export function useStatDeltaLabels(
   };
 }
 
-/** Sets a forwarded ref, function or object. */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
-  if (typeof ref === 'function') ref(value);
-  else if (ref) (ref as { current: T | null }).current = value;
+/**
+ * Sets a forwarded ref and returns its cleanup: a React 19 callback ref's own
+ * cleanup when it returns one, otherwise one that clears the ref.
+ */
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null): () => void {
+  if (typeof ref === 'function') {
+    const cleanup = ref(value);
+    return typeof cleanup === 'function' ? cleanup : () => ref(null);
+  }
+  if (ref) (ref as { current: T | null }).current = value;
+  return () => {
+    if (ref) (ref as { current: T | null }).current = null;
+  };
+}
+
+/** A Stat's or KpiCard's value parts, live or not. */
+const STAT_VALUES = ':is([data-scope="stat"], [data-scope="kpi-card"])[data-part="value"]';
+
+/**
+ * Releases what the live controller leaves on a value: its ghost, the
+ * `data-changing` mark and the width lock. The controller's own cleanup only
+ * reaches values still marked `data-live`, and React removes the mark before
+ * the effect's cleanup runs when `live` turns off.
+ */
+function releaseValue(value: HTMLElement): void {
+  for (const ghost of Array.from(value.querySelectorAll('[data-part="valueGhost"]'))) {
+    ghost.remove();
+  }
+  value.removeAttribute('data-changing');
+  value.style.minInlineSize = '';
 }
 
 /**
  * Attaches the live-value controller (`attachStatLive`) to the root while
- * `live` is set, and returns the root's ref callback, which also sets `ref`.
+ * `live` is set, and returns the root's ref callback, which also sets `ref`
+ * and keeps its cleanup.
  * @internal
  */
 export function useStatLive<T extends HTMLElement>(ref: Ref<T> | undefined, live: boolean) {
@@ -272,11 +299,30 @@ export function useStatLive<T extends HTMLElement>(ref: Ref<T> | undefined, live
   const setRoot = useCallback(
     (element: T | null) => {
       root.current = element;
-      assignRef(ref, element);
+      // React 18 calls a callback ref with null on unmount instead of its cleanup.
+      if (element === null) {
+        assignRef(ref, null);
+        return undefined;
+      }
+      const cleanup = assignRef(ref, element);
+      return () => {
+        root.current = null;
+        cleanup();
+      };
     },
     [ref],
   );
-  useEffect(() => (live && root.current ? attachStatLive(root.current) : undefined), [live]);
+  useEffect(() => {
+    const element = root.current;
+    if (!live || !element) return undefined;
+    const managed = new Set(element.querySelectorAll<HTMLElement>(STAT_VALUES));
+    const detach = attachStatLive(element);
+    return () => {
+      detach();
+      for (const value of element.querySelectorAll<HTMLElement>(STAT_VALUES)) managed.add(value);
+      managed.forEach(releaseValue);
+    };
+  }, [live]);
   return setRoot;
 }
 

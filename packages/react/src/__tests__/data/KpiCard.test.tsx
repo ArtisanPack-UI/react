@@ -126,6 +126,42 @@ describe('KpiCard', () => {
       expect(value.hasAttribute('data-changing')).toBe(false);
     });
 
+    it('releases the value when live turns off mid-crossfade', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn((query: string) => ({ matches: false, media: query })),
+      );
+      const { container, rerender } = render(<KpiCard stat={{ ...stat, live: true }} />);
+      const value = container.querySelector<HTMLElement>(
+        '[data-scope="kpi-card"][data-part="value"]',
+      )!;
+      rerender(<KpiCard stat={{ ...stat, value: '$16,000.00', live: true }} />);
+      await act(() => Promise.resolve());
+      value.style.minInlineSize = '80px';
+      expect(value.querySelector('[data-part="valueGhost"]')).not.toBeNull();
+
+      rerender(<KpiCard stat={{ ...stat, value: '$16,000.00' }} />);
+      rerender(<KpiCard stat={{ ...stat, value: '$17,000.00' }} />);
+      await act(() => Promise.resolve());
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(value.querySelector('[data-part="valueGhost"]')).toBeNull();
+      expect(value.hasAttribute('data-changing')).toBe(false);
+      expect(value.style.minInlineSize).toBe('');
+      expect(value.textContent).toBe('$17,000.00');
+    });
+
+    it("runs a callback ref's returned cleanup on unmount", () => {
+      const cleanup = vi.fn();
+      const fn = vi.fn((_: HTMLDivElement | null) => cleanup);
+      const { unmount } = render(<KpiCard ref={fn} stat={{ ...stat, live: true }} />);
+      unmount();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(fn).not.toHaveBeenCalledWith(null);
+    });
+
     it('is not live by default', () => {
       const { container } = render(<KpiCard stat={stat} />);
       expect(container.querySelector('[data-part="value"]')!.hasAttribute('data-live')).toBe(false);

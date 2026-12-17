@@ -126,6 +126,9 @@ export function geoMapStrings(t: TranslateFunction): GeoMapStrings {
   };
 }
 
+const TILE_BUTTON = 'button[data-scope="geo-map"][data-part="tile"]';
+const NAVIGATION_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
   if (typeof ref === 'function') ref(value);
   else if (ref) (ref as { current: T | null }).current = value;
@@ -215,7 +218,54 @@ export const GeoMap = forwardRef<HTMLDivElement, GeoMapProps>(
       },
       [ref],
     );
-    useEffect(() => (root.current ? attachGeoMap(root.current) : undefined), []);
+    useEffect(() => {
+      const element = root.current;
+      if (!element) return undefined;
+      // The controller's tile queries reach into a GeoMap nested in this one
+      // (in its actions, say), so a focus in either map would take the other
+      // map's tab stop. Snapshot the stops before the controller runs and,
+      // after it, put back the ones in the map the focus isn't in. With no
+      // nested map, nothing is put back.
+      const owns = (node: Element) => node.closest('.apui-geo-map') === element;
+      let stops: [Element, string | null][] = [];
+      const snapshot = () => {
+        stops = Array.from(element.querySelectorAll(TILE_BUTTON), (button) => [
+          button,
+          button.getAttribute('tabindex'),
+        ]);
+      };
+      const restore = (event: Event) => {
+        const inside = event.target instanceof Element ? owns(event.target) : true;
+        for (const [button, value] of stops) {
+          if (owns(button) !== inside && value !== null) button.setAttribute('tabindex', value);
+        }
+        stops = [];
+      };
+      // A nested map keeps its arrow keys to itself, so the outer map's
+      // controller doesn't move the focus again across both maps' tiles. A
+      // top-level map never stops an event.
+      const nested = element.parentElement?.closest('.apui-geo-map') ?? null;
+      const contain = (event: KeyboardEvent) => {
+        if (
+          NAVIGATION_KEYS.includes(event.key) &&
+          event.target instanceof Element &&
+          event.target.matches(TILE_BUTTON) &&
+          owns(event.target)
+        ) {
+          event.stopPropagation();
+        }
+      };
+      element.addEventListener('focusin', snapshot, true);
+      const detach = attachGeoMap(element);
+      element.addEventListener('focusin', restore);
+      if (nested) element.addEventListener('keydown', contain);
+      return () => {
+        element.removeEventListener('focusin', snapshot, true);
+        element.removeEventListener('focusin', restore);
+        element.removeEventListener('keydown', contain);
+        detach();
+      };
+    }, []);
 
     // The controller dispatches tile-select from the root; the latest callback
     // is read through a ref, so the listener attaches once.
@@ -275,11 +325,24 @@ export const GeoMap = forwardRef<HTMLDivElement, GeoMapProps>(
       });
     }, [stops]);
 
-    // The controller copies a tile's tooltip when it opens it. When the data
-    // behind the tiles changes while one is open, close it, so it never shows
-    // a stale value. The Escape goes to the root alone.
+    // The controller copies a tile's tooltip when it opens it. When the tiles
+    // change while one is open (a value, a tile added or removed, the layout,
+    // or a dimension turning spans into buttons), close it, so it never shows
+    // a stale value. The active tile may already be gone, so the Escape goes
+    // to the root regardless: the controller still holds it. It goes to the
+    // root alone, not to a dialog around the map. A new `selected` keeps it.
     const tips = useMemo(
-      () => JSON.stringify(geometry.tiles.map((tile) => [tile.code, tile.title, tile.body])),
+      () =>
+        JSON.stringify(
+          geometry.tiles.map((tile) => [
+            tile.code,
+            tile.row,
+            tile.column,
+            tile.title,
+            tile.body,
+            tile.interactive,
+          ]),
+        ),
       [geometry],
     );
     const shownTips = useRef(tips);
@@ -287,9 +350,7 @@ export const GeoMap = forwardRef<HTMLDivElement, GeoMapProps>(
       const element = root.current;
       if (!element || shownTips.current === tips) return;
       shownTips.current = tips;
-      if (element.querySelector('[data-scope="geo-map"][data-part="tile"][data-state="active"]')) {
-        element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: false }));
-      }
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: false }));
     }, [tips]);
 
     const part = (name: GeoMapPart) => ({

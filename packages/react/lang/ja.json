@@ -27,6 +27,8 @@
   "{position} of {count}": "{position} / {count}",
   "{title}, tile map": "{title}、タイルマップ",
   "+{count} more": "+他 {count} 件",
+  "A filter can have up to {count} values.": "1 つのフィルターに設定できる値は最大 {count} 件です。",
+  "A report can have up to {count} filters.": "レポートに設定できるフィルターは最大 {count} 件です。",
   "Actions": "アクション",
   "Add filter": "フィルターを追加",
   "Agenda": "予定リスト",
