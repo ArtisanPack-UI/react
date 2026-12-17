@@ -107,7 +107,36 @@ function ResultCount({ count }: { count: number }) {
 | `tChoice(key, count, params?)` | Picks the plural form for `count`, then fills `{count}` and the other placeholders.          |
 | `locale`                       | The provider's locale as a BCP 47 tag (`pt_BR` becomes `pt-BR`), or `undefined` without one. |
 
-Outside React, `createTranslator(locale, messages)` builds the same translator. `formatMessage`, `selectPluralForm` and `toLanguageTag` are exported too.
+Outside React, the same functions are exported from the package root and `/i18n`:
+
+| Function                                  | Returns      | What it does                                                                                                                                                                                                                           |
+| ----------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTranslator(locale?, messages?)`    | `Translator` | Builds the same translator a provider gives, from a locale and a catalogue. Without a locale it's English.                                                                                                                             |
+| `formatMessage(text, params?)`            | `string`     | Fills each `{name}` placeholder in `text` with its value from `params`.                                                                                                                                                                |
+| `selectPluralForm(forms, count, locale?)` | `string`     | Picks the form for `count` from `\|`-separated `forms` under the locale's plural rules (`'en'` by default). When the number of forms doesn't match the locale's categories, `one` takes the first form and every other count the last. |
+| `toLanguageTag(locale)`                   | `string`     | Turns a Laravel locale (`pt_BR`) into a BCP 47 tag (`pt-BR`).                                                                                                                                                                          |
+
+### Types
+
+```ts
+import type {
+  TranslateChoiceFunction,
+  TranslateFunction,
+  TranslationMessages,
+  TranslationParams,
+  TranslationProviderProps,
+  Translator,
+} from '@artisanpack-ui/react';
+```
+
+| Type                       | Shape                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| `TranslationProviderProps` | `locale` (required: a BCP 47 tag or a Laravel locale), `messages` and `children`.            |
+| `TranslationMessages`      | A catalogue: `Readonly<Record<string, string>>`, English source text to translation.         |
+| `TranslationParams`        | Placeholder values: `Readonly<Record<string, string \| number>>`.                            |
+| `Translator`               | What `useTranslator()` and `createTranslator()` return: `t`, `tChoice` and `locale`.         |
+| `TranslateFunction`        | `(key: string, params?: TranslationParams) => string`, the type of `t`.                      |
+| `TranslateChoiceFunction`  | `(key: string, count: number, params?: TranslationParams) => string`, the type of `tChoice`. |
 
 ## With Laravel and Inertia
 
@@ -146,4 +175,4 @@ Declare `locale` on `SharedPageProps` to type it everywhere; see [TypeScript](ty
 
 ## AI components
 
-The [AI Components](ai-components.md) read the provider too. Their `labels` prop still wins over it, string by string.
+The [AI Components](components/ai.md) read the provider too. Their `labels` prop still wins over it, string by string.

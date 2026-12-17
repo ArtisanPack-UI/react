@@ -52,7 +52,7 @@ Every component is exported from the root and from a category subpath: `/form`, 
 - [Components](https://docs.artisanpackui.dev/documentation/react/components): every component, linked to its design-system page
 - [Hooks and Utilities](https://docs.artisanpackui.dev/documentation/react/utilities)
 - [Theming](https://docs.artisanpackui.dev/documentation/react/theming)
-- [AI Components](https://docs.artisanpackui.dev/documentation/react/ai-components)
+- [AI Components](https://docs.artisanpackui.dev/documentation/react/components/ai)
 - [Server Rendering](https://docs.artisanpackui.dev/documentation/react/server-rendering)
 - [TypeScript](https://docs.artisanpackui.dev/documentation/react/typescript)
 - [Upgrading from 1.x](https://docs.artisanpackui.dev/documentation/react/upgrading): the codemod and the deprecated 1.x components
