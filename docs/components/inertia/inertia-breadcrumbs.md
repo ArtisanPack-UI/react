@@ -62,10 +62,10 @@ export function DeepTrail() {
 
 Like plain [Breadcrumbs](../navigation/breadcrumbs.md), InertiaBreadcrumbs only links relative, `http`, `https`, `mailto`, `tel` and `sms` URLs. An item whose `href` uses any other scheme, such as `javascript:`, renders as plain text, on React 18 as well as 19.
 
-The check also covers the URL Inertia renders. Inertia's `<Link>` keeps a URL with a host, an absolute path, a query or a hash as written, but resolves any other against the page and drops the leading slash. So these render as plain text too:
+The check also covers the URL Inertia renders, in every Inertia 2.x and 3.x release. Inertia's `<Link>` keeps a URL with a host, an absolute path, a query or a hash as written, but resolves any other against the page and drops the leading slash (before Inertia 2.0.15, even after a `./` or `../` prefix). So these render as plain text too:
 
-- a relative path Inertia would turn into another scheme or host, such as `foo/../javascript:alert(1)` or `a/..///evil.com`;
-- an `http` or `https` URL without its `//host`, such as `https:/javascript:alert(1)`;
+- a relative path Inertia would turn into another scheme or host, such as `foo/../javascript:alert(1)`, `../javascript:alert(1)` or `a/..///evil.com`;
+- an `http` or `https` URL without its `//host`, such as `https:/javascript:alert(1)`, or one an older Inertia treats as a relative path, such as `HTTPS://evil.com/javascript:alert(1)` (Inertia 2.0.8 and earlier only keep a lowercase scheme's host);
 - a URL that doesn't parse, such as `https://exa mple.com`, which would make Inertia throw.
 
 A `mailto`, `tel` or `sms` item renders a plain anchor, without Inertia, since Inertia can't visit those URLs.
