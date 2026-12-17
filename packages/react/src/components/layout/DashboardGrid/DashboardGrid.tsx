@@ -40,6 +40,7 @@ import {
 
 import { useTranslator } from '../../../i18n/translator';
 import { cx, flag, type PartClasses } from '../../../internal/parts';
+import { attachRefs } from '../../../internal/ref';
 import {
   DashboardGridContext,
   dashboardDefaultSizes,
@@ -96,7 +97,14 @@ export interface DashboardGridProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
   /** A widget was dropped, resized or removed: the new layout, and what changed. */
   onLayoutChange?: (layout: DashboardLayout, change: DashboardLayoutChange) => void;
-  /** A widget's remove button or the Delete key: drop it from what you render. */
+  /**
+   * A widget's remove button or the Delete key, called just before
+   * `onLayoutChange` reports the layout without it. Render the widgets from
+   * the layout you store rather than dropping one here: then a removal you
+   * decline (by not taking the new layout) keeps its widget, since the grid
+   * can't show a widget you no longer render. Use it for side effects, such
+   * as cleaning up the widget's data once you've accepted the change.
+   */
   onRemove?: (id: string) => void;
 }
 
@@ -170,11 +178,7 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
 
     const gridRef = grid.ref;
     const rootRef = useCallback(
-      (element: HTMLDivElement | null) => {
-        gridRef(element);
-        if (typeof ref === 'function') ref(element);
-        else if (ref) ref.current = element;
-      },
+      (element: HTMLDivElement | null) => attachRefs(element, gridRef, ref),
       [gridRef, ref],
     );
 

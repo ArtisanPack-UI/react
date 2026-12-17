@@ -20,10 +20,12 @@
  * values. Field labels show on the first row only (every row's show when the
  * builder is under 36rem wide); later rows keep them for screen readers.
  *
- * Conditions come from a browser: on the server, run `sanitizeConditions`
- * and `validateConditions` from `@artisanpack-ui/behavior` against the
- * registry, reject the request when anything is reported, and never use a
- * property key as a column name or a value as SQL.
+ * Conditions come from a browser. On the server, first reject a payload
+ * that isn't an array of objects or has more rows than `max`:
+ * `sanitizeConditions` drops those rows without reporting them. Then run
+ * `sanitizeConditions` and `validateConditions` from `@artisanpack-ui/behavior`
+ * against the registry, reject the request when anything is reported, and
+ * never use a property key as a column name or a value as SQL.
  *
  * @packageDocumentation
  */
@@ -43,13 +45,13 @@ import {
   useId,
   useRef,
   type FieldsetHTMLAttributes,
-  type ForwardedRef,
   type ReactNode,
 } from 'react';
 
 import { useTranslator, type TranslateFunction } from '../../../i18n/translator';
 import { IconSvg } from '../../../internal/icon';
 import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
+import { attachRefs } from '../../../internal/ref';
 import { Button } from '../Button/Button';
 import { Combobox } from '../Combobox/Combobox';
 import { Input } from '../Input/Input';
@@ -183,13 +185,6 @@ type Field = 'property' | 'operator' | 'value';
 
 const FIELDS: Field[] = ['property', 'operator', 'value'];
 
-/** Sets a forwarded ref and the builder's own. */
-function setRefs<T>(own: { current: T | null }, forwarded: ForwardedRef<T>, node: T | null) {
-  own.current = node;
-  if (typeof forwarded === 'function') forwarded(node);
-  else if (forwarded) forwarded.current = node;
-}
-
 /**
  * Rows of property, operator and value with add and remove.
  *
@@ -227,6 +222,8 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
       onValueChange,
       className,
       'aria-describedby': callerDescribedBy,
+      'aria-invalid': callerInvalid,
+      form,
       ...rest
     },
     ref,
@@ -240,7 +237,14 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
     };
     const root = useRef<HTMLFieldSetElement | null>(null);
     const rootRef = useCallback(
-      (node: HTMLFieldSetElement | null) => setRefs(root, ref, node),
+      (node: HTMLFieldSetElement | null) =>
+        attachRefs(
+          node,
+          (element) => {
+            root.current = element;
+          },
+          ref,
+        ),
       [ref],
     );
 
@@ -261,7 +265,9 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
     const errorId = error ? `${uid}-error` : undefined;
     const describedBy = [hintId, errorId, callerDescribedBy].filter(Boolean).join(' ') || undefined;
 
-    const ownLimit = Boolean(stringsProp?.limit || stringsProp?.limitOne);
+    // An override wins only for the counts it covers: limit for any count,
+    // limitOne for 1. A count no override covers keeps the translated plural.
+    const ownLimit = (max === 1 && stringsProp?.limitOne) || stringsProp?.limit;
     const limitText =
       max === undefined
         ? ''
@@ -313,6 +319,19 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
       const set = (field: Field) => (next: unknown) =>
         api.set(row.id, field, next === null || next === undefined ? '' : String(next));
 
+      // A value the lists no longer offer (a property the registry dropped, an
+      // unlisted enum value or operator) shows as unchosen, not as whatever
+      // option the browser would select instead.
+      const propertyValue = offered.some((property) => property.key === row.property)
+        ? row.property
+        : '';
+      const operatorValue = operators.some((operator) => operator.value === row.operator)
+        ? row.operator
+        : '';
+      const selectValue = (control.options ?? []).some((option) => option.value === row.value)
+        ? row.value
+        : '';
+
       const propertyId = `${base}-property`;
       const operatorId = `${base}-operator`;
       const valueId = `${base}-value`;
@@ -340,9 +359,9 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
           disabled={disabled}
           invalid={invalid('property')}
           aria-describedby={describe('property')}
-          placeholder={row.property === '' ? undefined : ''}
+          placeholder={propertyValue === '' ? undefined : ''}
           options={propertyOptions}
-          value={row.property}
+          value={propertyValue}
           onValueChange={set('property')}
         />
       );
@@ -356,9 +375,9 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
             disabled={disabled}
             invalid={invalid('value')}
             aria-describedby={describe('value')}
-            placeholder={row.value === '' ? undefined : ''}
+            placeholder={selectValue === '' ? undefined : ''}
             options={control.options ?? []}
-            value={row.value}
+            value={selectValue}
             onValueChange={set('value')}
           />
         );
@@ -380,7 +399,11 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
           <Input
             id={valueId}
             size={size}
-            type={control.inputType ?? 'text'}
+            // A URL condition takes fragments ("contains example.com"), which
+            // type=url would block in a native form; numbers take decimals.
+            type={control.inputType === 'number' ? 'number' : 'text'}
+            inputMode={control.inputType === 'url' ? 'url' : undefined}
+            step={control.inputType === 'number' ? 'any' : undefined}
             dir={control.dir}
             disabled={disabled || control.control === 'none'}
             invalid={invalid('value')}
@@ -417,9 +440,9 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
               disabled={disabled || operators.length === 0}
               invalid={invalid('operator')}
               aria-describedby={describe('operator')}
-              placeholder={row.operator === '' ? undefined : ''}
+              placeholder={operatorValue === '' ? undefined : ''}
               options={operators}
-              value={row.operator}
+              value={operatorValue}
               onValueChange={set('operator')}
             />
           </div>
@@ -448,9 +471,27 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
           ) : null}
           {name ? (
             <>
-              <input type="hidden" name={`${name}[${index}][property]`} value={row.property} />
-              <input type="hidden" name={`${name}[${index}][operator]`} value={row.operator} />
-              <input type="hidden" name={`${name}[${index}][value]`} value={row.value} />
+              <input
+                type="hidden"
+                name={`${name}[${index}][property]`}
+                value={row.property}
+                form={form}
+                disabled={disabled || undefined}
+              />
+              <input
+                type="hidden"
+                name={`${name}[${index}][operator]`}
+                value={row.operator}
+                form={form}
+                disabled={disabled || undefined}
+              />
+              <input
+                type="hidden"
+                name={`${name}[${index}][value]`}
+                value={row.value}
+                form={form}
+                disabled={disabled || undefined}
+              />
             </>
           ) : null}
         </div>
@@ -467,6 +508,8 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
         data-size={size}
         data-disabled={flag(disabled)}
         aria-describedby={describedBy}
+        aria-invalid={error ? true : callerInvalid}
+        form={form}
       >
         <legend {...part('label')}>{label ?? text.label}</legend>
         <div {...part('list')}>{rows}</div>

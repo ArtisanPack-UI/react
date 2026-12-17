@@ -397,4 +397,13 @@ describe('DashboardGrid', () => {
     await settle();
     expect(onChange).not.toHaveBeenCalled();
   });
+  it("keeps a callback ref's cleanup", () => {
+    const cleanup = vi.fn();
+    const callback = vi.fn((node: HTMLDivElement | null) => (node ? cleanup : undefined));
+    const { unmount } = render(<DashboardGrid ref={callback} layout={[]} />);
+    expect(callback).toHaveBeenCalledWith(expect.any(HTMLDivElement));
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(callback).not.toHaveBeenCalledWith(null);
+  });
 });

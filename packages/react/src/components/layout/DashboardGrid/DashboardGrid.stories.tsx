@@ -37,7 +37,8 @@ const initial: DashboardLayout = [
 function Editable() {
   const [layout, setLayout] = useState(initial);
   const [editing, setEditing] = useState(false);
-  const [widgets, setWidgets] = useState(allWidgets);
+  // Widgets come from the stored layout, so a declined removal keeps its widget.
+  const widgets = allWidgets.filter((widget) => layout.some((item) => item.id === widget.id));
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -48,7 +49,6 @@ function Editable() {
       <DashboardGrid
         layout={layout}
         onLayoutChange={setLayout}
-        onRemove={(id) => setWidgets((current) => current.filter((w) => w.id !== id))}
         editing={editing}
         label="Store overview"
       >
@@ -88,17 +88,22 @@ function CustomSizes() {
       sizes={sizes}
       label="Analytics"
     >
-      <DashboardWidget widgetId="sessions" title="Sessions" sizes={['tile', 'card']}>
-        <Stat value="18,930" />
-      </DashboardWidget>
-      <DashboardWidget
-        widgetId="conversion"
-        title="Conversion"
-        description="Last 30 days"
-        sizes={['card', 'wide']}
-      >
-        <Stat value="3.4%" change={0.6} />
-      </DashboardWidget>
+      {/* Widgets come from the layout, so a removal the grid reports removes its widget. */}
+      {layout.some((item) => item.id === 'sessions') ? (
+        <DashboardWidget widgetId="sessions" title="Sessions" sizes={['tile', 'card']}>
+          <Stat value="18,930" />
+        </DashboardWidget>
+      ) : null}
+      {layout.some((item) => item.id === 'conversion') ? (
+        <DashboardWidget
+          widgetId="conversion"
+          title="Conversion"
+          description="Last 30 days"
+          sizes={['card', 'wide']}
+        >
+          <Stat value="3.4%" change={0.6} />
+        </DashboardWidget>
+      ) : null}
     </DashboardGrid>
   );
 }

@@ -24,6 +24,7 @@ import {
 import {
   forwardRef,
   useId,
+  useEffect,
   useMemo,
   useState,
   type HTMLAttributes,
@@ -312,6 +313,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     const known = useMemo(() => new Map(items.map((item) => [item.value, item])), [items]);
 
     const setValue = (next: ComboboxValue) => {
+      // A listbox opened before readonly turned on can still emit a choice.
+      if (isReadonly) return;
       if (value === undefined) setOwn(next);
       onValueChange?.(next);
     };
@@ -339,6 +342,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       translations: { triggerLabel, clearTriggerLabel: clearLabel },
       onValueChange: ({ value: next }) => setValue(next),
       onCreate: ({ value: text }) => {
+        if (isReadonly) return;
         setCreated((list) => [...list, { value: text, label: text }]);
         onCreate?.(text);
       },
@@ -349,6 +353,12 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       },
       onOpenChange: ({ open: next }) => onOpenChange?.(next),
     });
+
+    // Turning readonly on closes a listbox that's already open.
+    const { open: listboxOpen, setOpen } = api;
+    useEffect(() => {
+      if (isReadonly && listboxOpen) setOpen(false);
+    }, [isReadonly, listboxOpen, setOpen]);
 
     const remove = (entry: string) => {
       if (disabled || isReadonly || !values.includes(entry)) return;

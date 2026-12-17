@@ -321,4 +321,19 @@ describe('FilterChip', () => {
       expect(q(part)!.className, part).toBe(cls);
     }
   });
+  it('passes dir to the trigger and the panel, so logical placements follow it', () => {
+    const { container } = render(
+      <FilterChip label="Label" dir="rtl" placement="start" portal={false} defaultOpen>
+        Panel
+      </FilterChip>,
+    );
+    expect(container.querySelector('.apui-filter-chip')!.getAttribute('dir')).toBe('rtl');
+    for (const selector of [
+      '[data-scope="filter-chip"][data-part="trigger"]',
+      '[data-scope="popover"][data-part="positioner"]',
+      '[data-scope="popover"][data-part="content"]',
+    ]) {
+      expect(container.querySelector(selector)!.getAttribute('dir')).toBe('rtl');
+    }
+  });
 });

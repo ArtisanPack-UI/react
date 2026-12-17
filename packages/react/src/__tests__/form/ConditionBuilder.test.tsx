@@ -214,7 +214,8 @@ describe('ConditionBuilder', () => {
     const number = valueField(numberRow!).querySelector('input')!;
     expect(number.type).toBe('number');
     const url = valueField(urlRow!).querySelector('input')!;
-    expect(url.type).toBe('url');
+    expect(url.type).toBe('text');
+    expect(url.getAttribute('inputmode')).toBe('url');
     expect(url.getAttribute('dir')).toBe('ltr');
     expect(valueField(textRow!).querySelector('input')!.type).toBe('text');
     const yesNo = Array.from(valueField(boolRow!).querySelectorAll('option')).map(
@@ -648,5 +649,144 @@ describe('ConditionBuilder conditions on the server', () => {
     const { container } = render(<Example />);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(q(container, 'rowError')!.textContent).toBe('Enter a number.');
+  });
+
+  describe('review fixes', () => {
+    it('keeps the translated plural when only limitOne is overridden', () => {
+      const { container } = render(
+        <TranslationProvider
+          locale="de"
+          messages={{
+            'Up to {count} condition.|Up to {count} conditions.':
+              'Bis zu {count} Bedingung.|Bis zu {count} Bedingungen.',
+          }}
+        >
+          <ConditionBuilder
+            properties={properties}
+            max={2}
+            strings={{ limitOne: 'Only one condition.' }}
+            defaultValue={[
+              { id: 'c1', property: 'plan', operator: 'is', value: 'pro' },
+              { id: 'c2', property: 'seats', operator: 'gt', value: '3' },
+            ]}
+          />
+        </TranslationProvider>,
+      );
+      expect(q(container, 'limit')!.textContent).toBe('Bis zu 2 Bedingungen.');
+    });
+
+    it('uses limitOne at a max of 1', () => {
+      const { container } = render(
+        <ConditionBuilder
+          properties={properties}
+          max={1}
+          strings={{ limitOne: 'Only one condition.' }}
+          defaultValue={[{ id: 'c1', property: 'plan', operator: 'is', value: 'pro' }]}
+        />,
+      );
+      expect(q(container, 'limit')!.textContent).toBe('Only one condition.');
+    });
+
+    it('shows a property, operator or value the lists no longer offer as unchosen', () => {
+      const { container } = render(
+        <ConditionBuilder
+          name="conditions"
+          properties={properties}
+          value={[
+            { id: 'c1', property: 'gone', operator: 'is', value: 'x' },
+            { id: 'c2', property: 'plan', operator: 'gt', value: 'enterprise' },
+          ]}
+          onValueChange={() => {}}
+        />,
+      );
+      const [first, second] = rowsOf(container);
+      expect(first!.querySelector<HTMLSelectElement>('[data-part="property"] select')!.value).toBe(
+        '',
+      );
+      expect(second!.querySelector<HTMLSelectElement>('[data-part="operator"] select')!.value).toBe(
+        '',
+      );
+      expect(valueField(second!).querySelector('select')!.value).toBe('');
+      // The row's data is the app's: it's still what's submitted.
+      expect(
+        container.querySelector<HTMLInputElement>('input[name="conditions[0][property]"]')!.value,
+      ).toBe('gone');
+    });
+
+    it('takes URL fragments and decimals in the value input', () => {
+      const { container } = render(
+        <ConditionBuilder
+          properties={properties}
+          defaultValue={[
+            { id: 'url', property: 'referrer', operator: 'contains', value: 'example.com' },
+            { id: 'number', property: 'seats', operator: 'gt', value: '1' },
+          ]}
+        />,
+      );
+      const [urlRow, numberRow] = rowsOf(container);
+      const url = valueField(urlRow!).querySelector('input')!;
+      expect(url.type).toBe('text');
+      expect(url.getAttribute('inputmode')).toBe('url');
+      expect(url.getAttribute('dir')).toBe('ltr');
+      expect(url.checkValidity()).toBe(true);
+      const number = valueField(numberRow!).querySelector('input')!;
+      expect(number.type).toBe('number');
+      expect(number.getAttribute('step')).toBe('any');
+    });
+
+    it('associates the hidden inputs with the form named by form', () => {
+      const { container } = render(
+        <>
+          <form id="goal" />
+          <ConditionBuilder
+            form="goal"
+            name="conditions"
+            properties={properties}
+            defaultValue={[{ id: 'c1', property: 'plan', operator: 'is', value: 'pro' }]}
+          />
+        </>,
+      );
+      const data = new FormData(container.querySelector<HTMLFormElement>('#goal')!);
+      expect(data.get('conditions[0][property]')).toBe('plan');
+      expect(data.get('conditions[0][value]')).toBe('pro');
+    });
+
+    it("doesn't submit a disabled builder's rows", () => {
+      const { container } = render(
+        <form>
+          <ConditionBuilder
+            disabled
+            name="conditions"
+            properties={properties}
+            defaultValue={[{ id: 'c1', property: 'plan', operator: 'is', value: 'pro' }]}
+          />
+        </form>,
+      );
+      const data = new FormData(container.querySelector('form')!);
+      expect([...data.keys()]).toEqual([]);
+    });
+
+    it('marks the fieldset invalid with its error, and keeps a caller aria-invalid otherwise', () => {
+      const withError = render(
+        <ConditionBuilder properties={properties} error="Add at least one condition." />,
+      );
+      expect(rootOf(withError.container).getAttribute('aria-invalid')).toBe('true');
+      withError.unmount();
+      const plain = render(<ConditionBuilder properties={properties} />);
+      expect(rootOf(plain.container).hasAttribute('aria-invalid')).toBe(false);
+      plain.unmount();
+      const caller = render(<ConditionBuilder properties={properties} aria-invalid="true" />);
+      expect(rootOf(caller.container).getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it("keeps a callback ref's cleanup", () => {
+      const cleanup = vi.fn();
+      const callback = vi.fn((node: HTMLFieldSetElement | null) => (node ? cleanup : undefined));
+      const { unmount } = render(<ConditionBuilder ref={callback} properties={properties} />);
+      expect(callback).toHaveBeenCalledWith(expect.any(HTMLFieldSetElement));
+      unmount();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(callback).not.toHaveBeenCalledWith(null);
+    });
   });
 });

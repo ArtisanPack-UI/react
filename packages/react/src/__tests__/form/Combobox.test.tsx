@@ -455,4 +455,34 @@ describe('Combobox translations', () => {
     expect(input().getAttribute('aria-describedby')).toBe('row-error owner-hint owner-error');
     expect(container.querySelector('.apui-combobox')!.hasAttribute('aria-describedby')).toBe(false);
   });
+  it('closes an open listbox and refuses choices once readonly turns on', async () => {
+    const onValueChange = vi.fn();
+    const { container, rerender } = render(
+      <Combobox
+        label="Property"
+        options={PROPERTIES}
+        portal={false}
+        defaultOpen
+        onValueChange={onValueChange}
+      />,
+    );
+    const content = part(container, 'content') as HTMLElement;
+    expect(content.hidden).toBe(false);
+    await interact(() =>
+      rerender(
+        <Combobox
+          label="Property"
+          options={PROPERTIES}
+          portal={false}
+          defaultOpen
+          readonly
+          onValueChange={onValueChange}
+        />,
+      ),
+    );
+    expect(content.hidden).toBe(true);
+    await interact(() => fireEvent.click(parts(container, 'item')[0]!));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(input().value).toBe('');
+  });
 });

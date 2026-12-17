@@ -148,6 +148,7 @@ export const FilterChip = forwardRef<HTMLDivElement, FilterChipProps>(
       children,
       classes = {},
       className,
+      dir,
       ...rest
     },
     ref,
@@ -162,6 +163,8 @@ export const FilterChip = forwardRef<HTMLDivElement, FilterChipProps>(
       open,
       defaultOpen,
       placement,
+      // Logical placements follow the chip's own direction, not only <html dir>.
+      dir: dir === 'rtl' || dir === 'ltr' ? dir : undefined,
       portalled: portal,
       onOpenChange: ({ open: next }) => onOpenChange?.(next),
       label,
@@ -189,6 +192,7 @@ export const FilterChip = forwardRef<HTMLDivElement, FilterChipProps>(
         <div
           {...mergePartProps(rest, chip.getRootProps())}
           ref={ref}
+          dir={dir}
           className={cx('apui-filter-chip', classes.root, className)}
         >
           <button type="button" {...chip.getTriggerProps()} className={classes.trigger}>
