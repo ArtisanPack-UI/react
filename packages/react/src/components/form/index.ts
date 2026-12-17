@@ -76,6 +76,9 @@ export type { FileProps, FileEntry, FileItem, FilePart } from './File/File';
 export { Input } from './Input/Input';
 export type { InputProps, InputSize, InputPart } from './Input/Input';
 
+export { LockedField } from './LockedField/LockedField';
+export type { LockedFieldProps, LockedFieldSize, LockedFieldPart } from './LockedField/LockedField';
+
 export { Password, PASSWORD_LABELS, passwordStrength } from './Password/Password';
 export type {
   PasswordProps,

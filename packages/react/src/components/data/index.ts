@@ -56,7 +56,15 @@ export type {
 export { KpiCard } from './KpiCard/KpiCard';
 export type { KpiCardProps, KpiCardPart, KpiCardStat, KpiCardTarget } from './KpiCard/KpiCard';
 
-export { Timeline, TimelineItem } from './Timeline/Timeline';
+export { SummaryCallout } from './SummaryCallout/SummaryCallout';
+export type {
+  SummaryCalloutProps,
+  SummaryCalloutVariant,
+  SummaryCalloutState,
+  SummaryCalloutPart,
+} from './SummaryCallout/SummaryCallout';
+
+export { Timeline, TimelineItem, groupTimelineSessions } from './Timeline/Timeline';
 export type {
   TimelineProps,
   TimelineItemProps,
@@ -64,7 +72,22 @@ export type {
   TimelineColor,
   TimelinePart,
   TimelineVariant,
+  TimelineHeadingLevel,
+  TimelineDay,
+  TimelineDevice,
+  TimelineSession,
+  TimelineSessionEvent,
+  TimelineSessionInput,
+  TimelineSessionOptions,
 } from './Timeline/Timeline';
+
+export { EventLog, eventLogStrings } from './EventLog/EventLog';
+export type {
+  EventLogProps,
+  EventLogPart,
+  EventLogEntry,
+  EventLogStrings,
+} from './EventLog/EventLog';
 
 export { Code } from './Code/Code';
 export type { CodeProps, CodePart } from './Code/Code';

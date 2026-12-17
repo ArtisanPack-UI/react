@@ -28,6 +28,14 @@ export type { ThemeScriptProps } from './ThemeToggle/ThemeScript';
 export { Tooltip } from './Tooltip/Tooltip';
 export type { TooltipProps, TooltipPlacement, TooltipSize, TooltipPart } from './Tooltip/Tooltip';
 
+export { TruncateMiddle } from './TruncateMiddle/TruncateMiddle';
+export type {
+  TruncateMiddleProps,
+  TruncateMiddlePlacement,
+  TruncateMiddlePart,
+  TruncateMiddleKind,
+} from './TruncateMiddle/TruncateMiddle';
+
 export { Clipboard } from './Clipboard/Clipboard';
 export type {
   ClipboardProps,
