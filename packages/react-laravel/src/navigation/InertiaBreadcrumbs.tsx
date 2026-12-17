@@ -6,7 +6,7 @@ import {
   type BreadcrumbItem,
 } from '@artisanpack-ui/react/navigation';
 
-import { safeHref } from '../internal/url';
+import { isPlainHref, safeHref } from '../internal/url';
 
 /**
  * Breadcrumb item descriptor with Inertia `href` support.
@@ -18,7 +18,9 @@ import { safeHref } from '../internal/url';
 export interface InertiaBreadcrumbItem extends Omit<BreadcrumbItem, 'renderLink'> {
   /**
    * Inertia route URL for this breadcrumb item. Only relative, http, https,
-   * mailto, tel and sms URLs are used; any other renders the item as text.
+   * mailto, tel and sms URLs are used; any other, or one Inertia would
+   * rewrite into another scheme or can't parse, renders the item as text.
+   * A mailto, tel or sms URL renders a plain anchor, without Inertia.
    */
   href?: string;
 }
@@ -47,7 +49,9 @@ function toBreadcrumbItems(items: InertiaBreadcrumbItem[]): BreadcrumbItem[] {
 
     return {
       ...rest,
-      renderLink: (props): ReactElement => <Link href={href} {...props} />,
+      // Inertia can't visit mailto, tel or sms: those render a plain anchor.
+      renderLink: (props): ReactElement =>
+        isPlainHref(href) ? <a href={href} {...props} /> : <Link href={href} {...props} />,
     };
   });
 }

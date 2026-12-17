@@ -1,3 +1,4 @@
+import { mergeDataIntoQueryString } from '@inertiajs/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { InertiaMenu, type InertiaMenuItemType } from '../../navigation/InertiaMenu';
@@ -15,7 +16,13 @@ vi.mock('@inertiajs/react', () => ({
       className?: string;
       [key: string]: unknown;
     }) => (
-      <a href={href} className={className} data-testid={`inertia-link-${href}`} {...rest}>
+      // Renders the href as Inertia's real Link does.
+      <a
+        href={mergeDataIntoQueryString('get', href, {})[0]}
+        className={className}
+        data-testid={`inertia-link-${href}`}
+        {...rest}
+      >
         {children}
       </a>
     ),
@@ -116,13 +123,31 @@ describe('InertiaMenu', () => {
     expect(screen.getByTestId('inertia-link-/home')).toHaveAttribute('data-part', 'item');
   });
 
-  it.each(['javascript:alert(1)', 'foo/../javascript:alert(1)'])(
-    'renders an item with an unsafe href (%j) without a link',
-    (href) => {
-      render(<InertiaMenu items={[{ key: 'bad', label: 'Bad', href }]} />);
-      expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();
-      expect(document.querySelector('[href*="javascript" i]')).toBeNull();
-      expect(screen.getByText('Bad')).toBeInTheDocument();
-    },
-  );
+  it.each([
+    'javascript:alert(1)',
+    'foo/../javascript:alert(1)',
+    '../javascript:alert(1)',
+    'HTTPS://evil.com/javascript:alert(1)',
+    'https:/javascript:alert(1)',
+    ' https://evil.com/javascript:alert(1)',
+    'https://exa mple.com',
+  ])('renders an item with an unsafe href (%j) without a link', (href) => {
+    render(<InertiaMenu items={[{ key: 'bad', label: 'Bad', href }]} />);
+    expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();
+    expect(document.querySelector('[href*="javascript" i]')).toBeNull();
+    expect(screen.getByText('Bad')).toBeInTheDocument();
+  });
+
+  it.each([
+    'mailto:a@example.com',
+    'tel:+15551234',
+    'sms:+15551234',
+    'mailto:xjavascript:alert(1)',
+  ])("renders %j as a plain anchor, not Inertia's Link", (href) => {
+    render(<InertiaMenu items={[{ key: 'contact', label: 'Contact', href }]} />);
+    expect(screen.queryByTestId(`inertia-link-${href}`)).not.toBeInTheDocument();
+    const anchor = screen.getByRole('link', { name: 'Contact' });
+    expect(anchor).toHaveAttribute('href', href);
+    expect(document.querySelector('[href^="javascript" i]')).toBeNull();
+  });
 });

@@ -33,6 +33,9 @@
 import {
   CONDITION_SELECT_LIMIT,
   conditionLimitText,
+  conditionMin,
+  conditionProperties,
+  createCondition,
   type Condition,
   type ConditionErrors,
   type ConditionProperty,
@@ -42,8 +45,11 @@ import { useConditionBuilder } from '@artisanpack-ui/behavior/react';
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useId,
+  useMemo,
   useRef,
+  useState,
   type FieldsetHTMLAttributes,
   type ReactNode,
 } from 'react';
@@ -113,7 +119,21 @@ export interface ConditionBuilderProps extends Omit<
   hint?: string;
   /** A message for the whole builder, such as "Add at least one condition." */
   error?: string;
-  /** Per-row messages keyed by row id. Each marks its control invalid and shows under its row. */
+  /**
+   * Per-row messages keyed by row id. Each marks its control invalid and
+   * shows under its row, and editing a field hides its message.
+   *
+   * A new `errors` object shows its messages again, even when they match the
+   * last ones, so a resubmission that fails the same way shows them again.
+   * The exception is the render that carries an edit made in the builder (a
+   * field changed, or a row added or removed): an object that is new only
+   * because the parent re-rendered with the edited rows doesn't bring back
+   * the message the edit just hid. Rows replaced with an unchanged copy, such
+   * as a Save handler that clones them, don't count as an edit. Keep `errors` in state (or a server
+   * response, or `useMemo`) rather than building it inline: an object rebuilt
+   * on every render brings hidden messages back whenever the parent
+   * re-renders for another reason. Passing `undefined` clears every message.
+   */
   errors?: ConditionErrors;
   /** The controls' size. Emitted as `data-size`. @defaultValue `'sm'` */
   size?: ConditionBuilderSize;
@@ -196,6 +216,55 @@ type Field = 'property' | 'operator' | 'value';
 
 const FIELDS: Field[] = ['property', 'operator', 'value'];
 
+const NO_ERRORS: ConditionErrors = {};
+
+/** Compares two `errors` props by content. */
+const errorsKey = (errors: ConditionErrors | undefined) => JSON.stringify(errors ?? NO_ERRORS);
+
+/**
+ * Gives rows without an id a deterministic one (`c-{seed}-{index}`) and pads
+ * to `min` the same way (`c-{seed}-p{n}`), so rows built on render have the
+ * same ids on the server and in the browser. An id a row already has is
+ * skipped, so a padded row stored by the parent and padded again under a
+ * higher `min` doesn't share its id. Returns `rows` itself when nothing
+ * changes.
+ */
+function seedConditions(
+  rows: Condition[] | undefined,
+  seed: string,
+  properties: ConditionProperty[],
+  min: number,
+): Condition[] {
+  const input = Array.isArray(rows) ? rows : [];
+  let changed = !Array.isArray(rows);
+  const taken = new Set<string>();
+  for (const row of input) {
+    if (row && typeof row === 'object' && typeof row.id === 'string' && row.id) taken.add(row.id);
+  }
+  const fresh = (base: string) => {
+    let id = base;
+    for (let suffix = 1; taken.has(id); suffix += 1) id = `${base}-${suffix}`;
+    taken.add(id);
+    return id;
+  };
+  const out = input.map((row, index) => {
+    if (!row || typeof row !== 'object' || (typeof row.id === 'string' && row.id)) return row;
+    changed = true;
+    return { ...row, id: fresh(`c-${seed}-${index}`) };
+  });
+  const objects = out.filter((row) => row && typeof row === 'object').length;
+  if (objects < min) {
+    const offered = conditionProperties(properties);
+    let next = 0;
+    for (let index = 0; index < min - objects; index += 1) {
+      while (taken.has(`c-${seed}-p${next}`)) next += 1;
+      out.push(createCondition(offered, fresh(`c-${seed}-p${next}`)));
+    }
+    changed = true;
+  }
+  return changed ? out : (rows as Condition[]);
+}
+
 /**
  * Rows of property, operator and value with add and remove.
  *
@@ -259,19 +328,86 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
       [ref],
     );
 
+    const uid = useId();
+
+    // Rows built on render (ids missing, or padding to `min`) get ids from
+    // `useId`, so server rendering and hydration agree. Rows added later by
+    // Add only exist in the browser and keep the engine's random ids.
+    const seed = uid.replace(/[^A-Za-z0-9_-]/g, '');
+    const floor = conditionMin(min, max);
+    const [seededDefault] = useState(() =>
+      value === undefined ? seedConditions(defaultValue, seed, propertiesProp, floor) : undefined,
+    );
+    const seededValue = useMemo(
+      () => (value === undefined ? undefined : seedConditions(value, seed, propertiesProp, floor)),
+      // Not on `properties`: an inline list is new every render.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [value, seed, floor],
+    );
+    const latestChange = useRef(onValueChange);
+    latestChange.current = onValueChange;
+    useEffect(() => {
+      if (seededValue !== undefined && seededValue !== value) latestChange.current?.(seededValue);
+    }, [seededValue, value]);
+
+    // Errors are kept here, not in the engine, so a new object with the same
+    // messages shows them again (the engine only syncs on a content change).
     const api = useConditionBuilder(root, {
-      value,
-      defaultValue,
+      value: seededValue,
+      defaultValue: seededDefault ?? defaultValue,
       onValueChange,
       properties: propertiesProp,
       min,
       max,
-      errors,
       strings: text,
       announce,
     });
 
-    const uid = useId();
+    // `edited` is set by this builder's own add, remove and field handlers,
+    // and read (then cleared) on the next render that brings new rows or new
+    // errors. A render is an edit only when that flag is set and the rows'
+    // content changed, so a parent that clones unchanged rows on Save still
+    // gets its identical errors shown again.
+    const [tracked, setTracked] = useState(() => ({
+      rows: api.conditions,
+      rowsKey: JSON.stringify(api.conditions),
+      errors,
+      key: errorsKey(errors),
+      shown: errors ?? NO_ERRORS,
+      edited: false,
+    }));
+    let shownErrors = tracked.shown;
+    if (tracked.rows !== api.conditions || tracked.errors !== errors) {
+      const fresh = tracked.errors !== errors;
+      const key = fresh ? errorsKey(errors) : tracked.key;
+      const rowsKey =
+        tracked.rows === api.conditions ? tracked.rowsKey : JSON.stringify(api.conditions);
+      const edit = tracked.edited && rowsKey !== tracked.rowsKey;
+      // New content always shows. The same content in a new object shows
+      // again too, unless this render also carries an edit to the rows.
+      if (fresh && (key !== tracked.key || !edit)) {
+        shownErrors = errors ?? NO_ERRORS;
+      }
+      setTracked({
+        rows: api.conditions,
+        rowsKey,
+        errors,
+        key,
+        shown: shownErrors,
+        edited: false,
+      });
+    }
+    const markEdited = () =>
+      setTracked((previous) => (previous.edited ? previous : { ...previous, edited: true }));
+    const errorFor = (rowId: string, field: Field) => shownErrors[rowId]?.[field] ?? '';
+    const hideError = (rowId: string, field: Field) =>
+      setTracked((previous) => {
+        const row = previous.shown[rowId];
+        if (!row?.[field]) return previous.edited ? previous : { ...previous, edited: true };
+        const { [field]: _hidden, ...others } = row;
+        return { ...previous, edited: true, shown: { ...previous.shown, [rowId]: others } };
+      });
+
     const hintText = hint ?? stringsProp?.hint;
     const hintId = hasContent(hintText) ? `${uid}-hint` : undefined;
     const errorId = error ? `${uid}-error` : undefined;
@@ -322,15 +458,17 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
     const rows = api.conditions.map((row, index) => {
       const base = `${uid}-r${idSafe(row.id)}`;
       const rowErrorId = `${base}-error`;
-      const messages = FIELDS.map((field) => [field, api.errorFor(row.id, field)] as const).filter(
+      const messages = FIELDS.map((field) => [field, errorFor(row.id, field)] as const).filter(
         ([, message]) => message !== '',
       );
       const invalid = (field: Field) => messages.some(([name]) => name === field);
       const describe = (field: Field) => (invalid(field) ? rowErrorId : undefined);
       const control = api.control(row);
       const operators = api.operators(row);
-      const set = (field: Field) => (next: unknown) =>
+      const set = (field: Field) => (next: unknown) => {
         api.set(row.id, field, next === null || next === undefined ? '' : String(next));
+        hideError(row.id, field);
+      };
 
       // A value the lists no longer offer (a property the registry dropped, an
       // unlisted enum value or operator) shows as unchosen, not as whatever
@@ -473,7 +611,10 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
               leadingIcon="x"
               aria-label={api.removeLabel(index, row)}
               disabled={disabled}
-              onClick={() => api.remove(row.id)}
+              onClick={() => {
+                markEdited();
+                api.remove(row.id);
+              }}
             />
           ) : null}
           {messages.length ? (
@@ -534,7 +675,10 @@ export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilder
             size="sm"
             leadingIcon="plus"
             disabled={disabled}
-            onClick={() => api.add()}
+            onClick={() => {
+              markEdited();
+              api.add();
+            }}
           >
             {text.add}
           </Button>

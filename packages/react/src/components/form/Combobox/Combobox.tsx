@@ -449,7 +449,15 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
         data-loading={flag(loading)}
       >
         {name
-          ? values.map((entry) => <input key={entry} type="hidden" name={name} value={entry} />)
+          ? values.map((entry) => (
+              <input
+                key={entry}
+                type="hidden"
+                name={name}
+                value={entry}
+                disabled={disabled || undefined}
+              />
+            ))
           : null}
         {hasContent(label) ? (
           <label {...api.getLabelProps()} className={classes.label}>

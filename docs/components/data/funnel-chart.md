@@ -47,14 +47,14 @@ export function SignupFunnel() {
 | `value`         | `unknown` | Required. How many reached it. Anything that isn't a finite number is missing.                              |
 | `description`   | `string`  | Rows: shown under the name, such as the step's type ("Page view").                                          |
 | `coverage`      | `string`  | A coverage marker's text, such as "62%": how much of the traffic a multi-day step can follow.               |
-| `coverageLabel` | `string`  | The coverage marker's accessible name: what it means and that it opens details.                             |
+| `coverageLabel` | `string`  | What the coverage marker means. With `onCoverageSelect` it's the button's accessible name, so also say that it opens details; without it, it's read in place of the marker text and shown as its tooltip. |
 | `time`          | `string`  | Rows: the median time to the next step, already formatted in the reader's locale ("18 min"). Adds a column. |
 
 ### Step rows
 
 The default `layout="rows"` is a table with a row per step, measured against step 1. Each row has the step's number, name and description; a track with who continued (solid) and who dropped off after the step (hatched), the empty part being who was lost before it; then the count, the conversion from the previous step and from step 1, how many dropped off, and the median time to the next step when any step has a `time`. Under 36rem the rows stack, and each number keeps its column name.
 
-With `onDropOffSelect`, each drop-off segment is a button (at least 24px tall) named by how many dropped off after which step. Use it to show where those people went instead. With `onCoverageSelect`, each coverage marker is a button too. Without the callbacks they're plain text, since a button would do nothing.
+With `onDropOffSelect`, each drop-off segment is a button (at least 24px tall) named by how many dropped off after which step. Use it to show where those people went instead. With `onCoverageSelect`, each coverage marker is a button too. Without the callbacks they're plain text, since a button would do nothing; a coverage marker's `coverageLabel` is then read in place of its short text, so its meaning still reaches screen reader users.
 
 ```tsx
 import { useState } from 'react';
@@ -179,7 +179,7 @@ export function FunnelByDevice({ onFilter }: { onFilter: (device: string) => voi
 
 ## Parts
 
-Pass extra classes to a part with `classes`. The root carries the `.apui-card.apui-funnel-chart` classes, with `data-layout` and `data-groups`, and every part carries a `data-part` attribute you can also target in CSS.
+Pass extra classes to a part with `classes`. The root carries the `.apui-card.apui-funnel-chart` classes and `data-scope="funnel-chart" data-part="root"`, with `data-layout` and `data-groups`, and every part carries a `data-part` attribute you can also target in CSS.
 
 | Part          | Element            | Description                                                                                                   |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |

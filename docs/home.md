@@ -42,7 +42,7 @@ Then load `@artisanpack-ui/css` once in your app's entry and render `ThemeScript
 - [Components](components.md): every component, linked to its page, and how props, refs and `classes` work in React.
 - [Hooks and Utilities](utilities.md), [Translations](translations.md), [Theming](theming.md) and [TypeScript](typescript.md).
 - [Laravel and Inertia](laravel-inertia.md), [AI Components](components/ai.md) and [Server Rendering](server-rendering.md).
-- [Upgrading from 1.x](upgrading.md), the [FAQ](faq.md) and [Troubleshooting](troubleshooting.md).
+- [Upgrading](upgrading.md) from 2.1 to 2.2 and from 1.x, the [FAQ](faq.md) and [Troubleshooting](troubleshooting.md).
 
 ## Design system documentation
 

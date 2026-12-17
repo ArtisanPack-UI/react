@@ -77,7 +77,7 @@ describe('WidgetFrame', () => {
     const title = q(container, 'title')!;
     expect(title.tagName).toBe('H3');
     expect(root.getAttribute('aria-labelledby')).toBe(title.id);
-    expect(screen.getByRole('generic', { name: 'Top pages' })).toBe(root);
+    expect(screen.getByRole('group', { name: 'Top pages' })).toBe(root);
     expect(q(container, 'body')!.textContent).toBe('10,584 sessions');
     expect(q(container, 'body')!.className).toBe('b');
     for (const part of [

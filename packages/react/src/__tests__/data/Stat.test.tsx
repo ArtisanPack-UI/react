@@ -1,5 +1,6 @@
+import type * as ReactModule from 'react';
 import { createRef } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { formatDelta } from '@artisanpack-ui/behavior';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { TranslationProvider } from '../../i18n/translator';
@@ -397,5 +398,30 @@ describe('Stat translations', () => {
       'Nuevo',
       '—Sin datos para comparar',
     ]);
+  });
+});
+
+describe('Stat root ref on React 18', () => {
+  afterEach(() => {
+    vi.doUnmock('react');
+    vi.resetModules();
+  });
+
+  // React 18 reports a callback ref that returns a function as an error, so
+  // the root's ref (shared by Stat and KpiCard) returns nothing there.
+  it.each([false, true])('returns no cleanup from the root ref (live %s)', async (live) => {
+    vi.resetModules();
+    vi.doMock('react', async (importOriginal) => ({
+      ...(await importOriginal<typeof ReactModule>()),
+      version: '18.3.1',
+    }));
+    const { useStatLive } = await import('../../components/data/Stat/Stat');
+    const forwarded = createRef<HTMLDivElement>();
+    const { result } = renderHook(() => useStatLive<HTMLDivElement>(forwarded, live));
+    const element = document.createElement('div');
+    expect(result.current(element)).toBeUndefined();
+    expect(forwarded.current).toBe(element);
+    expect(result.current(null)).toBeUndefined();
+    expect(forwarded.current).toBeNull();
   });
 });

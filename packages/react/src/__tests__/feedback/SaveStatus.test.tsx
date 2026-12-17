@@ -9,6 +9,7 @@ import { SaveStatus, type SaveStatusProps } from '../../components/feedback/Save
 import { TranslationProvider } from '../../i18n/translator';
 import ar from '../../../lang/ar.json';
 import ja from '../../../lang/ja.json';
+import zhCN from '../../../lang/zh_CN.json';
 
 const declaredProps: (keyof SaveStatusProps)[] = [
   'status',
@@ -260,6 +261,18 @@ describe('SaveStatus', () => {
       </TranslationProvider>,
     );
     expect(label(container)).toBe('オフライン · 1 件の変更が待機中');
+  });
+
+  it.each([
+    ['ja', ja, '保存しました（たった今）'],
+    ['zh_CN', zhCN, '已保存（刚刚）'],
+  ] as const)('reads "Saved just now" naturally in %s', (locale, messages, text) => {
+    const { container } = render(
+      <TranslationProvider locale={locale} messages={messages}>
+        <SaveStatus status="saved" savedAt={NOW - 10_000} />
+      </TranslationProvider>,
+    );
+    expect(label(container)).toBe(text);
   });
 
   describe('announcements', () => {

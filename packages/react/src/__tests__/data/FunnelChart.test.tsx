@@ -72,6 +72,8 @@ describe('FunnelChart', () => {
     const root = container.firstElementChild as HTMLElement;
     expect(ref.current).toBe(root);
     expect(root.className).toBe('apui-card apui-funnel-chart');
+    expect(root.getAttribute('data-scope')).toBe('funnel-chart');
+    expect(root.getAttribute('data-part')).toBe('root');
     expect(root.getAttribute('data-layout')).toBe('rows');
     expect(root.hasAttribute('data-groups')).toBe(false);
     const table = screen.getByRole('table', { name: 'Signup funnel' });
@@ -200,7 +202,20 @@ describe('FunnelChart', () => {
     expect(container.querySelectorAll('button')).toHaveLength(0);
     expect(q(container, 'dropoff')).toHaveLength(3);
     expect(q(container, 'coverage')[0]!.tagName.toLowerCase()).toBe('span');
-    expect(q(container, 'coverage')[0]!.textContent).toBe('62%');
+    const coverage = q(container, 'coverage')[0]!;
+    expect(coverage.textContent).toContain(steps[1]!.coverageLabel);
+    expect(coverage.getAttribute('title')).toBe(steps[1]!.coverageLabel);
+    expect(coverage.querySelector('[aria-hidden="true"]')!.textContent).toBe('62%');
+    expect(coverage.querySelector('.apui-sr-only')!.textContent).toBe(steps[1]!.coverageLabel);
+    const { container: unlabeled } = render(
+      <FunnelChart
+        title="T"
+        steps={steps.map((step) => ({ ...step, coverageLabel: undefined }))}
+      />,
+    );
+    const bare = q(unlabeled, 'coverage')[0]!;
+    expect(bare.textContent).toBe('62%');
+    expect(bare.hasAttribute('title')).toBe(false);
     const { container: grouped } = render(<FunnelChart title="T" steps={steps} groups={groups} />);
     expect(grouped.querySelectorAll('button')).toHaveLength(0);
     expect(q(grouped, 'group').map((group) => group.textContent)).toEqual(['Desktop', 'Mobile']);

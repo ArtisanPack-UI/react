@@ -231,6 +231,26 @@ describe('DatePicker', () => {
     ]);
   });
 
+  it("doesn't submit while disabled, in single and range mode, but does while readonly", () => {
+    const { container } = render(
+      <form>
+        <DatePicker name="day" label="Day" disabled defaultValue="2026-11-12" />
+        <DatePicker
+          mode="range"
+          name="stay"
+          label="Stay"
+          disabled
+          defaultValue={['2026-11-12', '2026-11-18']}
+        />
+        <DatePicker name="locked" label="Locked" readonly defaultValue="2026-11-20" />
+      </form>,
+    );
+    const data = new FormData(container.querySelector('form')!);
+    expect(data.getAll('day')).toEqual([]);
+    expect(data.getAll('stay[]')).toEqual([]);
+    expect(data.getAll('locked')).toEqual(['2026-11-20']);
+  });
+
   it('adds the time listbox and the time zone in time mode', () => {
     render(
       <DatePicker

@@ -1,9 +1,16 @@
 import { expectReactParity } from '@artisanpack-ui/testing/react';
-import type { ReportDimension, ReportState } from '@artisanpack-ui/behavior';
+import {
+  clearReportFilters,
+  parseReportState,
+  pushReportState,
+  type ReportDimension,
+  type ReportState,
+} from '@artisanpack-ui/behavior';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TranslationProvider } from '../../i18n/translator';
+import ar from '../../../lang/ar.json';
 import {
   GlobalBar,
   type GlobalBarProps,
@@ -78,6 +85,10 @@ const parts = (name: string, root: ParentNode = document) => [
   ...root.querySelectorAll<HTMLElement>(`[data-scope="global-bar"][data-part="${name}"]`),
 ];
 const rowChips = () => parts('filter').filter((item) => item.parentElement === part('filterList'));
+/** The sheet's chips: in place, inside the bar, they keep the part but not the scope. */
+const sheetChips = () => [
+  ...(part('sheet')?.querySelectorAll<HTMLElement>('[data-part="filter"]') ?? []),
+];
 const chipTrigger = (item: HTMLElement) =>
   item.querySelector<HTMLElement>('[data-scope="filter-chip"][data-part="trigger"]')!;
 const chipClear = (item: HTMLElement) =>
@@ -404,51 +415,51 @@ describe('GlobalBar focus', () => {
   });
 });
 
-describe('GlobalBar folding', () => {
-  // With a geometry, Floating UI also watches the panels move with an IntersectionObserver.
-  beforeEach(() => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-        takeRecords() {
-          return [];
-        }
-      },
-    );
+/** With a geometry, Floating UI also watches the panels move with an IntersectionObserver. */
+function stubIntersectionObserver() {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    },
+  );
+}
+
+/**
+ * jsdom has no layout: give the chips a geometry. The first `fit` chips
+ * sit on row one; the rest wrap to row two until the controller hides them.
+ */
+function layout(fit: number) {
+  const style = document.createElement('style');
+  style.textContent = '.test-list { display: flex; }';
+  document.head.append(style);
+  const shown = (el: Element) => !el.closest('[hidden]');
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+    return (shown(this) ? [new DOMRect(0, 0, 10, 30)] : []) as unknown as DOMRectList;
   });
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const index = rowChips().indexOf(this as HTMLElement);
+    return new DOMRect(0, index >= fit ? 40 : 0, 100, 30);
+  });
+  return () => style.remove();
+}
+
+const eight = state({
+  filters: ['country', 'device', 'page', 'source', 'browser', 'campaign', 'goal', 'entry'].map(
+    (dimension) => ({ dimension, operator: 'is', values: [`${dimension}-value`] }),
+  ),
+});
+
+describe('GlobalBar folding', () => {
+  beforeEach(stubIntersectionObserver);
 
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  /**
-   * jsdom has no layout: give the chips a geometry. The first `fit` chips
-   * sit on row one; the rest wrap to row two until the controller hides them.
-   */
-  function layout(fit: number) {
-    const style = document.createElement('style');
-    style.textContent = '.test-list { display: flex; }';
-    document.head.append(style);
-    const shown = (el: Element) => !el.closest('[hidden]');
-    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
-      return (shown(this) ? [new DOMRect(0, 0, 10, 30)] : []) as unknown as DOMRectList;
-    });
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: Element,
-    ) {
-      const index = rowChips().indexOf(this as HTMLElement);
-      return new DOMRect(0, index >= fit ? 40 : 0, 100, 30);
-    });
-    return () => style.remove();
-  }
-
-  const eight = state({
-    filters: ['country', 'device', 'page', 'source', 'browser', 'campaign', 'goal', 'entry'].map(
-      (dimension) => ({ dimension, operator: 'is', values: [`${dimension}-value`] }),
-    ),
   });
 
   it('folds the chips that would wrap into "+N more", whose Popover lists them', async () => {
@@ -498,6 +509,53 @@ describe('GlobalBar folding', () => {
     restore();
   });
 
+  it('names the Popover in the singular for one folded chip', async () => {
+    const restore = layout(7);
+    render(<Controlled initial={eight} classes={{ filterList: 'test-list' }} />);
+    await frame();
+    expect(part('more')).toHaveAttribute('data-count', '1');
+    await interact(() => fireEvent.click(part('moreTrigger')!));
+    expect(screen.getByRole('dialog', { name: '1 more filter' })).toBeInTheDocument();
+    restore();
+  });
+
+  it.each([
+    [7, 'عامل تصفية واحد آخر'],
+    [6, 'عاملا تصفية آخران'],
+  ])(
+    "picks the Popover title's form by the catalogue's plural rules, not locale's (%s shown)",
+    async (fit, title) => {
+      const restore = layout(fit);
+      render(
+        <TranslationProvider locale="ar" messages={ar}>
+          <Controlled initial={eight} locale="en-US" classes={{ filterList: 'test-list' }} />
+        </TranslationProvider>,
+      );
+      await frame();
+      await interact(() => fireEvent.click(part('moreTrigger')!));
+      expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
+      restore();
+    },
+  );
+
+  it("picks a strings moreTitle's form by locale", async () => {
+    const restore = layout(7);
+    render(
+      <TranslationProvider locale="ar" messages={ar}>
+        <Controlled
+          initial={eight}
+          locale="en-US"
+          strings={{ moreTitle: '{count} hidden filter|{count} hidden filters' }}
+          classes={{ filterList: 'test-list' }}
+        />
+      </TranslationProvider>,
+    );
+    await frame();
+    await interact(() => fireEvent.click(part('moreTrigger')!));
+    expect(screen.getByRole('dialog', { name: '1 hidden filter' })).toBeInTheDocument();
+    restore();
+  });
+
   it('hands focus to the more chip when an added chip folds', async () => {
     const restore = layout(5);
     const five = state({ filters: eight.filters.slice(0, 5) });
@@ -524,6 +582,75 @@ describe('GlobalBar folding', () => {
   });
 });
 
+describe('GlobalBar portalled', () => {
+  // The default: the more chip's Popover and the sheet render at the end of <body>.
+  beforeEach(stubIntersectionObserver);
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('removes a folded chip from the teleported Popover and keeps focus on the more chip', async () => {
+    const restore = layout(5);
+    const onChange = vi.fn();
+    render(
+      <Controlled
+        portal
+        initial={eight}
+        onChange={onChange}
+        classes={{ filterList: 'test-list' }}
+      />,
+    );
+    await frame();
+    await interact(() => fireEvent.click(part('moreTrigger')!));
+    await frame();
+    const popover = screen.getByRole('dialog', { name: '3 more filters' });
+    expect(part('root')).not.toContainElement(popover);
+    const controls = part('moreTrigger')!.getAttribute('aria-controls');
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls!)).toContainElement(part('overflowList', popover));
+    const goal = parts('overflowItem', popover).find((item) => item.dataset.key === 'goal:is')!;
+    await interact(() => fireEvent.click(chipClear(goal)));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        reason: 'filter-remove',
+        filter: { dimension: 'goal', operator: 'is', values: ['goal-value'] },
+      }),
+    );
+    await waitFor(() => expect(part('moreTrigger')).toHaveFocus());
+    expect(part('more')).toHaveAttribute('data-count', '2');
+    restore();
+  });
+
+  it('moves focus within the portalled sheet after a chip is removed there', async () => {
+    render(<Controlled portal />);
+    await interact(() => fireEvent.click(part('sheetTrigger')!));
+    await frame();
+    const sheet = screen.getByRole('dialog', { name: 'Report scope' });
+    expect(part('root')).not.toContainElement(sheet);
+    expect(sheetChips()).toHaveLength(2);
+    await interact(() => fireEvent.click(chipClear(sheetChips()[0]!)));
+    await waitFor(() => expect(chipTrigger(sheetChips()[0]!)).toHaveFocus());
+    expect(document.activeElement).toHaveTextContent('Device is Mobile');
+    await interact(() => fireEvent.click(chipClear(sheetChips()[0]!)));
+    await waitFor(() =>
+      expect(within(part('sheet')!).getByRole('button', { name: 'Add filter' })).toHaveFocus(),
+    );
+  });
+
+  it("moves focus to the portalled sheet's Add filter after its Clear all", async () => {
+    render(<Controlled portal />);
+    await interact(() => fireEvent.click(part('sheetTrigger')!));
+    await frame();
+    await interact(() =>
+      fireEvent.click(within(part('sheet')!).getByRole('button', { name: 'Clear all 2' })),
+    );
+    await waitFor(() =>
+      expect(within(part('sheet')!).getByRole('button', { name: 'Add filter' })).toHaveFocus(),
+    );
+  });
+});
+
 describe('GlobalBar narrow sheet', () => {
   it('opens the bottom Drawer from "Filters (N)" and closes it with Done', async () => {
     render(<Controlled />);
@@ -534,7 +661,7 @@ describe('GlobalBar narrow sheet', () => {
     expect(sheet).toHaveAttribute('data-side', 'bottom');
     expect(sheet).toContainElement(part('sheet'));
     expect(within(part('sheet')!).getByRole('combobox', { name: 'Date range' })).toHaveValue('28d');
-    expect(parts('filter', part('sheet')!)).toHaveLength(2);
+    expect(sheetChips()).toHaveLength(2);
     await interact(() => fireEvent.click(within(sheet).getByRole('button', { name: 'Done' })));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
@@ -553,6 +680,19 @@ describe('GlobalBar narrow sheet', () => {
         reason: 'comparison',
         state: expect.objectContaining({ comparison: 'off' }),
       }),
+    );
+  });
+
+  it("moves focus to the sheet's Add filter after its Clear all", async () => {
+    render(<Controlled />);
+    await interact(() => fireEvent.click(part('sheetTrigger')!));
+    await frame();
+    const sheet = part('sheet')!;
+    await interact(() =>
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Clear all 2' })),
+    );
+    await waitFor(() =>
+      expect(within(part('sheet')!).getByRole('button', { name: 'Add filter' })).toHaveFocus(),
     );
   });
 
@@ -866,7 +1006,8 @@ describe('GlobalBar review fixes', () => {
   it('moves focus after a chip is removed in the sheet', async () => {
     render(<Controlled />);
     await interact(() => fireEvent.click(part('sheetTrigger')!));
-    const sheetChips = () => parts('filter', part('sheet')!);
+    // The Drawer's focus trap activates on the next frame.
+    await frame();
     await interact(() => fireEvent.click(chipClear(sheetChips()[0]!)));
     await waitFor(() => expect(chipTrigger(sheetChips()[0]!)).toHaveFocus());
     expect(document.activeElement).toHaveTextContent('Device is Mobile');
@@ -874,6 +1015,118 @@ describe('GlobalBar review fixes', () => {
     await waitFor(() =>
       expect(within(part('sheet')!).getByRole('button', { name: 'Add filter' })).toHaveFocus(),
     );
+  });
+
+  it('never moves focus out of an in-place sheet when a chip is removed there', async () => {
+    render(<Controlled />);
+    await interact(() => fireEvent.click(part('sheetTrigger')!));
+    await frame();
+    const dialog = screen.getByRole('dialog', { name: 'Report scope' });
+    // A focusin listener can't see an escape once the trap is on: its capture
+    // listener stops the event. Watch every focus call instead, noting where the
+    // element is at the time (the removed chip's trigger leaves the sheet after).
+    const escaped: HTMLElement[] = [];
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions,
+    ) {
+      if (!dialog.contains(this)) escaped.push(this);
+      focus.call(this, options);
+    });
+    await interact(() => fireEvent.click(chipClear(sheetChips()[0]!)));
+    await waitFor(() => expect(chipTrigger(sheetChips()[0]!)).toHaveFocus());
+    await frame();
+    expect(escaped).toEqual([]);
+    expect(rowChips().map((chip) => chip.dataset.key)).toEqual(['device:is']);
+  });
+
+  it('keeps filters that share a dimension and operator apart', async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    expect(rowChips()).toHaveLength(2);
+    await interact(() => fireEvent.click(chipClear(rowChips()[1]!)));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        reason: 'filter-remove',
+        filter: { dimension: 'country', operator: 'is', values: ['DE'] },
+      }),
+    );
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['country:is:US']);
+  });
+
+  it('edits one of two filters that share a dimension and operator', async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    await interact(() => fireEvent.click(chipTrigger(rowChips()[1]!)));
+    const panel = screen.getByRole('dialog', { name: 'Country is Germany' });
+    await interact(() =>
+      fireEvent.click(within(panel).getByRole('checkbox', { name: 'United States' })),
+    );
+    await interact(() => fireEvent.click(within(panel).getByRole('button', { name: 'Apply' })));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        reason: 'filter-change',
+        filter: { dimension: 'country', operator: 'is', values: ['US', 'DE'] },
+      }),
+    );
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual([
+      'country:is:US',
+      'country:is:US,DE',
+    ]);
+  });
+
+  it('finds a chip whose filters were reordered outside', async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    window.history.replaceState(null, '', '/reports?f=country:is:DE&f=country:is:US');
+    await interact(() => fireEvent.click(chipClear(rowChips()[1]!)));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: { dimension: 'country', operator: 'is', values: ['DE'] } }),
+    );
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['country:is:US']);
+  });
+
+  it("doesn't remove a twin when a chip sharing its key was removed outside", async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    window.history.replaceState(null, '', '/reports?f=country:is:US');
+    await interact(() => fireEvent.click(chipClear(rowChips()[1]!)));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['country:is:US']);
+  });
+
+  it('builds a URL-bound change on the URL, which something outside may have pushed to', async () => {
+    window.history.replaceState(null, '', '/reports?site=a&f=country:is:US&f=device:is:mobile');
+    render(<GlobalBar {...base} />);
+    expect(screen.getByText('Site: a')).toBeInTheDocument();
+    pushReportState({ ...parseReportState(window.location.search, { dimensions }), site: 'b' });
+    await interact(() => fireEvent.click(chipClear(rowChips()[0]!)));
+    let params = new URLSearchParams(window.location.search);
+    expect(params.get('site')).toBe('b');
+    expect(params.getAll('f')).toEqual(['device:is:mobile']);
+    expect(screen.getByText('Site: b')).toBeInTheDocument();
+
+    // Told with the event, the bar shows an outside change at once.
+    pushReportState({ ...parseReportState(window.location.search, { dimensions }), site: 'c' });
+    expect(screen.getByText('Site: b')).toBeInTheDocument();
+    await act(async () => {
+      window.dispatchEvent(new Event('apui:report-state'));
+    });
+    expect(screen.getByText('Site: c')).toBeInTheDocument();
+
+    // A chip removed outside is gone once the bar renders again; removing it does nothing more.
+    pushReportState(clearReportFilters(parseReportState(window.location.search, { dimensions })));
+    const before = window.history.length;
+    await interact(() => fireEvent.click(chipClear(rowChips()[0]!)));
+    expect(window.history.length).toBe(before);
+    expect(rowChips()).toHaveLength(0);
+    params = new URLSearchParams(window.location.search);
+    expect(params.get('site')).toBe('c');
   });
 
   it('refuses a custom range longer than the URL keeps', async () => {

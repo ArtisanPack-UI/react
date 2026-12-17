@@ -420,11 +420,26 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
         {name !== undefined && name !== '' ? (
           isRange ? (
             <>
-              <input type="hidden" name={`${name}[]`} value={iso[0] ?? ''} />
-              <input type="hidden" name={`${name}[]`} value={iso[1] ?? ''} />
+              <input
+                type="hidden"
+                name={`${name}[]`}
+                value={iso[0] ?? ''}
+                disabled={disabled || undefined}
+              />
+              <input
+                type="hidden"
+                name={`${name}[]`}
+                value={iso[1] ?? ''}
+                disabled={disabled || undefined}
+              />
             </>
           ) : (
-            <input type="hidden" name={name} value={iso[0] ?? ''} />
+            <input
+              type="hidden"
+              name={name}
+              value={iso[0] ?? ''}
+              disabled={disabled || undefined}
+            />
           )
         ) : null}
         <FieldHelp scope="date-picker" part="hint" id={helpId} className={classes.hint}>

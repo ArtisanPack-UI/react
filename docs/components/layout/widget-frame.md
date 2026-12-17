@@ -175,7 +175,7 @@ Pass extra classes to a part with `classes`. The root carries `.apui-widget-fram
 
 | Part          | Element   | Description                                                                                                                       |
 | ------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `root`        | `div`     | The frame, `.apui-widget-frame`: a Card's surface and edge. Carries `data-size`, `data-state`, `aria-labelledby` and `aria-busy`. |
+| `root`        | `div`     | The frame, `.apui-widget-frame`: a Card's surface and edge. Carries `role="group"`, `data-size`, `data-state`, `aria-labelledby` and `aria-busy`. |
 | `header`      | `div`     | The title group, the status and the actions.                                                                                      |
 | `titleGroup`  | `div`     | The title, description, scope and filter lines.                                                                                   |
 | `title`       | `h2`–`h6` | The widget's heading, at `headingLevel`.                                                                                          |
@@ -229,7 +229,7 @@ import type {
 
 WidgetFrame has no keyboard interaction of its own; the controls in it keep theirs.
 
-- The title is a real heading at `headingLevel`, and it names the root through `aria-labelledby`.
+- The root is a group (`role="group"`), named by the title through `aria-labelledby`. The title is a real heading at `headingLevel`.
 - `loading` and `refreshing` set `aria-busy` on the root. The frame never announces: the page's [Announcer](../feedback/announcer.md) says when new numbers land.
 - The loading skeleton is hidden from screen readers; `loadingLabel` is the state's hidden text.
 - Refreshing keeps the old content in place, dimmed, until the new content replaces it, so nothing moves. The status reads `refreshingLabel`.

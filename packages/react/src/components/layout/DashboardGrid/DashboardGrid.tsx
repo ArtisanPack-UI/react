@@ -38,21 +38,27 @@ import {
   forwardRef,
   isValidElement,
   useCallback,
+  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   type HTMLAttributes,
   type ReactNode,
 } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
 import { cx, flag, type PartClasses } from '../../../internal/parts';
-import { attachRefs } from '../../../internal/ref';
+import { assignRef } from '../../../internal/ref';
 import {
   DashboardGridContext,
   dashboardDefaultSizes,
   dashboardGridStrings,
   type DashboardGridContextValue,
 } from './context';
+
+/** `useLayoutEffect` in the browser, `useEffect` on the server (no SSR warning). */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export type {
   DashboardGridStrings,
@@ -114,7 +120,6 @@ export interface DashboardGridProps extends HTMLAttributes<HTMLDivElement> {
   onRemove?: (id: string) => void;
 }
 
-/** The `widgetId` a child DashboardWidget carries, if it's one. */
 /**
  * The children with Fragments opened, so a widget wrapped in one is still
  * matched to the layout. Keys are prefixed with the Fragment's, to stay unique.
@@ -128,6 +133,7 @@ function flattenChildren(children: ReactNode): ReactNode[] {
   });
 }
 
+/** The `widgetId` a child DashboardWidget carries, if it's one. */
 function widgetIdOf(child: ReactNode): string | undefined {
   if (!isValidElement(child)) return undefined;
   const id = (child.props as { widgetId?: unknown }).widgetId;
@@ -195,11 +201,21 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
       onRemove,
     });
 
+    // The controller's ref must not depend on the forwarded ref: an inline
+    // callback ref is a new function each render, and swapping the root's ref
+    // would destroy and rebuild the controller, dropping a held widget. The
+    // forwarded ref is set in a layout effect instead, re-run only when it
+    // changes, keeping a React 19 callback ref's cleanup.
     const gridRef = grid.ref;
+    const elementRef = useRef<HTMLDivElement | null>(null);
     const rootRef = useCallback(
-      (element: HTMLDivElement | null) => attachRefs(element, gridRef, ref),
-      [gridRef, ref],
+      (element: HTMLDivElement | null) => {
+        elementRef.current = element;
+        gridRef(element);
+      },
+      [gridRef],
     );
+    useIsomorphicLayoutEffect(() => assignRef(ref, elementRef.current), [ref]);
 
     const sizeById = new Map(grid.layout.map((item) => [item.id, item.size]));
     const context: DashboardGridContextValue = {

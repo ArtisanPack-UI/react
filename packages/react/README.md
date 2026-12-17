@@ -55,7 +55,7 @@ Every component is exported from the root and from a category subpath: `/form`, 
 - [AI Components](https://docs.artisanpackui.dev/documentation/react/components/ai)
 - [Server Rendering](https://docs.artisanpackui.dev/documentation/react/server-rendering)
 - [TypeScript](https://docs.artisanpackui.dev/documentation/react/typescript)
-- [Upgrading from 1.x](https://docs.artisanpackui.dev/documentation/react/upgrading): the codemod and the deprecated 1.x components
+- [Upgrading](https://docs.artisanpackui.dev/documentation/react/upgrading): from 2.1 to 2.2 (needs `@artisanpack-ui/css` 1.1), and from 1.x with the codemod
 
 ## License
 

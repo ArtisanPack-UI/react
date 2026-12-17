@@ -10,7 +10,9 @@ The components render on the server (Next.js, Remix, Astro, Inertia's server-sid
 ## What renders where
 
 - **IDs** come from React's `useId()`, so the IDs that link labels, hints, errors and ARIA attributes match between the server and the client.
-- **Overlay parts rendered in a portal** render nothing on the server and during hydration, and appear once the component has mounted on the client. That covers the panels of Dialog, Drawer, Popover, Tooltip, DropdownMenu, UserMenu, Spotlight, Combobox, DatePicker, ColorPicker and ImageGallery, the menu of a ThemeToggle with `variant="menu"`, and the Toaster region. The components that take a `portal` prop render in place on both when it's off.
+- **Overlay parts rendered in a portal** render nothing on the server and during hydration, and appear once the component has mounted on the client. That covers the panels of Dialog, Drawer, Popover, Tooltip, DropdownMenu, UserMenu, Spotlight, Combobox, DatePicker, ColorPicker, ImageGallery and FilterChip, GlobalBar's filter panels and narrow-bar sheet, SummaryCallout's Explain popover, the menu of a ThemeToggle with `variant="menu"`, and the Toaster region. The components that take a `portal` prop render in place on both when it's off.
+- **The Announcer's live regions** render in place on the server and during hydration, then move to `document.body` once it has mounted (with `portal`, the default).
+- **Content that depends on the browser renders after mount:** Outline built from `target` (pass `items` to render it on the server), SaveStatus's and LiveIndicator's relative times ("Saved" without a time, then "Saved 2 minutes ago"), and TruncateMiddle's truncation, which needs the element's measured width. The first client render matches the server's, so hydration doesn't mismatch.
 - **The theme** is an attribute on `<html>`, so it's applied by the [theme script](theming.md) before the first paint, not by React. Nothing in the server output depends on the visitor's theme.
 
 ## Next.js App Router

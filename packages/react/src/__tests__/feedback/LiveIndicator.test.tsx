@@ -9,6 +9,9 @@ import {
   type LiveIndicatorProps,
 } from '../../components/feedback/LiveIndicator/LiveIndicator';
 import { TranslationProvider } from '../../i18n/translator';
+import ar from '../../../lang/ar.json';
+import ja from '../../../lang/ja.json';
+import zhCN from '../../../lang/zh_CN.json';
 
 const declaredProps: (keyof LiveIndicatorProps)[] = [
   'state',
@@ -194,6 +197,68 @@ describe('LiveIndicator', () => {
       'Live updates resumed.',
       'Live updates failed.',
     ]);
+  });
+
+  it.each([
+    [2, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال ثانيتين.'],
+    [5, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال {seconds} ثوانٍ.'],
+    [30, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال {seconds} ثانية.'],
+    [100, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال {seconds} ثانية.'],
+  ])('picks the Arabic catalogue form for a %s-second retry', (seconds, form) => {
+    // The digits follow the runtime's Arabic number format (ICU versions differ).
+    const text = form.replace('{seconds}', new Intl.NumberFormat('ar').format(seconds));
+    const { rerender } = render(
+      <TranslationProvider locale="ar" messages={ar}>
+        <LiveIndicator state="live" />
+      </TranslationProvider>,
+    );
+    rerender(
+      <TranslationProvider locale="ar" messages={ar}>
+        <LiveIndicator state="error" retryIn={seconds} />
+      </TranslationProvider>,
+    );
+    expect(announced.map((detail) => detail.message)).toEqual([text]);
+  });
+
+  it.each([
+    [1, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال ثانية واحدة.'],
+    [5, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال 5 ثوانٍ.'],
+    [11, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال 11 ثانية.'],
+  ])(
+    "picks the Arabic retry form by the catalogue's rules under locale en-US (%s s)",
+    (seconds, text) => {
+      const { rerender } = render(
+        <TranslationProvider locale="ar" messages={ar}>
+          <LiveIndicator state="live" locale="en-US" />
+        </TranslationProvider>,
+      );
+      rerender(
+        <TranslationProvider locale="ar" messages={ar}>
+          <LiveIndicator state="error" retryIn={seconds} locale="en-US" />
+        </TranslationProvider>,
+      );
+      expect(announced.map((detail) => detail.message)).toEqual([text]);
+    },
+  );
+
+  it('picks the English retry form by English rules whatever the locale', () => {
+    const { rerender } = render(<LiveIndicator state="live" locale="fr" />);
+    rerender(<LiveIndicator state="error" retryIn={0} locale="fr" />);
+    expect(announced.map((detail) => detail.message)).toEqual([
+      'Live updates failed. Retrying in 0 seconds.',
+    ]);
+  });
+
+  it.each([
+    ['ja', ja, 'ライブ · 更新：たった今'],
+    ['zh_CN', zhCN, '实时 · 更新：刚刚'],
+  ] as const)('reads "updated just now" naturally in %s', (locale, messages, text) => {
+    const { container } = render(
+      <TranslationProvider locale={locale} messages={messages}>
+        <LiveIndicator updatedAt={NOW - 1_000} />
+      </TranslationProvider>,
+    );
+    expect(label(container)).toBe(text);
   });
 
   it('bubbles the announcement from its root', () => {

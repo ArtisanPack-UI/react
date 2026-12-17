@@ -167,6 +167,7 @@ jobs:
         id: changesets
         uses: changesets/action@v1
         with:
+          version: npm run version-packages
           publish: npx changeset publish
           title: 'chore: version packages'
           commit: 'chore: version packages'

@@ -35,6 +35,12 @@ import { cx, hasContent, type PartClasses } from '../../../internal/parts';
 /** A row key: what `keyBy` reads from each row. */
 export type TableKey = string | number;
 
+/**
+ * The surface of a {@link Table}. The glass levels (D-089): `glass-subtle` for chrome over imagery,
+ * `glass` for content and `glass-strong` for overlays.
+ */
+export type TableSurface = 'default' | 'glass-subtle' | 'glass' | 'glass-strong';
+
 /** The parts a {@link Table} accepts extra classes for. */
 export type TablePart =
   | 'root'
@@ -112,7 +118,7 @@ export interface TableProps<Row = Record<string, unknown>> extends Omit<
   /** Row height, padding and type size. Unset follows the page's density. */
   density?: 'compact' | 'default' | 'comfortable';
   /** The glass levels put the table on a translucent surface: `glass-subtle` for chrome, `glass` for content, `glass-strong` for overlays. @defaultValue `'default'` */
-  surface?: 'default' | 'glass-subtle' | 'glass' | 'glass-strong';
+  surface?: TableSurface;
   /** Keeps the header row in view while the rows scroll. @defaultValue `true` */
   stickyHeader?: boolean;
   /** Hides the header row visually; screen readers still announce it. @defaultValue `false` */
