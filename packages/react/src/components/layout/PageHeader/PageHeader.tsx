@@ -2,8 +2,8 @@
  * @module PageHeader
  *
  * The design-system PageHeader (#58): the title block at the top of a page.
- * Breadcrumbs, then a row holding the meta, title and description beside
- * the actions, then tabs. Renders the `.apui-page-header` markup contract
+ * Breadcrumbs, then a row holding the meta, media, title and description
+ * beside the actions, then tabs. Renders the `.apui-page-header` markup contract
  * styled by `@artisanpack-ui/css`; parts are scoped `page-header`. The
  * title is the page's `h1` unless `level` says otherwise.
  *
@@ -20,6 +20,7 @@ export type PageHeaderPart =
   | 'breadcrumbs'
   | 'row'
   | 'meta'
+  | 'media'
   | 'title'
   | 'description'
   | 'actions'
@@ -37,6 +38,11 @@ export interface PageHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   breadcrumbs?: ReactNode;
   /** Status above the title, such as a badge. */
   meta?: ReactNode;
+  /**
+   * A mark before the title, on the title's line: an Avatar, logo or icon tile.
+   * Decorative unless the slotted element names itself; the title stays the heading.
+   */
+  media?: ReactNode;
   /** Buttons at the inline end of the title row, the primary one last. */
   actions?: ReactNode;
   /** Tabs under the title row. */
@@ -61,6 +67,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(
       level = 1,
       breadcrumbs,
       meta,
+      media,
       actions,
       tabs,
       classes = {},
@@ -82,6 +89,11 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(
             {hasContent(meta) ? (
               <div data-scope="page-header" data-part="meta" className={classes.meta}>
                 {meta}
+              </div>
+            ) : null}
+            {hasContent(media) ? (
+              <div data-scope="page-header" data-part="media" className={classes.media}>
+                {media}
               </div>
             ) : null}
             {hasContent(title)
