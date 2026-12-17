@@ -427,6 +427,28 @@ describe('ReportShell', () => {
     expect(shell().hasAttribute('data-collapsed')).toBe(true);
   });
 
+  it('keeps the sidebar and its Tooltips on the same collapse state after an embedded round trip', async () => {
+    const view = (embedded: boolean) => (
+      <ReportShell pages={pages} groups={groups} collapsed collapsible embedded={embedded}>
+        Page content
+      </ReportShell>
+    );
+    const { rerender } = render(view(false));
+    await interact(() => fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' })));
+    expect(shell().hasAttribute('data-collapsed')).toBe(false);
+    rerender(view(true));
+    rerender(view(false));
+    // The remounted sidebar keeps the expanded state, so the labels need no Tooltips.
+    expect(shell().hasAttribute('data-collapsed')).toBe(false);
+    const link = within(document.querySelector<HTMLElement>('[data-part="sidebar"]')!).getByRole(
+      'link',
+      { name: /Goals/ },
+    );
+    await interact(() => fireEvent.keyDown(document.body, { key: 'Tab' }));
+    await interact(() => fireEvent.focus(link));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   describe('widths', () => {
     it('wide and tablet: each sidebar item has its icon and keeps its label in the tree', () => {
       // From 48rem to 64rem the stylesheet hides the labels visually; they stay for screen readers.
