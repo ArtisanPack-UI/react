@@ -156,7 +156,7 @@ export function VisibilityStates() {
 | `name`          | `string`                                        | the control's id | The radios' shared name, which submits with a form.                                           |
 | `classes`       | `Partial<Record<SegmentedControlPart, string>>` | —                | Extra classes per [part](#parts). `classes.root` is merged with `className`.                  |
 
-`className`, `style`, `id` and the `ref` go to the root `<div>`. `aria-label`, `aria-labelledby` and `aria-describedby` go to the radiogroup, so each segment keeps its own name; an `aria-labelledby` you pass is added after the label's id, and an `aria-describedby` after the hint and error ids. Every other input attribute, such as `form`, `autoFocus`, `data-*` or `onBlur`, lands on every radio.
+`className`, `style`, `id` and the `ref` go to the root `<div>`. `aria-labelledby` and `aria-describedby` go to the radiogroup, so each segment keeps its own name; an `aria-labelledby` you pass is added after the label's id, and an `aria-describedby` after the hint and error ids. The group is always named by `label`, so an `aria-label` you pass isn't used; use `hideLabel` rather than `aria-label` to hide the label. Every other input attribute, such as `form`, `autoFocus`, `data-*` or `onBlur`, lands on every radio.
 
 ## Controlled and uncontrolled
 

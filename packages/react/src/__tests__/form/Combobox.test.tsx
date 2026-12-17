@@ -321,6 +321,32 @@ describe('Combobox', () => {
       }
       expect(submitted(form)).toEqual([]);
     });
+
+    it("doesn't submit while disabled", () => {
+      const { container } = render(
+        <form>
+          <Combobox
+            name="properties[]"
+            label="Properties"
+            options={PROPERTIES}
+            multiple
+            disabled
+            defaultValue={['lakeview', 'harbor']}
+          />
+          <Combobox
+            name="property"
+            label="Property"
+            options={PROPERTIES}
+            disabled
+            defaultValue="lakeside"
+          />
+        </form>,
+      );
+      const form = container.querySelector('form')!;
+      expect(new FormData(form).getAll('properties[]')).toEqual([]);
+      expect(new FormData(form).getAll('property')).toEqual([]);
+      expect(submitted(form)).toEqual([]);
+    });
   });
 
   it('forwards the ref and className to the root', () => {

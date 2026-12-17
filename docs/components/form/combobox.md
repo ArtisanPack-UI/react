@@ -173,7 +173,7 @@ export function OwnerPicker() {
 
 ### Clearing, icons and states
 
-`clearable` adds a button that clears the value, shown while there is one. `leadingIcon` adds an icon before the input (`icon` takes your own node and overrides it). `hint`, `error`, `invalid`, `disabled` and `required` work as on [Input](input.md). `readonly` (or `readOnly`) shows the value but blocks typing, choosing, removing chips and clearing; unlike `disabled`, the input stays focusable and the value is submitted. `size` sets the control height.
+`clearable` adds a button that clears the value, shown while there is one. `leadingIcon` adds an icon before the input (`icon` takes your own node and overrides it). `hint`, `error`, `invalid`, `disabled` and `required` work as on [Input](input.md). `readonly` (or `readOnly`) shows the value but blocks typing, choosing, removing chips and clearing; unlike `disabled`, the input stays focusable and the value is submitted. A disabled Combobox, like a native disabled field, isn't submitted. `size` sets the control height.
 
 ### Submitting with a form
 
@@ -201,7 +201,7 @@ The visible input's text is never submitted. With `name`, the Combobox renders a
 | `hint`           | `ReactNode`                             | —                               | Help text under the control, linked with `aria-describedby`.                                                                     |
 | `error`          | `string`                                | —                               | Validation message. Marks the field invalid and is linked with `aria-describedby`.                                               |
 | `invalid`        | `boolean`                               | `false`                         | Marks the field invalid without a message.                                                                                       |
-| `disabled`       | `boolean`                               | `false`                         | Disables the input, the buttons and the chips.                                                                                   |
+| `disabled`       | `boolean`                               | `false`                         | Disables the input, the buttons and the chips. The value isn't submitted.                                                        |
 | `readonly`       | `boolean`                               | `false`                         | Shows the value but blocks changes. The input stays focusable and the value is submitted. Emitted as `data-readonly`. Since 2.2. |
 | `readOnly`       | `boolean`                               | —                               | React's spelling of `readonly`; `readonly` wins when both are set.                                                               |
 | `required`       | `boolean`                               | `false`                         | Marks the field required and shows the required mark.                                                                            |
