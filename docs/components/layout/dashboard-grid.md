@@ -201,7 +201,7 @@ Each step of a move (pick-up, each cell or place, each size, the edge, the drop,
 | `classes`        | `Partial<Record<DashboardGridPart, string>>`                       | —                                        | Extra classes per [part](#parts). `classes.root` merges with `className`.                                                                                                     |
 | `children`       | `ReactNode`                                                        | —                                        | The `DashboardWidget`s, one per layout item, matched by `widgetId`. Any order.                                                                                                |
 
-`className`, `style`, the `ref` and other native `<div>` attributes go to the root `<div>`.
+`className`, `style`, the `ref` and other native `<div>` attributes go to the root `<div>`. A callback `ref` can be an inline function: a new one on each render doesn't interrupt a drag or a widget held from the keyboard.
 
 ## Controlled and uncontrolled
 

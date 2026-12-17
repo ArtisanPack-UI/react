@@ -1,6 +1,6 @@
 import { createRef, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectReactParity } from '@artisanpack-ui/testing/react';
 import {
@@ -513,6 +513,46 @@ describe('DashboardGrid', () => {
     await settle();
     expect(onChange).not.toHaveBeenCalled();
   });
+  it('keeps a held widget when an inline callback ref changes on re-render', async () => {
+    const forwarded: (HTMLDivElement | null)[] = [];
+    function Host() {
+      const [count, setCount] = useState(0);
+      return (
+        <>
+          <button type="button" onClick={() => setCount((n) => n + 1)}>
+            Refresh
+          </button>
+          <DashboardGrid
+            ref={(element) => {
+              forwarded.push(element);
+            }}
+            layout={LAYOUT}
+            editing
+            data-count={count}
+          >
+            {widgets(['revenue', 'orders', 'visitors'])}
+          </DashboardGrid>
+        </>
+      );
+    }
+    const { container } = render(<Host />);
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
+    const grip = widgetPart(container, 'orders', 'grip')!;
+    grip.focus();
+    await act(async () => {
+      key(grip, 'Enter');
+    });
+    expect(grip.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(refresh);
+    fireEvent.click(refresh);
+    expect(grip.getAttribute('aria-pressed')).toBe('true');
+    expect(forwarded.at(-1)).toBe(container.querySelector('.apui-dashboard-grid'));
+    await act(async () => {
+      key(grip, 'Escape');
+    });
+    expect(grip.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it("keeps a callback ref's cleanup", () => {
     const cleanup = vi.fn();
     const callback = vi.fn((node: HTMLDivElement | null) => (node ? cleanup : undefined));

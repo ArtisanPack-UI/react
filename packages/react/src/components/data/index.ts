@@ -107,6 +107,7 @@ export type {
   TablePart,
   TableSort,
   TableSortConfig,
+  TableSurface,
 } from './Table/Table';
 
 export { Calendar } from './Calendar/Calendar';

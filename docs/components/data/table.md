@@ -440,7 +440,7 @@ export function CompactOrders() {
 | `title`            | `ReactNode`                                                        | —                                      | The toolbar title, an `h3`. It names the table unless `label` is set.                                                                                                                                         |
 | `label`            | `string`                                                           | —                                      | The table's accessible name (`aria-label` on the `<table>`), instead of the title. Translate it.                                                                                                              |
 | `density`          | `'compact' \| 'default' \| 'comfortable'`                          | the page's density                     | Row height, padding and type size. Emitted as `data-density`.                                                                                                                                                 |
-| `surface`          | `'default' \| 'glass-subtle' \| 'glass' \| 'glass-strong'`         | `'default'`                            | The glass levels put the table on a translucent surface: `glass-subtle` for chrome, `glass` for content, `glass-strong` for overlays. Emitted as `data-surface`. `glass-subtle` and `glass-strong` since 2.2. |
+| `surface`          | `TableSurface`                                                     | `'default'`                            | The glass levels put the table on a translucent surface: `glass-subtle` for chrome, `glass` for content, `glass-strong` for overlays. Emitted as `data-surface`. `glass-subtle` and `glass-strong` since 2.2. |
 | `stickyHeader`     | `boolean`                                                          | `true`                                 | Keeps the header row in view while the rows scroll. Emitted as `data-sticky-header`.                                                                                                                          |
 | `hideHeaders`      | `boolean`                                                          | `false`                                | Hides the header row visually. Screen readers still announce it.                                                                                                                                              |
 | `selectable`       | `boolean`                                                          | `false`                                | Adds row checkboxes and a select-all box.                                                                                                                                                                     |
@@ -584,6 +584,7 @@ import type {
   TableProps,
   TableSort,
   TableSortConfig,
+  TableSurface,
 } from '@artisanpack-ui/react/data';
 ```
 
@@ -596,6 +597,7 @@ import type {
 | `TablePart`       | The 15 part names listed in [Parts](#parts).                         |
 | `TableHeader`     | Deprecated. The same as `TableColumn`.                               |
 | `TableSortConfig` | Deprecated. The same as `TableSort`.                                 |
+| `TableSurface`    | `'default' \| 'glass-subtle' \| 'glass' \| 'glass-strong'`, the `surface` prop's values. Since 2.2. |
 
 ## Accessibility
 

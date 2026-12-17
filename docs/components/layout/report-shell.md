@@ -74,9 +74,9 @@ Standalone, the shell renders AppShell's skip link, sidebar and main landmark. T
 
 - by group, in the order `groups` lists them: pages without a group first, then the listed groups, then groups not listed (untitled, by id);
 - then by `order` within the group (lower first, default `100`);
-- then by label, compared in `locale` (the browser's by default; an invalid tag falls back to it).
+- then by label, compared in `locale` (the nearest `TranslationProvider`'s locale (see [Translations](../../translations.md)) by default, else the runtime's; an invalid tag falls back to the runtime's). With server rendering and no provider, pass `locale` so the server and the browser order the pages the same way.
 
-A later page with the same `id` replaces an earlier one, so an app can override a package's page. `hidden` pages, and pages whose `href` isn't relative or `http(s)`, are left out. `utility` pages, such as Settings, come last in the sidebar after a separator, and sit at the end of the embedded navigation as icon buttons. A page's `badge` shows beside its label.
+A later page with the same `id` replaces an earlier one, so an app can override a package's page. `hidden` pages, and pages whose `href` isn't relative or `http(s)`, are left out. `utility` pages, such as Settings, come last in the sidebar after a separator, and sit at the end of the embedded navigation as icon buttons (a utility page without an `icon` shows its label as a text button). In the sidebar, a page without an `icon` gets a generic one, so its item is never blank while the sidebar shows icons only. A page's `badge` shows beside its label.
 
 `groups` titles the groups: `[{ id: 'reports', label: 'Reports' }]`. A group without a `label` has no section title.
 
@@ -131,7 +131,7 @@ The shell renders the page's [Announcer](../feedback/announcer.md), portaled to 
 
 ### Embedded in a host admin
 
-`embedded` mounts the shell in a host's content slot. It renders no sidebar, skip link, main landmark, mobile bar or page surface (the host has them). In order, it renders the page header, the credit, the navigation as underline links named with `label` (utility pages as ghost icon-only link buttons with Tooltips at the end), the global bar, the notice and the content. `brand`, `footer`, `mobileActions`, `collapsed`, `collapsible`, `navOpen` and their labels have no effect when embedded.
+`embedded` mounts the shell in a host's content slot. It renders no sidebar, skip link, main landmark, mobile bar or page surface (the host has them). In order, it renders the page header, the credit, the navigation as underline links named with `label` (utility pages as ghost icon-only link buttons with Tooltips at the end, or text buttons when they have no `icon`), the global bar, the notice and the content. `brand`, `footer`, `mobileActions`, `collapsed`, `collapsible`, `navOpen` and their labels have no effect when embedded.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -188,7 +188,7 @@ export function InertiaReports({
 
 ### Sidebar and mobile navigation
 
-`brand`, `footer`, `collapsible` and `collapsed` work as on [AppShell](app-shell.md). `collapsed` and `navOpen` seed the shell's own state and are followed when they change; the shell reports its own changes through `onCollapsedChange` and `onNavOpenChange`. Following a link in the Drawer closes it; a modified click (new tab or window) leaves it open. `mobileActions` sits at the end of the mobile bar, such as a site switcher.
+`brand`, `footer`, `collapsible` and `collapsed` work as on [AppShell](app-shell.md). `collapsed` and `navOpen` seed the shell's own state and are followed when they change; the shell reports its own changes through `onCollapsedChange` and `onNavOpenChange`. Following a link in the Drawer closes it; a modified click (new tab or window) leaves it open. When the viewport widens to 48rem or more while the Drawer is open (a tablet rotated, a window resized), the Drawer closes, reports it through `onNavOpenChange`, and moves focus to the main landmark if it was in the Drawer. `mobileActions` sits at the end of the mobile bar, such as a site switcher.
 
 ## Props
 
@@ -213,7 +213,7 @@ export function InertiaReports({
 | `collapsible`       | `boolean`                                                               | `false`                   | Adds AppShell's collapse button at the foot of the sidebar.                                    |
 | `navOpen`           | `boolean`                                                               | `false`                   | Whether the mobile navigation Drawer is open. Seeds the state; changes to it are followed.     |
 | `onNavOpenChange`   | `(open: boolean) => void`                                               | —                         | Called when the Drawer opens or closes itself. Setting `navOpen` doesn't call it.              |
-| `locale`            | `string`                                                                | the browser's             | BCP 47 locale for ordering labels.                                                             |
+| `locale`            | `string`                                                                | the provider's            | BCP 47 locale for ordering labels. Defaults to the `TranslationProvider`'s locale, else the runtime's. |
 | `renderLink`        | `(props: ReportShellLinkProps) => ReactElement`                         | —                         | Renders each navigation link with a router's own component.                                    |
 | `label`             | `string`                                                                | `'Reports'`               | Names the navigation: the sidebar's landmark, the Drawer and the embedded nav.                 |
 | `skipLabel`         | `string`                                                                | `'Skip to main content'`  | The skip link's text.                                                                          |
@@ -266,7 +266,7 @@ Pass extra classes to a part with `classes`. The root carries `.apui-report-shel
 | `nav`             | `nav`    | Embedded only: the navigation as underline links, named with `label`.                                                |
 | `navList`         | `ul`     | The embedded navigation's list of pages.                                                                             |
 | `navLink`         | `a`      | One page's link in the embedded navigation; the current one has `aria-current="page"`.                               |
-| `utility`         | `div`    | Embedded only: the utility pages as ghost icon-only link buttons with Tooltips.                                      |
+| `utility`         | `div`    | Embedded only: the utility pages as ghost icon-only link buttons with Tooltips, or text buttons without an `icon`.    |
 | `content`         | `div`    | The page's content. `aria-busy` while loading or refreshing.                                                         |
 | `state`           | `div`    | Shown when `state` is `empty` or `error`: in place of `children` (standalone) or of the content part (embedded).     |
 | `announcer`       | `div`    | The page's Announcer (`.apui-announcer`), portaled to the end of `<body>`.                                           |
@@ -322,7 +322,7 @@ The helpers that order and find the pages (`sortReportPages`, `groupReportPages`
 
 - Standalone keeps AppShell's landmarks: the skip link first, the sidebar an `<aside>` named with `label`, the main landmark. Embedded adds none of them, only a `<nav>` named with `label`.
 - The current page's link carries `aria-current="page"` wherever the navigation shows: sidebar, Drawer or embedded links. The embedded navigation is links, not tabs: each opens a page.
-- From 48rem to 64rem the sidebar shows icons only; the labels are visually hidden but stay in the accessibility tree.
+- From 48rem to 64rem, and whenever it's collapsed, the sidebar shows icons only; the labels are visually hidden but stay in the accessibility tree, and each link shows its label as a Tooltip on hover and focus.
 - Under 48rem the mobile bar's button (`aria-haspopup="dialog"`, `aria-expanded`) opens the same navigation in a modal Drawer that traps focus and returns it on close.
 - The page's one Announcer is inside the shell; widgets dispatch `announce` events to it and never announce on their own.
 - `loading` and `refreshing` set `aria-busy` on the content, and the busy line is named with `busyLabel`. The shell announces nothing itself; announce once the data arrives.
