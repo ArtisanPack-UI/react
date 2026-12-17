@@ -23,9 +23,13 @@
  */
 
 import {
+  Fragment,
   forwardRef,
+  useEffect,
   useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
   type AnchorHTMLAttributes,
   type HTMLAttributes,
   type MouseEvent,
@@ -40,10 +44,13 @@ import {
   sortReportPages,
   type ReportPage,
 } from '@artisanpack-ui/behavior';
+import { useTooltip } from '@artisanpack-ui/behavior/react';
 
 import { useTranslator } from '../../../i18n/translator';
 import { IconSvg } from '../../../internal/icon';
-import { cx, hasContent, type PartClasses } from '../../../internal/parts';
+import { mergePartProps } from '../../../internal/merge';
+import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
+import { Portal } from '../../../internal/portal';
 import { safeHref } from '../../../internal/url';
 import { Progress } from '../../data/Progress/Progress';
 import { Announcer } from '../../feedback/Announcer/Announcer';
@@ -158,7 +165,11 @@ export interface ReportShellProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * button, Escape, the backdrop or following a link. Setting `navOpen` doesn't call it.
    */
   onNavOpenChange?: (open: boolean) => void;
-  /** BCP 47 locale for ordering labels. Defaults to the browser's. */
+  /**
+   * BCP 47 locale for ordering labels. Defaults to the TranslationProvider's
+   * locale, else the runtime's. With server rendering and no provider, pass it
+   * so the server and the browser order the pages the same way.
+   */
   locale?: string;
   /** Names the navigation: the sidebar's landmark, the Drawer and the embedded nav. @defaultValue `'Reports'` */
   label?: string;
@@ -192,6 +203,77 @@ function validLocale(locale: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** From 48rem to 64rem the stylesheet shows the sidebar's icons only. */
+const ICONS_ONLY_QUERY = '(width >= 48rem) and (width < 64rem)';
+/** From 48rem the sidebar replaces the mobile bar and its Drawer. */
+const SIDEBAR_QUERY = '(width >= 48rem)';
+/** The icon a sidebar item shows when its page has none, so it's never blank. */
+const FALLBACK_ICON = 'file-text';
+
+const canMatchMedia = () =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+
+/** Whether a media query matches. `false` on the server and while hydrating. */
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      if (!canMatchMedia()) return () => {};
+      const list = window.matchMedia(query);
+      list.addEventListener('change', notify);
+      return () => list.removeEventListener('change', notify);
+    },
+    () => canMatchMedia() && window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
+/**
+ * A sidebar link with its label as a Tooltip, shown only while the sidebar is
+ * icons only. It runs the tooltip machine itself rather than through
+ * `<Tooltip>`, whose trigger props would rename the link's menu part.
+ */
+function SidebarLink({
+  label,
+  iconsOnly,
+  link,
+  linkProps,
+}: {
+  label: string;
+  iconsOnly: boolean;
+  link: (props: ReportShellLinkProps) => ReactElement;
+  linkProps: ReportShellLinkProps;
+}) {
+  const api = useTooltip({ placement: 'end', disabled: !iconsOnly });
+  const trigger = api.getTriggerProps() as Record<string, unknown>;
+  const merged = mergePartProps(linkProps, trigger) as ReportShellLinkProps &
+    Record<string, unknown>;
+  const own = linkProps as unknown as Record<string, unknown>;
+  merged['data-scope'] = own['data-scope'];
+  merged['data-part'] = own['data-part'];
+  const described = [own['aria-describedby'], trigger['aria-describedby']].filter(
+    (value) => typeof value === 'string' && value !== '',
+  );
+  merged['aria-describedby'] = described.length ? described.join(' ') : undefined;
+  return (
+    <>
+      {link(merged)}
+      <Portal enabled>
+        <div {...api.getPositionerProps()}>
+          <div
+            {...api.getContentProps()}
+            className="apui-tooltip"
+            data-size="md"
+            data-disabled={flag(!iconsOnly)}
+          >
+            <span {...api.getArrowProps()} aria-hidden="true" />
+            {label}
+          </div>
+        </div>
+      </Portal>
+    </>
+  );
 }
 
 /**
@@ -248,7 +330,7 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
     },
     ref,
   ) => {
-    const { t } = useTranslator();
+    const { t, locale: providerLocale } = useTranslator();
     const label = labelProp ?? t('Reports');
     const skipLabel = skipLabelProp ?? t('Skip to main content');
     const collapseLabel = collapseLabelProp ?? t('Collapse sidebar');
@@ -269,7 +351,49 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
       onNavOpenChange?.(next);
     };
 
-    const options = useMemo(() => ({ groups, locale: validLocale(locale) }), [groups, locale]);
+    // The sidebar's collapsed state, mirrored from AppShell for the Tooltips.
+    const [isCollapsed, setCollapsed] = useState(collapsed);
+    const [seenCollapsed, setSeenCollapsed] = useState(collapsed);
+    if (seenCollapsed !== collapsed) {
+      setSeenCollapsed(collapsed);
+      setCollapsed(collapsed);
+    }
+    const changeCollapsed = (next: boolean) => {
+      setCollapsed(next);
+      onCollapsedChange?.(next);
+    };
+    const tablet = useMediaQuery(ICONS_ONLY_QUERY);
+    const iconsOnly = tablet || isCollapsed;
+
+    // The modal Drawer is the phone's navigation: when the viewport widens to
+    // the sidebar, close it, and move focus to the main landmark if it was in
+    // the Drawer (its own trigger, in the mobile bar, is hidden by then).
+    const mobileBarRef = useRef<HTMLElement | null>(null);
+    const drawerRef = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+      if (embedded || !isNavOpen || !canMatchMedia()) return undefined;
+      const list = window.matchMedia(SIDEBAR_QUERY);
+      const widen = (event: MediaQueryListEvent) => {
+        if (!event.matches) return;
+        const hadFocus = drawerRef.current?.contains(document.activeElement) ?? false;
+        setNavOpen(false);
+        onNavOpenChange?.(false);
+        if (hadFocus) {
+          const main = mobileBarRef.current?.closest<HTMLElement>(
+            '[data-scope="app-shell"][data-part="main"]',
+          );
+          // After the Drawer hands focus back to its (now hidden) trigger.
+          setTimeout(() => main?.focus());
+        }
+      };
+      list.addEventListener('change', widen);
+      return () => list.removeEventListener('change', widen);
+    }, [embedded, isNavOpen, onNavOpenChange]);
+
+    const options = useMemo(
+      () => ({ groups, locale: validLocale(locale ?? providerLocale) }),
+      [groups, locale, providerLocale],
+    );
     const ordered = useMemo(() => sortReportPages(pages, options), [pages, options]);
     const navigation = useMemo(() => groupReportPages(pages, options), [pages, options]);
     const currentPage = useMemo(() => currentReportPage(pages, current), [pages, current]);
@@ -279,38 +403,39 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
     const busy = state === 'loading' || state === 'refreshing';
     const showsState = state === 'empty' || state === 'error';
 
-    const menuItems = useMemo<MenuItemData[]>(() => {
+    // The Drawer's items, and the sidebar's: those always have an icon, and
+    // each link sits in a Tooltip that shows its label while the sidebar is
+    // icons only (48rem to 64rem, or collapsed).
+    const buildItems = (sidebar: boolean): MenuItemData[] => {
+      const item = (page: ReportPage): MenuItemData => ({
+        key: page.id,
+        label: page.label,
+        href: page.href,
+        icon: sidebar ? (page.icon ?? FALLBACK_ICON) : page.icon,
+        badge: page.badge,
+        current: currentPage?.id === page.id,
+        renderLink: sidebar
+          ? (props) => (
+              <SidebarLink
+                label={page.label}
+                iconsOnly={iconsOnly}
+                link={link}
+                linkProps={props as ReportShellLinkProps}
+              />
+            )
+          : renderLink,
+      });
       const items: MenuItemData[] = [];
       for (const group of navigation.groups) {
         if (group.label) items.push({ type: 'title', label: group.label });
-        for (const page of group.pages) {
-          items.push({
-            key: page.id,
-            label: page.label,
-            href: page.href,
-            icon: page.icon,
-            badge: page.badge,
-            current: currentPage?.id === page.id,
-            renderLink,
-          });
-        }
+        for (const page of group.pages) items.push(item(page));
       }
       if (navigation.utility.length > 0) {
         if (items.length > 0) items.push({ type: 'separator' });
-        for (const page of navigation.utility) {
-          items.push({
-            key: page.id,
-            label: page.label,
-            href: page.href,
-            icon: page.icon,
-            badge: page.badge,
-            current: currentPage?.id === page.id,
-            renderLink,
-          });
-        }
+        for (const page of navigation.utility) items.push(item(page));
       }
       return items;
-    }, [navigation, currentPage, renderLink]);
+    };
 
     // Called directly, as Menu does, so a Tooltip can clone the link itself.
     const link = (props: ReportShellLinkProps) =>
@@ -396,25 +521,36 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
               </ul>
               {navigation.utility.length > 0 ? (
                 <div data-scope="report-shell" data-part="utility" className={classes.utility}>
-                  {navigation.utility.map((page) => (
-                    <Tooltip key={page.id} content={page.label}>
-                      {link({
-                        href: safeHref(page.href) ?? '',
-                        className: 'apui-button',
-                        'data-variant': 'ghost',
-                        'data-color': 'neutral',
-                        'data-size': 'sm',
-                        'data-icon-only': '',
-                        'aria-label': page.label,
-                        'aria-current': isCurrent(page) ? 'page' : undefined,
-                        children: page.icon ? (
-                          <IconSvg name={page.icon} data-scope="button" data-part="icon" />
-                        ) : (
-                          page.label
-                        ),
-                      } as ReportShellLinkProps)}
-                    </Tooltip>
-                  ))}
+                  {navigation.utility.map((page) => {
+                    const common = {
+                      href: safeHref(page.href) ?? '',
+                      className: 'apui-button',
+                      'data-variant': 'ghost',
+                      'data-color': 'neutral',
+                      'data-size': 'sm',
+                      'aria-current': isCurrent(page) ? 'page' : undefined,
+                    };
+                    // Without an icon, a plain ghost link button with its label as text.
+                    if (!page.icon) {
+                      return (
+                        <Fragment key={page.id}>
+                          {link({ ...common, children: page.label } as ReportShellLinkProps)}
+                        </Fragment>
+                      );
+                    }
+                    return (
+                      <Tooltip key={page.id} content={page.label}>
+                        {link({
+                          ...common,
+                          'data-icon-only': '',
+                          'aria-label': page.label,
+                          children: (
+                            <IconSvg name={page.icon} data-scope="button" data-part="icon" />
+                          ),
+                        } as ReportShellLinkProps)}
+                      </Tooltip>
+                    );
+                  })}
                 </div>
               ) : null}
             </nav>
@@ -446,7 +582,12 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
     };
 
     const mobileBar = (
-      <header data-scope="report-shell" data-part="mobile-bar" className={classes.mobileBar}>
+      <header
+        ref={mobileBarRef}
+        data-scope="report-shell"
+        data-part="mobile-bar"
+        className={classes.mobileBar}
+      >
         <Button
           variant="ghost"
           color="neutral"
@@ -484,14 +625,14 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
         className={cx('apui-report-shell', className)}
         data-state={state}
         collapsed={collapsed}
-        onCollapsedChange={onCollapsedChange}
+        onCollapsedChange={changeCollapsed}
         collapsible={collapsible}
         brand={brand}
         footer={footer}
         label={label}
         skipLabel={skipLabel}
         collapseLabel={collapseLabel}
-        sidebar={ordered.length > 0 ? <Menu items={menuItems} /> : null}
+        sidebar={ordered.length > 0 ? <Menu items={buildItems(true)} /> : null}
         header={
           <>
             {mobileBar}
@@ -506,13 +647,14 @@ export const ReportShell = forwardRef<HTMLDivElement, ReportShellProps>(
           <>
             {announcer}
             <Drawer
+              ref={drawerRef}
               open={isNavOpen}
               onOpenChange={changeNavOpen}
               side="start"
               size="sm"
               aria-label={label}
             >
-              <Menu items={menuItems} onClick={closeOnLink} />
+              <Menu items={buildItems(false)} onClick={closeOnLink} />
             </Drawer>
           </>
         }

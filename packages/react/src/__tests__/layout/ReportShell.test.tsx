@@ -116,6 +116,46 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** A `window.matchMedia` whose matching queries the test sets and changes. */
+function mockMatchMedia(initial: string[] = []) {
+  const matching = new Set(initial);
+  const listeners = new Map<string, Set<(event: MediaQueryListEvent) => void>>();
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    media: query,
+    get matches() {
+      return matching.has(query);
+    },
+    onchange: null,
+    addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+      if (!listeners.has(query)) listeners.set(query, new Set());
+      listeners.get(query)!.add(listener);
+    },
+    removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.get(query)?.delete(listener);
+    },
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  return {
+    set(query: string, matches: boolean) {
+      if (matches) matching.add(query);
+      else matching.delete(query);
+      for (const listener of listeners.get(query) ?? []) {
+        listener({ matches, media: query } as MediaQueryListEvent);
+      }
+    },
+    listening: (query: string) => listeners.get(query)?.size ?? 0,
+    restore() {
+      window.matchMedia = original;
+    },
+  };
+}
+
+const TABLET = '(width >= 48rem) and (width < 64rem)';
+const SIDEBAR = '(width >= 48rem)';
+
 describe('ReportShell parity', () => {
   it('matches the design-system manifest', async () => {
     const problems = await checkReactParity(ReportShell, 'ReportShell', {
@@ -204,6 +244,27 @@ describe('ReportShell', () => {
       </ReportShell>,
     );
     expect(sidebarLinks()).toHaveLength(3);
+  });
+
+  it("orders labels in the TranslationProvider's locale unless given one", () => {
+    const local = [
+      { id: 'a', label: 'Åtgärder', href: '/a' },
+      { id: 'b', label: 'Besök', href: '/b' },
+    ];
+    const { rerender } = render(
+      <TranslationProvider locale="sv" messages={{}}>
+        <ReportShell pages={local}>C</ReportShell>
+      </TranslationProvider>,
+    );
+    expect(sidebarLinks()).toEqual(['Besök', 'Åtgärder']);
+    rerender(
+      <TranslationProvider locale="sv" messages={{}}>
+        <ReportShell pages={local} locale="en">
+          C
+        </ReportShell>
+      </TranslationProvider>,
+    );
+    expect(sidebarLinks()).toEqual(['Åtgärder', 'Besök']);
   });
 
   it('marks the current page by id, by path and under a drill-down path', () => {
@@ -382,6 +443,68 @@ describe('ReportShell', () => {
       }
     });
 
+    it('tablet: each sidebar link shows its label as a Tooltip, only while icons only', async () => {
+      const media = mockMatchMedia([TABLET]);
+      try {
+        const { unmount } = renderShell({ current: 'forms' });
+        const sidebar = document.querySelector<HTMLElement>('[data-part="sidebar"]')!;
+        const link = within(sidebar).getByRole('link', { name: /Overview/ });
+        // The link keeps its menu part under the tooltip's trigger props.
+        expect(link.getAttribute('data-scope')).toBe('menu');
+        expect(link.getAttribute('data-part')).toBe('item');
+        await interact(() => fireEvent.keyDown(document.body, { key: 'Tab' }));
+        await interact(() => fireEvent.focus(link));
+        expect(screen.getByRole('tooltip').textContent).toBe('Overview');
+        await interact(() => fireEvent.blur(link));
+        // Wide again: no tooltip.
+        await interact(() => media.set(TABLET, false));
+        await interact(() => fireEvent.focus(link));
+        expect(screen.queryByRole('tooltip')).toBeNull();
+        unmount();
+        // Collapsed, the sidebar is icons only at any width.
+        renderShell({ collapsed: true, collapsible: true });
+        const collapsedLink = within(
+          document.querySelector<HTMLElement>('[data-part="sidebar"]')!,
+        ).getByRole('link', { name: /Goals/ });
+        await interact(() => fireEvent.keyDown(document.body, { key: 'Tab' }));
+        await interact(() => fireEvent.focus(collapsedLink));
+        expect(screen.getByRole('tooltip').textContent).toBe('Goals');
+      } finally {
+        media.restore();
+      }
+    });
+
+    it('gives a sidebar item without an icon a fallback icon, but not its Drawer item', async () => {
+      renderShell({ pages: [{ id: 'plain', label: 'Plain', href: '/plain' }], navOpen: true });
+      const item = document.querySelector('[data-part="sidebar"] [data-part="item"]')!;
+      expect(item.querySelector('svg')).not.toBeNull();
+      expect(item.textContent).toBe('Plain');
+      const drawer = await screen.findByRole('dialog', { name: 'Reports' });
+      expect(within(drawer).getByRole('link', { name: 'Plain' }).querySelector('svg')).toBeNull();
+    });
+
+    it('phone: widening past 48rem closes the open Drawer and reports it', async () => {
+      const media = mockMatchMedia();
+      try {
+        const onNavOpenChange = vi.fn();
+        const { unmount } = renderShell({ onNavOpenChange });
+        expect(media.listening(SIDEBAR)).toBe(0);
+        const trigger = screen.getByRole('button', { name: 'Open navigation' });
+        await interact(() => fireEvent.click(trigger));
+        const drawer = await screen.findByRole('dialog', { name: 'Reports' });
+        await waitFor(() => expect(drawer).toContainElement(document.activeElement as HTMLElement));
+        await interact(() => media.set(SIDEBAR, true));
+        expect(onNavOpenChange).toHaveBeenLastCalledWith(false);
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+        expect(media.listening(SIDEBAR)).toBe(0);
+        unmount();
+      } finally {
+        media.restore();
+      }
+    });
+
     it('phone: the mobile bar names its menu button and shows the current page', () => {
       renderShell({ current: 'forms', mobileActions: 'acme.com' });
       const bar = part(shell(), 'mobile-bar') as HTMLElement;
@@ -518,6 +641,22 @@ describe('ReportShell', () => {
       expect(settings.getAttribute('data-variant')).toBe('ghost');
       expect(settings.hasAttribute('data-icon-only')).toBe(true);
       expect(settings.querySelector('svg')).not.toBeNull();
+    });
+
+    it('renders a utility page without an icon as a text link button, with no tooltip', () => {
+      embedded({
+        pages: [
+          { id: 'home', label: 'Home', href: '/home' },
+          { id: 'settings', label: 'Settings', href: '/s', utility: true },
+        ],
+      });
+      const utility = part(shell(), 'utility') as HTMLElement;
+      const settings = within(utility).getByRole('link', { name: 'Settings' });
+      expect(settings.textContent).toBe('Settings');
+      expect(settings.hasAttribute('data-icon-only')).toBe(false);
+      expect(settings.hasAttribute('aria-label')).toBe(false);
+      expect(settings.classList.contains('apui-button')).toBe(true);
+      expect(document.querySelector('.apui-tooltip')).toBeNull();
     });
 
     it('sets aria-busy on its own content part and swaps in the state', () => {

@@ -255,8 +255,11 @@ export const WidgetFrame = forwardRef<HTMLDivElement, WidgetFrameProps>(
       );
     }
 
+    // A group, so the title can name it: ARIA doesn't allow naming a plain
+    // `<div>` (generic). A consumer's own `role` still wins.
     return (
       <div
+        role="group"
         {...rest}
         ref={ref}
         className={cx('apui-widget-frame', classes.root, className)}
