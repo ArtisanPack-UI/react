@@ -193,4 +193,4 @@ When both packages are in a release, they're bumped to the same version, taking 
 ### Provenance attestation fails
 
 - Ensure the workflow has `id-token: write` permission
-- Provenance only works in GitHub Actions, not from local machines. `publishConfig.provenance` is on, so an emergency publish from your machine needs `npm publish --provenance=false`
+- Provenance only works in GitHub Actions, not from local machines. `publishConfig.provenance` is on, so an emergency publish from your machine needs `--provenance=false`. Run it from the repository root with the package's workspace (the root is the private monorepo), after building it: `npm publish --workspace packages/react --provenance=false` or `npm publish --workspace packages/react-laravel --provenance=false`

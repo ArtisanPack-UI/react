@@ -72,11 +72,23 @@ Each component page marks what's new with "Since 2.2.".
 
 ### Translatable text: `strings` and `labels`
 
-The components added in 2.2 take their translatable text as one `strings` object, and several export their defaults as `*Strings` (such as `chartStrings` and `filterChipStrings`). Older components keep their separate label props, such as `closeLabel`. Both win over the [translation catalogues](translations.md) for the keys you pass.
+Most components added in 2.2 take their translatable text as one `strings` object: ConditionBuilder, FilterChip, DashboardGrid, GlobalBar, FunnelChart, GeoMap, EventLog, SaveStatus and LiveIndicator, plus Chart's new `strings` prop. Several export their defaults as `*Strings` (such as `chartStrings` and `filterChipStrings`). The others use separate props, as older components do (such as `closeLabel`):
+
+- ReportShell: `label`, `skipLabel`, `collapseLabel`, `navTriggerLabel`, `busyLabel` and `creditLabel`.
+- WidgetFrame: `reportLabel`, `filtersLabel`, `refreshingLabel`, `loadingLabel`, `staleLabel` and `emptyText`.
+- DashboardWidget: `loadingLabel` and `emptyText`.
+- LockedField: `badgeLabel`, `reasonLabel` and `reasonWithFileLabel`.
+- SummaryCallout: `aiLabel`, `aiDescription`, `explainLabel`, `explainTitle` and `writingLabel`.
+- Outline: `title`. RestrictedValue: `text`.
+
+Both `strings` and these props win over the [translation catalogues](translations.md) for the text you pass.
 
 ### Laravel apps
 
-[InertiaLink](components/inertia/inertia-link.md), [InertiaBreadcrumbs](components/inertia/inertia-breadcrumbs.md) and [InertiaMenu](components/inertia/inertia-menu.md) now drop unsafe hrefs, as Link, Breadcrumbs and Menu already did. Only relative, `http`, `https`, `mailto`, `tel` and `sms` hrefs reach Inertia's `<Link>`. A breadcrumb with any other href (such as `javascript:`) renders as text, and an InertiaLink renders an anchor without an href. If you pass hrefs with another scheme, render them with a plain `<a>` instead.
+[InertiaLink](components/inertia/inertia-link.md), [InertiaBreadcrumbs](components/inertia/inertia-breadcrumbs.md) and [InertiaMenu](components/inertia/inertia-menu.md) now drop unsafe hrefs, as Link, Breadcrumbs and Menu already did. Only relative, `http`, `https`, `mailto`, `tel` and `sms` hrefs are kept. A breadcrumb with any other href (such as `javascript:`) renders as text, and an InertiaLink renders an anchor without an href. If you pass hrefs with another scheme, render them with a plain `<a>` instead. Two more cases to check:
+
+- `mailto:`, `tel:` and `sms:` hrefs render as a plain anchor, not through Inertia's `<Link>`, so Inertia visit options and callbacks (`method`, `data`, `preserveScroll`, `onSuccess` and the like) don't apply to them.
+- An `http` or `https` href must be an absolute URL with a host (`https://example.com/…`). A malformed one such as `http:/example.com` is dropped like an unsafe href.
 
 ## From 1.x to 2.0
 

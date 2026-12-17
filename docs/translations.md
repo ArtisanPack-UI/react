@@ -90,7 +90,9 @@ These components format dates, times and numbers in the provider's locale unless
 - `GlobalBar` (the date range)
 - `SaveStatus`, `LiveIndicator` and `EventLog` (relative times and counts)
 
-Without a provider or a `locale` prop, most use the runtime's default locale (GlobalBar uses `en-US`), which can differ between the server and the browser. When you render on the server, set the locale on the provider so both format the same way.
+Without a provider or a `locale` prop, most use the runtime's default locale (GlobalBar uses `en-US`), which can differ between the server and the browser. When you render on the server, set the locale on the provider so both use the same locale.
+
+A shared locale doesn't make clock times match on its own: they also depend on the time zone. `EventLog` shows its row times in the runtime's time zone unless given `timeZone`, so a server in UTC and a browser in Los Angeles word the same timestamp differently. Pass the same explicit `timeZone` (the user's, sent from your server) on both renders, as with [`groupTimelineSessions`](components/data/timeline.md).
 
 ## Translating your own text
 
