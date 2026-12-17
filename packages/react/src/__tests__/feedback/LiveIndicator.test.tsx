@@ -221,6 +221,35 @@ describe('LiveIndicator', () => {
   });
 
   it.each([
+    [1, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال ثانية واحدة.'],
+    [5, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال 5 ثوانٍ.'],
+    [11, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال 11 ثانية.'],
+  ])(
+    "picks the Arabic retry form by the catalogue's rules under locale en-US (%s s)",
+    (seconds, text) => {
+      const { rerender } = render(
+        <TranslationProvider locale="ar" messages={ar}>
+          <LiveIndicator state="live" locale="en-US" />
+        </TranslationProvider>,
+      );
+      rerender(
+        <TranslationProvider locale="ar" messages={ar}>
+          <LiveIndicator state="error" retryIn={seconds} locale="en-US" />
+        </TranslationProvider>,
+      );
+      expect(announced.map((detail) => detail.message)).toEqual([text]);
+    },
+  );
+
+  it('picks the English retry form by English rules whatever the locale', () => {
+    const { rerender } = render(<LiveIndicator state="live" locale="fr" />);
+    rerender(<LiveIndicator state="error" retryIn={0} locale="fr" />);
+    expect(announced.map((detail) => detail.message)).toEqual([
+      'Live updates failed. Retrying in 0 seconds.',
+    ]);
+  });
+
+  it.each([
     ['ja', ja, 'ライブ · 更新：たった今'],
     ['zh_CN', zhCN, '实时 · 更新：刚刚'],
   ] as const)('reads "updated just now" naturally in %s', (locale, messages, text) => {

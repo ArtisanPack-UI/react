@@ -29,7 +29,7 @@ import {
 } from '@artisanpack-ui/behavior';
 import { useLiveIndicator } from '@artisanpack-ui/behavior/react';
 
-import { useTranslator } from '../../../i18n/translator';
+import { selectPluralForm, useTranslator } from '../../../i18n/translator';
 import { cx, type PartClasses } from '../../../internal/parts';
 
 export type { LiveIndicatorState, LiveIndicatorStrings } from '@artisanpack-ui/behavior';
@@ -118,8 +118,24 @@ export const LiveIndicator = forwardRef<HTMLSpanElement, LiveIndicatorProps>(
     useImperativeHandle(ref, () => root.current as HTMLSpanElement, []);
 
     const { t, locale: providerLocale } = useTranslator();
-    const text = useMemo<LiveIndicatorStrings>(
-      () => ({
+    const retry = liveIndicatorRetryIn(retryIn);
+    const text = useMemo<LiveIndicatorStrings>(() => {
+      // The retry form is picked here, by the catalogue's own plural rules
+      // (English ones when the string isn't translated), not by `locale`; the
+      // engine still fills {seconds}, formatted for `locale`.
+      const many = t('Live updates failed. Retrying in {seconds} seconds.');
+      const one = t('Live updates failed. Retrying in {seconds} second.');
+      const retryText =
+        retry === null
+          ? undefined
+          : selectPluralForm(
+              many.includes('|') ? many : `${one}|${many}`,
+              retry,
+              many === 'Live updates failed. Retrying in {seconds} seconds.'
+                ? 'en'
+                : providerLocale,
+            );
+      return {
         live: t('Live'),
         liveAt: t('Live · updated {time}'),
         paused: t('Paused'),
@@ -131,15 +147,13 @@ export const LiveIndicator = forwardRef<HTMLSpanElement, LiveIndicatorProps>(
         justNow: t('just now'),
         announcePaused: t('Live updates paused.'),
         announceResumed: t('Live updates resumed.'),
-        announceError: t('Live updates failed. Retrying in {seconds} seconds.'),
-        announceErrorOne: t('Live updates failed. Retrying in {seconds} second.'),
+        announceError: retryText ?? many,
+        announceErrorOne: retryText ?? one,
         announceErrorNow: t('Live updates failed.'),
         ...strings,
-      }),
-      [t, strings],
-    );
+      };
+    }, [t, providerLocale, retry, strings]);
 
-    const retry = liveIndicatorRetryIn(retryIn);
     const live = useLiveIndicator(root, {
       state: stateProp,
       updatedAt,

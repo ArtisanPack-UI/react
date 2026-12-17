@@ -337,8 +337,24 @@ const DEFAULT_STATE: ReportState = {
   params: [],
 };
 
-/** A filter's chip key: its dimension and operator, which `addReportFilter` keeps unique. */
+/**
+ * A filter's chip key: its dimension and operator, which `addReportFilter`
+ * keeps unique. A URL or a `value` can still hold two filters with one key.
+ */
 const filterKey = (filter: ReportFilter) => `${filter.dimension}:${filter.operator}`;
+
+/** A chip's React key: its filter key, numbered from the second filter sharing it. */
+const chipKey = (filters: readonly ReportFilter[], index: number) => {
+  const key = filterKey(filters[index]!);
+  const nth = filters.slice(0, index).filter((f) => filterKey(f) === key).length;
+  return nth === 0 ? key : `${key}#${nth}`;
+};
+
+/** Whether two filters are the same: key and values, in order. */
+const sameFilter = (a: ReportFilter, b: ReportFilter) =>
+  filterKey(a) === filterKey(b) &&
+  a.values.length === b.values.length &&
+  a.values.every((value, i) => value === b.values[i]);
 
 const isRangePreset = (value: string): value is ReportRangePreset =>
   (REPORT_RANGE_PRESETS as readonly string[]).includes(value);
@@ -768,7 +784,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     },
     ref,
   ) => {
-    const { t, locale: translatorLocale } = useTranslator();
+    const { t, tChoice, locale: translatorLocale } = useTranslator();
     const strings = useStrings(stringsProp);
     const locale = localeProp ?? translatorLocale ?? 'en-US';
     const rootRef = useRef<HTMLDivElement>(null);
@@ -899,10 +915,20 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
       return true;
     };
 
-    /** Where the rendered chip at `index` sits in `base`, by its key; -1 once it's gone. */
+    /**
+     * Where the rendered chip at `index` sits in `base`, which may have changed
+     * since the bar rendered; -1 once it's gone. The chip is the same occurrence
+     * of the same filter there, so two filters sharing a key stay apart. Changed
+     * outside, a chip whose key no other chip shares is still found by its key.
+     */
     const locate = (base: ReportState, index: number) => {
       const shown = state.filters[index];
-      return shown ? base.filters.findIndex((f) => filterKey(f) === filterKey(shown)) : -1;
+      if (!shown) return -1;
+      const nth = state.filters.slice(0, index).filter((f) => sameFilter(f, shown)).length;
+      const same = base.filters.flatMap((f, i) => (sameFilter(f, shown) ? [i] : []));
+      if (same.length > 0) return same[Math.min(nth, same.length - 1)]!;
+      const shared = state.filters.filter((f) => filterKey(f) === filterKey(shown)).length > 1;
+      return shared ? -1 : base.filters.findIndex((f) => filterKey(f) === filterKey(shown));
     };
 
     const addFilter = (filter: ReportFilter) => {
@@ -922,7 +948,10 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
       if (at < 0) return addFilter(edited);
       const original = base.filters[at]!;
       // A chip moved onto another chip's dimension and operator takes in its values.
-      const other = base.filters.find((f, i) => i !== at && filterKey(f) === filterKey(edited));
+      const other =
+        filterKey(edited) === filterKey(original)
+          ? undefined
+          : base.filters.find((f, i) => i !== at && filterKey(f) === filterKey(edited));
       const filter = other
         ? { ...edited, values: [...new Set([...other.values, ...edited.values])] }
         : edited;
@@ -1077,7 +1106,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     const chips = (as: 'filter' | 'overflowItem', inSheet = false) =>
       state.filters.map((filter, index) => (
         <FilterChipItem
-          key={filterKey(filter)}
+          key={chipKey(state.filters, index)}
           filter={filter}
           as={as}
           dimensions={dimensions}
@@ -1294,9 +1323,14 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
               <div {...part('more')} ref={moreRef} className={classes.more} hidden>
                 <BarPopover
                   portal={portal}
-                  title={fill(selectPluralForm(strings.moreTitle, folded, locale), {
-                    count: folded,
-                  })}
+                  title={
+                    // The catalogue's forms follow its own plural rules, not `locale`'s.
+                    stringsProp?.moreTitle === undefined
+                      ? tChoice('{count} more filter|{count} more filters', folded)
+                      : fill(selectPluralForm(strings.moreTitle, folded, locale), {
+                          count: folded,
+                        })
+                  }
                   onOpenChange={(open) => {
                     if (open) setFolded(Number(moreRef.current?.dataset.count ?? 0));
                   }}

@@ -396,7 +396,7 @@ Every built-in string is a key of `strings`. Keys you leave out keep their defau
 | `rangeLabels`        | `Today`, `Last 7 days`, `Last 28 days`, `Last 90 days`, `This month`, by preset                              |
 | `comparisonLabels`   | `Off`, `Previous period`, `Same period last year`, by preset                                                 |
 
-`moreAccessible` and `moreTitle` may hold more plural forms separated by `|`, which the locale's plural rules pick from; `moreAccessibleOne` is used when the count is one. `operators`, `rangeLabels` and `comparisonLabels` merge with their defaults key by key. `rangeLabels`, `comparisonLabels`, `dateRange`, `dimension`, `condition`, `value`, `apply`, `rangeTooLong`, `tooManyFilters` and `tooManyValues` are React only; the other stacks name these elsewhere. The region's name is the `label` prop, `Report scope and filters` by default.
+`moreAccessible` and `moreTitle` may hold more plural forms separated by `|`, which the locale's plural rules pick from; `moreAccessibleOne` is used when the count is one. The catalogue's `moreTitle` follows the [`TranslationProvider`](../../translations.md)'s plural rules (English ones when it isn't translated); a `moreTitle` you pass follows `locale`'s. `operators`, `rangeLabels` and `comparisonLabels` merge with their defaults key by key. `rangeLabels`, `comparisonLabels`, `dateRange`, `dimension`, `condition`, `value`, `apply`, `rangeTooLong`, `tooManyFilters` and `tooManyValues` are React only; the other stacks name these elsewhere. The region's name is the `label` prop, `Report scope and filters` by default.
 
 ## Types
 

@@ -164,7 +164,7 @@ Every built-in string has a name. Pass replacements through `strings`; `{time}` 
 | `announceErrorOne` | `Live updates failed. Retrying in {seconds} second.`  |
 | `announceErrorNow` | `Live updates failed.`                                |
 
-`announceErrorOne` is the form for one second. `announceError` may hold more plural forms separated by `|`, for languages that need them. [`TranslationProvider`](../../translations.md) translates the defaults app-wide; a string you pass in `strings` wins over the catalogue.
+`announceErrorOne` is the form for one second. `announceError` may hold more plural forms separated by `|`, for languages that need them. The catalogue's retry strings follow the [`TranslationProvider`](../../translations.md)'s plural rules (English ones when they aren't translated), so a `locale` set for the time and the number doesn't change which form is read; strings you pass follow `locale`'s. [`TranslationProvider`](../../translations.md) translates the defaults app-wide; a string you pass in `strings` wins over the catalogue.
 
 ## Types
 
