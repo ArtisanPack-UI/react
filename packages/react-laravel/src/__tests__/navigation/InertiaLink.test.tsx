@@ -1,15 +1,35 @@
+import { mergeDataIntoQueryString } from '@inertiajs/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { InertiaLink } from '../../navigation/InertiaLink';
 
-// Mock Inertia's Link component
+// Mock Inertia's Link component. It renders its href as Inertia's real Link
+// does (rewritten by mergeDataIntoQueryString, which throws on a malformed URL).
 vi.mock('@inertiajs/react', () => ({
-  Link: vi.fn(({ children, href, className, ...rest }: Record<string, unknown>) => (
-    <a href={href as string} className={className as string} data-testid="inertia-link" {...rest}>
-      {children as React.ReactNode}
-    </a>
-  )),
+  Link: vi.fn(({ children, href, className, ...rest }: Record<string, unknown>) => {
+    const url = typeof href === 'object' && href !== null ? (href as { url: string }).url : href;
+    const rendered =
+      url === undefined ? undefined : mergeDataIntoQueryString('get', url as string, {})[0];
+    return (
+      <a href={rendered} className={className as string} data-testid="inertia-link" {...rest}>
+        {children as React.ReactNode}
+      </a>
+    );
+  }),
 }));
+
+/** Hrefs Inertia's Link would render as `javascript:` or `data:`, or throw on, from some page. */
+const REWRITTEN_INTO_A_SCHEME = [
+  'https:/javascript:alert(1)',
+  'http:/javascript:alert(1)',
+  'http:javascript:alert(1)',
+  ' https://evil.com/javascript:alert(1)',
+  'ht\ttps://evil.com/javascript:alert(1)',
+  '\\\\evil.com/javascript:alert(1)',
+  '.\\javascript:alert(1)',
+  'https://exa mple.com',
+  'http://[bad',
+];
 
 const part = (root: Element, name: string) =>
   root.querySelector(`[data-scope="button"][data-part="${name}"]`);
@@ -178,6 +198,8 @@ describe('InertiaLink', () => {
       'data:text/html,<script>x</script>',
       'vbscript:x',
       'foo/../javascript:alert(1)',
+      ...REWRITTEN_INTO_A_SCHEME,
+      'a/..///evil.com',
     ])("renders an anchor without an href, not Inertia's Link, for %j", (href) => {
       render(
         <InertiaLink href={href} className="nav" method="post" preserveScroll>
@@ -216,18 +238,72 @@ describe('InertiaLink', () => {
       expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
     });
 
+    it.each(['/users', 'https://example.com', '#top', '?page=2', '//cdn.example.com'])(
+      "passes %j through to Inertia's Link",
+      (href) => {
+        render(<InertiaLink href={href}>Ok</InertiaLink>);
+        expect(screen.getByTestId('inertia-link')).toHaveAttribute(
+          'href',
+          mergeDataIntoQueryString('get', href, {})[0],
+        );
+      },
+    );
+
     it.each([
-      '/users',
-      'https://example.com',
-      'mailto:a@example.com',
-      'tel:+1555',
-      'sms:+1555',
-      '#top',
-      '?page=2',
-      '//cdn.example.com',
-    ])("passes %j through to Inertia's Link", (href) => {
-      render(<InertiaLink href={href}>Ok</InertiaLink>);
-      expect(screen.getByTestId('inertia-link')).toHaveAttribute('href', href);
+      'tel:xjavascript:alert(1)',
+      'mailto:xjavascript:alert(1)',
+      'SMS:Xjavascript:alert(1)',
+    ])('renders %j as written, never as the javascript: href Inertia would make of it', (href) => {
+      render(<InertiaLink href={href}>Call</InertiaLink>);
+      expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
+      expect(screen.getByText('Call').closest('a')).toHaveAttribute('href', href);
+      expect(document.querySelector('[href^="javascript" i]')).toBeNull();
+    });
+
+    it('renders a malformed URL without throwing', () => {
+      expect(() => render(<InertiaLink href="https://exa mple.com">x</InertiaLink>)).not.toThrow();
+      expect(screen.getByText('x').closest('a')).not.toHaveAttribute('href');
+    });
+  });
+
+  describe('mailto, tel and sms hrefs', () => {
+    it.each(['mailto:a@example.com', 'tel:+15551234', 'sms:+15551234'])(
+      "renders %j as a plain anchor, not Inertia's Link",
+      (href) => {
+        render(
+          <InertiaLink href={href} className="nav" method="post" preserveScroll>
+            Contact
+          </InertiaLink>,
+        );
+        expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
+        const anchor = screen.getByRole('link', { name: 'Contact' });
+        expect(anchor).toHaveAttribute('href', href);
+        expect(anchor).toHaveClass('nav');
+        expect(anchor).not.toHaveAttribute('method');
+        expect(anchor).not.toHaveAttribute('preserveScroll');
+      },
+    );
+
+    it('renders a mailto href in a { url, method } pair as a plain anchor', () => {
+      render(<InertiaLink href={{ url: 'mailto:a@example.com', method: 'get' }}>Mail</InertiaLink>);
+      expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Mail' })).toHaveAttribute(
+        'href',
+        'mailto:a@example.com',
+      );
+    });
+
+    it('keeps the button markup, the loading state and the click handler', () => {
+      const onClick = vi.fn();
+      render(
+        <InertiaLink href="tel:+15551234" asButton onClick={onClick}>
+          Call
+        </InertiaLink>,
+      );
+      const anchor = screen.getByRole('link', { name: 'Call' });
+      expect(anchor).toHaveClass('apui-button');
+      fireEvent.click(anchor);
+      expect(onClick).toHaveBeenCalledOnce();
     });
   });
 });

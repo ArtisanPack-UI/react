@@ -2,7 +2,7 @@ import { forwardRef, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { Link } from '@inertiajs/react';
 import { Menu, type MenuItemData, type MenuProps } from '@artisanpack-ui/react/navigation';
 
-import { safeHref } from '../internal/url';
+import { isPlainHref, safeHref } from '../internal/url';
 
 /**
  * Menu item descriptor with Inertia `href` support.
@@ -18,7 +18,9 @@ export interface InertiaMenuItemType {
   label: ReactNode;
   /**
    * Inertia route URL for this menu item. Only relative, http, https, mailto,
-   * tel and sms URLs are used.
+   * tel and sms URLs are used; any other, or one Inertia would rewrite into
+   * another scheme or can't parse, renders the item without a link. A
+   * mailto, tel or sms URL renders a plain anchor, without Inertia.
    */
   href?: string;
   /** An icon name from the registry, or a node, before the label. */
@@ -78,9 +80,11 @@ function toMenuItems(items: InertiaMenuItemType[], activeKey?: string): MenuItem
       href,
       current: key !== undefined && key === activeKey,
       // The item's attributes, handlers and ref pass through to Inertia's Link.
-      renderLink: href
-        ? (props) => <Link {...(props as unknown as ComponentProps<typeof Link>)} />
-        : undefined,
+      // Inertia can't visit mailto, tel or sms: Menu renders its own anchor.
+      renderLink:
+        href && !isPlainHref(href)
+          ? (props) => <Link {...(props as unknown as ComponentProps<typeof Link>)} />
+          : undefined,
     };
   });
 }
