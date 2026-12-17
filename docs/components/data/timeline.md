@@ -231,6 +231,8 @@ Re-exported from `@artisanpack-ui/behavior`. It turns a flat list of sessions in
 | `locale`   | `string` | the runtime's | A BCP 47 locale for the day names and times.  |
 | `timeZone` | `string` | the browser's | The IANA time zone the days and times are in. |
 
+> **Note:** Under server-side rendering (Inertia SSR, for example), pass `timeZone` (the user's, sent from your server) and `locale` (for example `useTranslator().locale`). Otherwise the server's time zone and locale word, and can group, the days and times differently from the browser's, and React reports a hydration mismatch. Or call `groupTimelineSessions` only in the browser, such as in an effect.
+
 Each input session takes `id`, `start` and `device` (`{ key?, label, icon? }`), and optionally `end`, `badge` (`{ label, icon?, color? }`), `linked`, `meta` (strings, or `{ label, value }` pairs) and `events` (`{ id?, time, title, icon? }`). Times take an ISO string, epoch milliseconds or a `Date`. Name a device by its class, browser family and OS, never a raw user agent.
 
 ## Translated text
