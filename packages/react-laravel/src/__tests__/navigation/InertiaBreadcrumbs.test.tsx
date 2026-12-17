@@ -75,6 +75,8 @@ describe('InertiaBreadcrumbs', () => {
     'java\nscript:alert(1)',
     'data:text/html,x',
     'foo/../javascript:alert(1)',
+    '../javascript:alert(1)',
+    'HTTPS://evil.com/javascript:alert(1)',
     'https:/javascript:alert(1)',
     ' https://evil.com/javascript:alert(1)',
     'https://exa mple.com',

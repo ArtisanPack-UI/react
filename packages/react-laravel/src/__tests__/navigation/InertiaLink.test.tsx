@@ -27,6 +27,11 @@ const REWRITTEN_INTO_A_SCHEME = [
   'ht\ttps://evil.com/javascript:alert(1)',
   '\\\\evil.com/javascript:alert(1)',
   '.\\javascript:alert(1)',
+  // Inertia before 2.0.15 renders these as `javascript:alert(1)`.
+  '../javascript:alert(1)',
+  './javascript:alert(1)',
+  // Inertia before 2.0.9 treats an uppercase scheme as a relative path.
+  'HTTPS://evil.com/javascript:alert(1)',
   'https://exa mple.com',
   'http://[bad',
 ];
