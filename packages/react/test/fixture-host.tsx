@@ -89,6 +89,9 @@ import { Clipboard } from '../src/components/utility/Clipboard/Clipboard';
 import { WidgetFrame } from '../src/components/layout/WidgetFrame/WidgetFrame';
 import { SummaryCallout } from '../src/components/data/SummaryCallout/SummaryCallout';
 import { LiveIndicator } from '../src/components/feedback/LiveIndicator/LiveIndicator';
+import { SaveStatus } from '../src/components/feedback/SaveStatus/SaveStatus';
+import { Outline } from '../src/components/navigation/Outline/Outline';
+import { SegmentedControl } from '../src/components/form/SegmentedControl/SegmentedControl';
 import { EventLog } from '../src/components/data/EventLog/EventLog';
 import { RestrictedValue } from '../src/components/feedback/RestrictedValue/RestrictedValue';
 import { LockedField } from '../src/components/form/LockedField/LockedField';
@@ -105,6 +108,7 @@ registerReactHost({
   WidgetFrame,
   SummaryCallout,
   LiveIndicator,
+  SaveStatus,
   EventLog,
   RestrictedValue,
   LockedField,
@@ -130,6 +134,7 @@ registerReactHost({
   Menu,
   Navbar,
   Breadcrumbs,
+  Outline,
   Link,
   Pagination,
   Steps,
@@ -155,6 +160,7 @@ registerReactHost({
   Form,
   ValidationSummary,
   RadioGroup,
+  SegmentedControl,
   CheckboxGroup,
   Rating,
   ColorPicker,

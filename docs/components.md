@@ -88,6 +88,7 @@ All in `/form`.
 | [Checkbox](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox)                    |                                          |
 | [CheckboxGroup](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox-group)         |                                          |
 | [RadioGroup](https://docs.artisanpackui.dev/documentation/design-system/components/radio-group)               |                                          |
+| [SegmentedControl](https://docs.artisanpackui.dev/documentation/design-system/components/segmented-control)   |                                          |
 | [Toggle](https://docs.artisanpackui.dev/documentation/design-system/components/toggle)                        |                                          |
 | [Range](https://docs.artisanpackui.dev/documentation/design-system/components/range)                          |                                          |
 | [Rating](https://docs.artisanpackui.dev/documentation/design-system/components/rating)                        |                                          |
@@ -152,6 +153,7 @@ All in `/form`.
 | [ErrorState](https://docs.artisanpackui.dev/documentation/design-system/components/error-state)           | `/feedback` |                                     |
 | [Announcer](https://docs.artisanpackui.dev/documentation/design-system/components/announcer)              | `/feedback` | `announceFrom`                      |
 | [LiveIndicator](https://docs.artisanpackui.dev/documentation/design-system/components/live-indicator)     | `/feedback` |                                     |
+| [SaveStatus](https://docs.artisanpackui.dev/documentation/design-system/components/save-status)           | `/feedback` |                                     |
 | [RestrictedValue](https://docs.artisanpackui.dev/documentation/design-system/components/restricted-value) | `/feedback` |                                     |
 
 **RestrictedValue security:** it's presentation only and has no prop or slot for the hidden value. The server must never send what the viewer can't see.
@@ -173,6 +175,7 @@ All in `/form`.
 | ------------------------------------------------------------------------------------------------ | ------------- | --------------------------------------------------- |
 | [Navbar](https://docs.artisanpackui.dev/documentation/design-system/components/navbar)           | `/navigation` | `NavbarItem`                                        |
 | [Menu](https://docs.artisanpackui.dev/documentation/design-system/components/menu)               | `/navigation` | `MenuItem`, `MenuSub`, `MenuTitle`, `MenuSeparator` |
+| [Outline](https://docs.artisanpackui.dev/documentation/design-system/components/outline)         | `/navigation` |                                                     |
 | [UserMenu](https://docs.artisanpackui.dev/documentation/design-system/components/user-menu)      | `/layout`     |                                                     |
 | [Tabs](https://docs.artisanpackui.dev/documentation/design-system/components/tabs)               | `/layout`     | `Tab`                                               |
 | [Steps](https://docs.artisanpackui.dev/documentation/design-system/components/steps)             | `/navigation` | `Step`                                              |

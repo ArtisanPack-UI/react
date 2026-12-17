@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../form/Button/Button';
 import { Card } from './Card';
+import { GLASS_LEVELS, GlassBackdrop } from '../../../internal/story-backdrop';
 
 const meta: Meta<typeof Card> = {
   title: 'Layout/Card',
@@ -15,7 +16,10 @@ const meta: Meta<typeof Card> = {
     },
   },
   argTypes: {
-    surface: { control: 'select', options: ['default', 'raised', 'sunken', 'glass'] },
+    surface: {
+      control: 'select',
+      options: ['default', 'raised', 'sunken', 'glass-subtle', 'glass', 'glass-strong'],
+    },
   },
 };
 
@@ -79,5 +83,25 @@ export const Surfaces: Story = {
       <Card surface="sunken" title="Sunken" />
       <Card surface="glass" title="Glass" />
     </div>
+  ),
+};
+
+/** The glass levels over a photo: chrome, content and overlays. */
+export const GlassLevels: Story = {
+  render: () => (
+    <GlassBackdrop>
+      <div
+        style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+      >
+        {GLASS_LEVELS.map((surface) => (
+          <Card
+            key={surface}
+            surface={surface}
+            title={surface}
+            description="Text keeps 4.5:1 over the photo."
+          />
+        ))}
+      </div>
+    </GlassBackdrop>
   ),
 };

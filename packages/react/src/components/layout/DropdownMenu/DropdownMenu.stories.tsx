@@ -21,7 +21,7 @@ const meta: Meta<typeof DropdownMenu> = {
   },
   argTypes: {
     align: { control: 'select', options: ['start', 'center', 'end'] },
-    surface: { control: 'select', options: ['overlay', 'glass'] },
+    surface: { control: 'select', options: ['overlay', 'glass-subtle', 'glass', 'glass-strong'] },
   },
 };
 

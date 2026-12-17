@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button } from '../../form/Button/Button';
 import { Alert } from './Alert';
+import { GLASS_LEVELS, GlassBackdrop } from '../../../internal/story-backdrop';
 
 const meta: Meta<typeof Alert> = {
   title: 'Feedback/Alert',
@@ -20,7 +21,7 @@ const meta: Meta<typeof Alert> = {
       options: ['primary', 'secondary', 'accent', 'neutral', 'success', 'warning', 'error', 'info'],
     },
     variant: { control: 'select', options: ['soft', 'outline', 'solid'] },
-    surface: { control: 'select', options: ['default', 'glass'] },
+    surface: { control: 'select', options: ['default', 'glass-subtle', 'glass', 'glass-strong'] },
   },
 };
 
@@ -60,5 +61,24 @@ export const Variants: Story = {
       <Alert variant="outline" color="info" title="Outline" description="For dense forms." />
       <Alert variant="solid" color="error" title="Solid" description="For page-level failures." />
     </div>
+  ),
+};
+
+/** The glass levels over a photo. */
+export const GlassLevels: Story = {
+  render: () => (
+    <GlassBackdrop>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {GLASS_LEVELS.map((surface) => (
+          <Alert
+            key={surface}
+            surface={surface}
+            color="info"
+            title={surface}
+            description="Role text keeps AA on glass."
+          />
+        ))}
+      </div>
+    </GlassBackdrop>
   ),
 };
