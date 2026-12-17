@@ -195,6 +195,7 @@ Pass extra classes to a part with `classes`, using the camelCase key. The root c
 
 ```ts
 import type {
+  ChoiceValue,
   SegmentedControlOption,
   SegmentedControlPart,
   SegmentedControlProps,
@@ -207,6 +208,7 @@ import type {
 | `SegmentedControlProps`  | The component's props, including the radio attributes it passes on.                              |
 | `SegmentedControlOption` | `string \| { value: string \| number; label?: ReactNode; icon?: ReactNode; disabled?: boolean }` |
 | `SegmentedControlSize`   | `'sm' \| 'md' \| 'lg'`                                                                           |
+| `ChoiceValue`            | `string \| number`: an option's value, as `onValueChange` passes it back.                        |
 | `SegmentedControlPart`   | The part names in the [Parts](#parts) table.                                                     |
 
 ## Accessibility

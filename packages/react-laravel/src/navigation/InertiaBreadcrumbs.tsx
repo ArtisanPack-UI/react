@@ -6,6 +6,8 @@ import {
   type BreadcrumbItem,
 } from '@artisanpack-ui/react/navigation';
 
+import { safeHref } from '../internal/url';
+
 /**
  * Breadcrumb item descriptor with Inertia `href` support.
  * Extends the base `BreadcrumbItem` but replaces `renderLink` with a simple `href` string
@@ -14,7 +16,10 @@ import {
  * @see {@link InertiaBreadcrumbsProps}
  */
 export interface InertiaBreadcrumbItem extends Omit<BreadcrumbItem, 'renderLink'> {
-  /** Inertia route URL for this breadcrumb item */
+  /**
+   * Inertia route URL for this breadcrumb item. Only relative, http, https,
+   * mailto, tel and sms URLs are used; any other renders the item as text.
+   */
   href?: string;
 }
 
@@ -30,13 +35,15 @@ export interface InertiaBreadcrumbsProps extends Omit<BreadcrumbsProps, 'items'>
 
 /**
  * Converts InertiaBreadcrumbItem items to BreadcrumbItem by injecting Inertia Link
- * via the `renderLink` prop for items that have an `href`.
+ * via the `renderLink` prop for items with an allowed `href`. An item whose
+ * `href` isn't allowed (`javascript:`) renders as text.
  */
 function toBreadcrumbItems(items: InertiaBreadcrumbItem[]): BreadcrumbItem[] {
   return items.map((item) => {
-    const { href, ...rest } = item;
+    const { href: rawHref, ...rest } = item;
+    const href = safeHref(rawHref || undefined);
 
-    if (!href) return rest;
+    if (href === undefined) return rest;
 
     return {
       ...rest,

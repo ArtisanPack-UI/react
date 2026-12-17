@@ -338,6 +338,39 @@ describe('ConditionBuilder', () => {
     expect(q(container, 'remove')).toBeNull();
   });
 
+  it.each([
+    ['{count}', 'Up to {count} rules.', 'Up to 3 rules.'],
+    ['{max}', 'Up to {max} rules.', 'Up to 3 rules.'],
+    ['both', '{count} of {max} rules used.', '3 of 3 rules used.'],
+  ])('fills %s in a custom limit', (_name, limit, expected) => {
+    const { container } = render(
+      <ConditionBuilder
+        properties={properties}
+        max={3}
+        strings={{ limit }}
+        defaultValue={Array.from({ length: 3 }, (_, index) => ({
+          id: `r${index}`,
+          property: 'coupon',
+          operator: 'is',
+          value: 'x',
+        }))}
+      />,
+    );
+    expect(q(container, 'limit')!.textContent).toBe(expected);
+  });
+
+  it('fills {count} in a custom limitOne', () => {
+    const { container } = render(
+      <ConditionBuilder
+        properties={properties}
+        max={1}
+        strings={{ limitOne: 'Just {count} rule.' }}
+        defaultValue={[{ id: 'r0', property: 'coupon', operator: 'is', value: 'x' }]}
+      />,
+    );
+    expect(q(container, 'limit')!.textContent).toBe('Just 1 rule.');
+  });
+
   it('replaces Add with the limit text at max', async () => {
     const { container, rerender } = render(<ConditionBuilder properties={properties} max={1} />);
     await click(q(container, 'add')!);
@@ -460,6 +493,29 @@ describe('ConditionBuilder', () => {
     const error = q(container, 'error')!;
     expect(error.textContent).toBe('Add at least one condition.');
     expect(rootOf(container).getAttribute('aria-describedby')).toBe(`${hint.id} ${error.id} extra`);
+  });
+
+  it('shows strings.hint when no hint prop is passed, and the prop over it', () => {
+    const { container, rerender } = render(
+      <ConditionBuilder properties={properties} strings={{ hint: 'From strings.' }} />,
+    );
+    const hint = q(container, 'hint')!;
+    expect(hint.textContent).toBe('From strings.');
+    expect(rootOf(container).getAttribute('aria-describedby')).toBe(hint.id);
+    rerender(
+      <ConditionBuilder
+        properties={properties}
+        hint="From the prop."
+        strings={{ hint: 'From strings.' }}
+      />,
+    );
+    expect(q(container, 'hint')!.textContent).toBe('From the prop.');
+  });
+
+  it('shows no hint without the prop or strings.hint', () => {
+    const { container } = render(<ConditionBuilder properties={properties} />);
+    expect(q(container, 'hint')).toBeNull();
+    expect(rootOf(container).hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('disables every control', () => {

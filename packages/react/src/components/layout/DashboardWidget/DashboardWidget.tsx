@@ -71,6 +71,8 @@ export interface DashboardWidgetProps extends Omit<HTMLAttributes<HTMLDivElement
   removable?: boolean;
   /** Shows the loading state in the body and sets `aria-busy` on the root. @defaultValue `false` */
   loading?: boolean;
+  /** The loading state's visually hidden text. @defaultValue `'Loading'` (translated) */
+  loadingLabel?: string;
   /** Shows the empty state in the body: `emptyState`, or `emptyText`. @defaultValue `false` */
   empty?: boolean;
   /** The empty state's text. @defaultValue `'Nothing to show yet.'` (translated) */
@@ -119,6 +121,7 @@ export const DashboardWidget = forwardRef<HTMLDivElement, DashboardWidgetProps>(
       editing: editingProp,
       removable = true,
       loading = false,
+      loadingLabel,
       empty = false,
       emptyText: emptyTextProp,
       error,
@@ -163,7 +166,7 @@ export const DashboardWidget = forwardRef<HTMLDivElement, DashboardWidgetProps>(
           <Skeleton shape="text" style={{ inlineSize: '40%' }} />
           <Skeleton shape="text" style={{ inlineSize: '75%' }} />
           <Skeleton shape="text" style={{ inlineSize: '60%' }} />
-          <span className="apui-sr-only">{t('Loading')}</span>
+          <span className="apui-sr-only">{loadingLabel ?? t('Loading')}</span>
         </div>
       );
     } else if (hasContent(error)) {

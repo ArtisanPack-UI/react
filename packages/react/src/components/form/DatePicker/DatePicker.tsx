@@ -171,6 +171,22 @@ export interface DatePickerProps extends Omit<
   matchLength?: boolean;
   /** Added after a comma to the name of each day in the comparison range. @defaultValue `'comparison range'` */
   comparisonLabel?: string;
+  /**
+   * Announced when a picked day starts the comparison; `{start}` stands for
+   * the day. @defaultValue `'Comparison range starts {start}'`
+   */
+  comparisonStartedLabel?: string;
+  /**
+   * Announced when the comparison's end is picked; `{start}` and `{end}`
+   * stand for its days. @defaultValue `'Comparison range: {start} to {end}'`
+   */
+  comparisonPickedLabel?: string;
+  /**
+   * Announced, with `matchLength`, when a picked day would start a comparison
+   * past `min` or `max` or over an unavailable day.
+   * @defaultValue `'That range goes past the dates you can pick'`
+   */
+  comparisonRefusedLabel?: string;
   /** Called with the ISO dates when a picked day changes the comparison: one while its end is still to pick, then two. */
   onComparisonChange?: (comparison: string[]) => void;
   /** Extra classes per part; `classes.root` merges with `className`. */
@@ -231,6 +247,9 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
       selecting,
       matchLength,
       comparisonLabel: comparisonLabelProp,
+      comparisonStartedLabel: comparisonStartedLabelProp,
+      comparisonPickedLabel: comparisonPickedLabelProp,
+      comparisonRefusedLabel: comparisonRefusedLabelProp,
       onComparisonChange,
       classes = {},
       className,
@@ -248,6 +267,12 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
     const endLabel = endLabelProp ?? t('End date');
     const timeZoneLabel = timeZoneLabelProp ?? t('Time zone: {zone}');
     const comparisonLabel = comparisonLabelProp ?? t('comparison range');
+    const comparisonStartedLabel =
+      comparisonStartedLabelProp ?? t('Comparison range starts {start}');
+    const comparisonPickedLabel =
+      comparisonPickedLabelProp ?? t('Comparison range: {start} to {end}');
+    const comparisonRefusedLabel =
+      comparisonRefusedLabelProp ?? t('That range goes past the dates you can pick');
     const locale = localeProp ?? translatorLocale ?? 'en-US';
     const isReadonly = readonly ?? readOnly ?? false;
     const isInvalid = invalid || Boolean(error);
@@ -269,7 +294,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
      * sentence, which follows at once, is rewritten before the Announcer reads it.
      */
     const refused = useRef(false);
-    const refusedText = t('That range goes past the dates you can pick');
+    const refusedText = comparisonRefusedLabel;
     useEffect(() => {
       if (selecting !== 'comparison' || !matchLength) return;
       const onAnnounce = (event: Event) => {
@@ -343,9 +368,9 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
         next: nextLabel,
         calendar: calendarLabel,
         comparison: comparisonLabel,
-        comparisonPicked: t('Comparison range: {start} to {end}'),
-        comparisonStarted: t('Comparison range starts {start}'),
-        comparisonRefused: t('That range goes past the dates you can pick'),
+        comparisonPicked: comparisonPickedLabel,
+        comparisonStarted: comparisonStartedLabel,
+        comparisonRefused: comparisonRefusedLabel,
       },
     });
 

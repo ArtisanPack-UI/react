@@ -170,4 +170,56 @@ describe('InertiaLink', () => {
     fireEvent.click(screen.getByTestId('inertia-link'));
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  describe('unsafe hrefs', () => {
+    it.each([
+      'javascript:alert(1)',
+      ' JaVa\tScRiPt:alert(1)',
+      'data:text/html,<script>x</script>',
+      'vbscript:x',
+    ])("renders an anchor without an href, not Inertia's Link, for %j", (href) => {
+      render(
+        <InertiaLink href={href} className="nav" method="post" preserveScroll>
+          Bad
+        </InertiaLink>,
+      );
+      expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
+      const anchor = screen.getByText('Bad').closest('a')!;
+      expect(anchor).not.toHaveAttribute('href');
+      expect(anchor).toHaveClass('nav');
+      // Inertia's visit options don't leak onto the DOM.
+      expect(anchor).not.toHaveAttribute('method');
+      expect(anchor).not.toHaveAttribute('preserveScroll');
+    });
+
+    it('keeps the button markup on a dropped href', () => {
+      render(
+        <InertiaLink href="javascript:alert(1)" asButton>
+          Bad
+        </InertiaLink>,
+      );
+      const anchor = screen.getByText('Bad').closest('a')!;
+      expect(anchor).toHaveClass('apui-button');
+      expect(anchor).not.toHaveAttribute('href');
+    });
+
+    it('drops an unsafe url in a { url, method } pair', () => {
+      render(<InertiaLink href={{ url: 'javascript:alert(1)', method: 'get' }}>Bad</InertiaLink>);
+      expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      '/users',
+      'https://example.com',
+      'mailto:a@example.com',
+      'tel:+1555',
+      'sms:+1555',
+      '#top',
+      '?page=2',
+      '//cdn.example.com',
+    ])("passes %j through to Inertia's Link", (href) => {
+      render(<InertiaLink href={href}>Ok</InertiaLink>);
+      expect(screen.getByTestId('inertia-link')).toHaveAttribute('href', href);
+    });
+  });
 });

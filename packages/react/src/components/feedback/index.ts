@@ -59,6 +59,7 @@ export type {
   ToastItem,
   ToastAPI,
   ToastMessageProps,
+  ToastPosition,
 } from './ToastProvider/ToastProvider';
 export { Announcer } from './Announcer/Announcer';
 export type {

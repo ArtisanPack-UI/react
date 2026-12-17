@@ -16,7 +16,7 @@ import { Chart } from '@artisanpack-ui/react';
 import { Chart } from '@artisanpack-ui/react/chart';
 ```
 
-`@artisanpack-ui/react/chart` holds only Chart, its types and [`chartStrings`](#chartstrings). Import from it when a page or a lazily loaded chunk needs a chart and nothing else from `/data`, so the bundler has less to work through. It's the same component as the one on `/data` and the root. See [Bundle Size](../../bundle-size.md).
+`@artisanpack-ui/react/chart` holds only Chart, its types and [`chartStrings`](#chartstrings), which are also on `/data` and the root. Import from it when a page or a lazily loaded chunk needs a chart and nothing else from `/data`, so the bundler has less to work through. It's the same component as the one on `/data` and the root. See [Bundle Size](../../bundle-size.md).
 
 ## Usage
 
@@ -495,7 +495,7 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-card.ap
 function chartStrings(t: TranslateFunction): ChartStrings;
 ```
 
-Returns Chart's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text). Chart calls it itself; use it to start from the translated defaults when you replace some of them. It's exported from `@artisanpack-ui/react/chart` only.
+Returns Chart's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text). Chart calls it itself; use it to start from the translated defaults when you replace some of them. It's exported from `@artisanpack-ui/react/chart`, `@artisanpack-ui/react/data` and the root.
 
 ```tsx
 import { useTranslator } from '@artisanpack-ui/react';

@@ -44,7 +44,7 @@ import {
 } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
-import { cx, flag, type PartClasses } from '../../../internal/parts';
+import { cx, devWarnOnce, flag, type PartClasses } from '../../../internal/parts';
 import { attachRefs } from '../../../internal/ref';
 import {
   DashboardGridContext,
@@ -197,14 +197,24 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
       sizeOf: (id) => sizeById.get(id),
     };
 
-    // Widgets in reading order, so the tab order follows the screen; anything
-    // that isn't a widget in the layout follows them.
+    // Widgets in reading order, so the tab order follows the screen. Only
+    // widgets in the layout are list items: other children render after the
+    // list, and a widget the layout doesn't hold (removed, or a repeated id)
+    // isn't rendered.
     const byId = new Map<string, ReactNode>();
     const others: ReactNode[] = [];
     for (const child of Children.toArray(children)) {
       const id = widgetIdOf(child);
-      if (id !== undefined && sizeById.has(id) && !byId.has(id)) byId.set(id, child);
-      else others.push(child);
+      if (id === undefined) others.push(child);
+      else if (sizeById.has(id) && !byId.has(id)) byId.set(id, child);
+      else {
+        devWarnOnce(
+          `dashboard-grid:${id}`,
+          `DashboardGrid isn't rendering the widget "${id}": ${
+            sizeById.has(id) ? 'another widget has that id' : "it isn't in the layout"
+          }. Render widgets from the layout.`,
+        );
+      }
     }
 
     return (
@@ -229,7 +239,6 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
               .map((id) => (
                 <Fragment key={id}>{byId.get(id)}</Fragment>
               ))}
-            {others}
             <div
               data-scope="dashboard-grid"
               data-part="preview"
@@ -238,6 +247,7 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
               hidden
             />
           </div>
+          {others}
           {editing ? (
             <span id={instructionsId} className="apui-sr-only">
               {strings.instructions}

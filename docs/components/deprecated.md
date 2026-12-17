@@ -123,12 +123,12 @@ Renders an [ErrorState](feedback/error-state.md).
 
 `ToastProvider` renders its children and a [Toaster](feedback/toast.md) for the shared `toast`, and gives its children `useToast()`.
 
-| `ToastProvider` prop | Type                                                                                                    | Maps to                                                                                                                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`           | `ReactNode`                                                                                             | Required. The part of the app that calls `useToast()`.                                                                                                                                                                       |
-| `defaultDuration`    | `number`                                                                                                | Toaster's `duration`, in milliseconds. `0` keeps toasts. Defaults to `5000`.                                                                                                                                                 |
-| `max`                | `number`                                                                                                | Toaster's `max`. Defaults to `5`. Toasts beyond it now queue instead of replacing the oldest.                                                                                                                                |
-| `position`           | `('toast-start' \| 'toast-center' \| 'toast-end' \| 'toast-top' \| 'toast-middle' \| 'toast-bottom')[]` | The 1.x DaisyUI classes, converted to a `placement`: `toast-top` or the bottom, then `toast-start`, `toast-center` or the end. `toast-middle` has no equivalent and is ignored. Defaults to `['toast-end', 'toast-bottom']`. |
+| `ToastProvider` prop | Type                                                                                                                   | Maps to                                                                                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`           | `ReactNode`                                                                                                            | Required. The part of the app that calls `useToast()`.                                                                                                                                                                       |
+| `defaultDuration`    | `number`                                                                                                               | Toaster's `duration`, in milliseconds. `0` keeps toasts. Defaults to `5000`.                                                                                                                                                 |
+| `max`                | `number`                                                                                                               | Toaster's `max`. Defaults to `5`. Toasts beyond it now queue instead of replacing the oldest.                                                                                                                                |
+| `position`           | `ToastPosition[]`: `'toast-start' \| 'toast-center' \| 'toast-end' \| 'toast-top' \| 'toast-middle' \| 'toast-bottom'` | The 1.x DaisyUI classes, converted to a `placement`: `toast-top` or the bottom, then `toast-start`, `toast-center` or the end. `toast-middle` has no equivalent and is ignored. Defaults to `['toast-end', 'toast-bottom']`. |
 
 `useToast()` returns the 1.x API and throws outside a `ToastProvider`. Each call becomes a `toast.create()`:
 
@@ -143,22 +143,23 @@ Renders an [ErrorState](feedback/error-state.md).
 
 ## Deprecated types
 
-| Type                   | Replacement                                   |
-| ---------------------- | --------------------------------------------- |
-| `ModalProps`           | `DialogProps`                                 |
-| `DropdownProps`        | `DropdownMenuProps`                           |
-| `DropdownItemProps`    | `DropdownMenuItemProps`                       |
-| `SidebarProps`         | `AppShellProps`                               |
-| `SpotlightSearchProps` | `SpotlightProps`                              |
-| `SpotlightItem`        | `SpotlightResult` in a `SpotlightGroup`       |
-| `RadioProps`           | `RadioGroupProps`                             |
-| `RadioOption`          | `RadioGroupOption`                            |
-| `EditorProps`          | `CodeEditorProps`                             |
-| `ErrorDisplayProps`    | `ErrorStateProps`                             |
-| `ToastProviderProps`   | `ToasterProps`                                |
-| `ToastMessageProps`    | `ToastProps`                                  |
-| `ToastItem`            | `ToastOptions`, passed to `toast.create()`    |
-| `ToastAPI`             | `toast` (`toast.create()`, `toast.dismiss()`) |
+| Type                   | Replacement                                       |
+| ---------------------- | ------------------------------------------------- |
+| `ModalProps`           | `DialogProps`                                     |
+| `DropdownProps`        | `DropdownMenuProps`                               |
+| `DropdownItemProps`    | `DropdownMenuItemProps`                           |
+| `SidebarProps`         | `AppShellProps`                                   |
+| `SpotlightSearchProps` | `SpotlightProps`                                  |
+| `SpotlightItem`        | `SpotlightResult` in a `SpotlightGroup`           |
+| `RadioProps`           | `RadioGroupProps`                                 |
+| `RadioOption`          | `RadioGroupOption`                                |
+| `EditorProps`          | `CodeEditorProps`                                 |
+| `ErrorDisplayProps`    | `ErrorStateProps`                                 |
+| `ToastProviderProps`   | `ToasterProps`                                    |
+| `ToastMessageProps`    | `ToastProps`                                      |
+| `ToastItem`            | `ToastOptions`, passed to `toast.create()`        |
+| `ToastAPI`             | `toast` (`toast.create()`, `toast.dismiss()`)     |
+| `ToastPosition`        | `ToastPlacement`, passed to Toaster's `placement` |
 
 The deprecated Table types `TableHeader` and `TableSortConfig` are covered on the [Table](data/table.md) page.
 

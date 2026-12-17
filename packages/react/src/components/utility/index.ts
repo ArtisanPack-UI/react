@@ -45,7 +45,14 @@ export type {
 } from './Clipboard/Clipboard';
 
 export { Kbd } from './Kbd/Kbd';
-export type { KbdProps, KbdPart, KbdPlatform, KbdSize } from './Kbd/Kbd';
+export type { KbdProps, KbdPart, KbdPlatform, KbdSize, KbdLabels } from './Kbd/Kbd';
 
 export { Markdown } from './Markdown/Markdown';
-export type { MarkdownProps, MarkdownPart, MarkdownMode } from './Markdown/Markdown';
+export type {
+  MarkdownProps,
+  MarkdownPart,
+  MarkdownMode,
+  MarkdownCommand,
+  MarkdownShortcuts,
+  MarkdownToolbarItem,
+} from './Markdown/Markdown';

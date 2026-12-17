@@ -424,6 +424,49 @@ describe('DatePicker comparison range', () => {
     expect(heard[1]).toMatch(/^Vergleich: .+ bis /);
   });
 
+  it('announces comparison picks with the label props over the catalogue', async () => {
+    const heard: string[] = [];
+    const listener = (event: Event) => {
+      heard.push((event as CustomEvent<{ message: string }>).detail.message);
+    };
+    window.addEventListener('announce', listener);
+    function Controlled() {
+      const [comparison, setComparison] = useState<string[]>([]);
+      return (
+        <DatePicker
+          open
+          portal={false}
+          mode="range"
+          label="Date range"
+          defaultValue={['2026-11-17', '2026-11-20']}
+          selecting="comparison"
+          comparison={comparison}
+          onComparisonChange={setComparison}
+          comparisonStartedLabel="Previous period from {start}"
+          comparisonPickedLabel="Previous period {start} – {end}"
+        />
+      );
+    }
+    try {
+      render(
+        <TranslationProvider
+          locale="en-US"
+          messages={{ 'Comparison range starts {start}': 'Vergleich ab {start}' }}
+        >
+          <Controlled />
+        </TranslationProvider>,
+      );
+      await interact(() => fireEvent.click(cell('2026-11-03')));
+      await interact(() => fireEvent.click(cell('2026-11-06')));
+    } finally {
+      window.removeEventListener('announce', listener);
+    }
+    expect(heard).toHaveLength(2);
+    expect(heard[0]).toMatch(/^Previous period from \S/);
+    expect(heard[1]).toMatch(/^Previous period .+ – .+/);
+    expect(heard.join(' ')).not.toContain('{');
+  });
+
   it('sets the comparison, not the value, while selecting it, and stays open', async () => {
     const onValueChange = vi.fn();
     const onComparisonChange = vi.fn();
@@ -506,6 +549,29 @@ describe('DatePicker comparison range', () => {
     document.removeEventListener('announce', listen);
     expect(onComparisonChange).not.toHaveBeenCalled();
     expect(announced).toEqual(['That range goes past the dates you can pick']);
+  });
+
+  it('announces a refused pick with comparisonRefusedLabel', async () => {
+    const announced: string[] = [];
+    const listen = (event: Event) => announced.push((event as CustomEvent).detail.message);
+    document.addEventListener('announce', listen);
+    render(
+      <DatePicker
+        open
+        portal={false}
+        mode="range"
+        label="Date range"
+        defaultValue={['2026-11-17', '2026-11-20']}
+        comparison={['2026-11-25', '2026-11-26']}
+        max="2026-11-27"
+        selecting="comparison"
+        matchLength
+        comparisonRefusedLabel="Pick an earlier start."
+      />,
+    );
+    await interact(() => fireEvent.click(cell('2026-11-25')));
+    document.removeEventListener('announce', listen);
+    expect(announced).toEqual(['Pick an earlier start.']);
   });
 
   it('refuses a whole range that runs past max', async () => {

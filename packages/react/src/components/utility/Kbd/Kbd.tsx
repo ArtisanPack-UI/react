@@ -11,6 +11,8 @@
  */
 
 import { kbdKeys, type KbdLabels } from '@artisanpack-ui/behavior';
+
+export type { KbdLabels };
 import { useApplePlatform } from '@artisanpack-ui/behavior/react';
 import { forwardRef, useMemo, type HTMLAttributes, type ReactNode } from 'react';
 
