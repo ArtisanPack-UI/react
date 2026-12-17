@@ -26,18 +26,18 @@
     "@changesets/cli": "^2.30.0",
     "@chromatic-com/storybook": "^5.1.1",
     "@eslint/js": "^9.39.4",
-    "@storybook/addon-a11y": "^10.3.3",
-    "@storybook/addon-docs": "^10.3.3",
-    "@storybook/react-vite": "^10.3.3",
+    "@storybook/addon-a11y": "^10.6.2",
+    "@storybook/addon-docs": "^10.6.2",
+    "@storybook/react-vite": "^10.6.2",
     "@tailwindcss/vite": "^4.1.10",
     "eslint": "^9.39.4",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-storybook": "^10.3.3",
+    "eslint-plugin-storybook": "^10.6.2",
     "prettier": "^3.8.1",
-    "storybook": "^10.3.3",
+    "storybook": "^10.6.2",
     "tailwindcss": "^4.1.10",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.57.2"
+    "typescript-eslint": "^8.76.0"
   }
 }
