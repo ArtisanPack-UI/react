@@ -16,7 +16,7 @@
     "i18n:check": "node scripts/i18n.mjs check",
     "type-check": "tsc --noEmit",
     "changeset": "changeset",
-    "version-packages": "changeset version",
+    "version-packages": "changeset version && node scripts/root-changelog.mjs",
     "release": "changeset publish",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
