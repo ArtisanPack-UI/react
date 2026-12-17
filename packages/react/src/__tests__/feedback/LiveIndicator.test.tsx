@@ -9,6 +9,9 @@ import {
   type LiveIndicatorProps,
 } from '../../components/feedback/LiveIndicator/LiveIndicator';
 import { TranslationProvider } from '../../i18n/translator';
+import ar from '../../../lang/ar.json';
+import ja from '../../../lang/ja.json';
+import zhCN from '../../../lang/zh_CN.json';
 
 const declaredProps: (keyof LiveIndicatorProps)[] = [
   'state',
@@ -194,6 +197,39 @@ describe('LiveIndicator', () => {
       'Live updates resumed.',
       'Live updates failed.',
     ]);
+  });
+
+  it.each([
+    [2, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال ثانيتين.'],
+    [5, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال {seconds} ثوانٍ.'],
+    [30, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال {seconds} ثانية.'],
+    [100, 'فشلت التحديثات المباشرة. ستتم إعادة المحاولة خلال {seconds} ثانية.'],
+  ])('picks the Arabic catalogue form for a %s-second retry', (seconds, form) => {
+    // The digits follow the runtime's Arabic number format (ICU versions differ).
+    const text = form.replace('{seconds}', new Intl.NumberFormat('ar').format(seconds));
+    const { rerender } = render(
+      <TranslationProvider locale="ar" messages={ar}>
+        <LiveIndicator state="live" />
+      </TranslationProvider>,
+    );
+    rerender(
+      <TranslationProvider locale="ar" messages={ar}>
+        <LiveIndicator state="error" retryIn={seconds} />
+      </TranslationProvider>,
+    );
+    expect(announced.map((detail) => detail.message)).toEqual([text]);
+  });
+
+  it.each([
+    ['ja', ja, 'ライブ · 更新：たった今'],
+    ['zh_CN', zhCN, '实时 · 更新：刚刚'],
+  ] as const)('reads "updated just now" naturally in %s', (locale, messages, text) => {
+    const { container } = render(
+      <TranslationProvider locale={locale} messages={messages}>
+        <LiveIndicator updatedAt={NOW - 1_000} />
+      </TranslationProvider>,
+    );
+    expect(label(container)).toBe(text);
   });
 
   it('bubbles the announcement from its root', () => {
