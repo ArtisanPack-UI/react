@@ -121,7 +121,12 @@ export interface ConditionBuilderProps extends Omit<
    * Announcer (a bubbling `announce` event). @defaultValue `true`
    */
   announce?: boolean;
-  /** Replaces the built-in text (`CONDITION_STRINGS`); keys left out keep their translated defaults. */
+  /**
+   * Replaces the built-in text (`CONDITION_STRINGS`); keys left out keep their
+   * translated defaults. `limit` ("Up to {count} conditions.") may hold more
+   * plural forms separated by `|` (D-093), and `limitOne` is its form when
+   * `max` is one.
+   */
   strings?: ConditionBuilderStrings;
   /** Extra classes per part; `classes.root` merges with `className`. */
   classes?: PartClasses<ConditionBuilderPart>;

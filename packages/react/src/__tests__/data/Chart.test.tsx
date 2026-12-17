@@ -103,6 +103,17 @@ describe('Chart', () => {
     expect(tooltip.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it("formats values in the given locale, else the translator's", () => {
+    const series = [{ name: 'Revenue', data: [1234.5, 2000] }];
+    const { container, rerender } = render(
+      <Chart title="T" labels={['A', 'B']} series={series} locale="de" />,
+    );
+    const mark = () => container.querySelector('[data-part="mark"]')!.getAttribute('aria-label');
+    expect(mark()).toBe(`A: ${new Intl.NumberFormat('de').format(1234.5)}`);
+    rerender(<Chart title="T" labels={['A', 'B']} series={series} />);
+    expect(mark()).toBe(`A: ${new Intl.NumberFormat('en').format(1234.5)}`);
+  });
+
   it('draws the shared vector coordinates', () => {
     const { container } = render(
       <Chart

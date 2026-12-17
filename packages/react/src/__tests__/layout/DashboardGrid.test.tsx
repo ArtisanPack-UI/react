@@ -386,6 +386,45 @@ describe('DashboardGrid', () => {
     expect(ids(container)).toEqual(['revenue', 'orders']);
   });
 
+  it('steps a widget to the next size when its size chip is clicked (WCAG 2.5.7)', async () => {
+    const onChange = vi.fn();
+    const { container } = render(<Dashboard onChange={onChange} />);
+    const chip = widgetPart(container, 'revenue', 'sizeChip')!;
+    expect(chip.tagName).toBe('BUTTON');
+    expect(chip).toHaveAttribute('type', 'button');
+    await act(async () => {
+      chip.click();
+    });
+    await settle();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]![1]).toMatchObject({ type: 'resize', id: 'revenue' });
+    expect(widgetEl(container, 'revenue').getAttribute('data-size')).toBe('l');
+    expect(widgetPart(container, 'revenue', 'sizeChip')!.textContent).toBe('Large');
+  });
+
+  it("announces through the page's Announcer, which hears the bubbling announce event", async () => {
+    const heard: string[] = [];
+    const listener = (event: Event) => {
+      heard.push((event as CustomEvent<{ message: string }>).detail.message);
+      event.preventDefault();
+    };
+    window.addEventListener('announce', listener);
+    try {
+      const { container } = render(<Dashboard />);
+      const grip = widgetPart(container, 'orders', 'grip')!;
+      grip.focus();
+      await act(async () => {
+        key(grip, 'Enter');
+        key(grip, 'Escape');
+      });
+      await settle();
+    } finally {
+      window.removeEventListener('announce', listener);
+    }
+    expect(heard.length).toBeGreaterThanOrEqual(2);
+    expect(heard.join(' ')).toMatch(/Orders/);
+  });
+
   it('does nothing from the keyboard outside edit mode', async () => {
     const onChange = vi.fn();
     const { container } = render(<Dashboard editing={false} onChange={onChange} />);

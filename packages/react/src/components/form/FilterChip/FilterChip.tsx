@@ -49,7 +49,7 @@ export type FilterChipPart =
   | 'clear';
 
 /** {@link FilterChipStrings} through a translate function. */
-export function filterChipLabels(t: TranslateFunction): FilterChipStrings {
+export function filterChipStrings(t: TranslateFunction): FilterChipStrings {
   return {
     separator: t(':'),
     join: t(', '),
@@ -60,7 +60,7 @@ export function filterChipLabels(t: TranslateFunction): FilterChipStrings {
 }
 
 /** The English defaults for {@link FilterChipStrings}. A `TranslationProvider` translates them. */
-export const FILTER_CHIP_LABELS: FilterChipStrings = filterChipLabels(createTranslator().t);
+export const FILTER_CHIP_STRINGS: FilterChipStrings = filterChipStrings(createTranslator().t);
 
 /** Props for the {@link FilterChip} component. Native `<div>` attributes go to the root. */
 export interface FilterChipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -155,7 +155,7 @@ export const FilterChip = forwardRef<HTMLDivElement, FilterChipProps>(
   ) => {
     const { t } = useTranslator();
     const text = useMemo<FilterChipStrings>(
-      () => ({ ...filterChipLabels(t), ...strings }),
+      () => ({ ...filterChipStrings(t), ...strings }),
       [t, strings],
     );
 

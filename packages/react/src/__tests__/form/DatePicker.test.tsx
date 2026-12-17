@@ -381,6 +381,49 @@ describe('DatePicker comparison range', () => {
     expect(cell('2026-11-03').getAttribute('aria-label')).toMatch(/, Vergleichszeitraum$/);
   });
 
+  it('announces comparison picks with translated sentences', async () => {
+    const heard: string[] = [];
+    const listener = (event: Event) => {
+      heard.push((event as CustomEvent<{ message: string }>).detail.message);
+    };
+    window.addEventListener('announce', listener);
+    function Controlled() {
+      const [comparison, setComparison] = useState<string[]>([]);
+      return (
+        <DatePicker
+          open
+          portal={false}
+          mode="range"
+          label="Date range"
+          defaultValue={['2026-11-17', '2026-11-20']}
+          selecting="comparison"
+          comparison={comparison}
+          onComparisonChange={setComparison}
+        />
+      );
+    }
+    try {
+      render(
+        <TranslationProvider
+          locale="en-US"
+          messages={{
+            'Comparison range starts {start}': 'Vergleich ab {start}',
+            'Comparison range: {start} to {end}': 'Vergleich: {start} bis {end}',
+          }}
+        >
+          <Controlled />
+        </TranslationProvider>,
+      );
+      await interact(() => fireEvent.click(cell('2026-11-03')));
+      await interact(() => fireEvent.click(cell('2026-11-06')));
+    } finally {
+      window.removeEventListener('announce', listener);
+    }
+    expect(heard).toHaveLength(2);
+    expect(heard[0]).toMatch(/^Vergleich ab /);
+    expect(heard[1]).toMatch(/^Vergleich: .+ bis /);
+  });
+
   it('sets the comparison, not the value, while selecting it, and stays open', async () => {
     const onValueChange = vi.fn();
     const onComparisonChange = vi.fn();

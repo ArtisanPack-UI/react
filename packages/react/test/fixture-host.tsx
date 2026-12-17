@@ -3,6 +3,7 @@
  * The gate runner bundles this entry into the fixture page; it registers the
  * components by their manifest name.
  */
+import type { ComponentProps } from 'react';
 import { registerReactHost } from '@artisanpack-ui/testing/react-host';
 import { ImageGallery } from '../src/components/data/ImageGallery/ImageGallery';
 import { ImageSlider } from '../src/components/data/ImageSlider/ImageSlider';
@@ -100,6 +101,15 @@ import { ConditionBuilder } from '../src/components/form/ConditionBuilder/Condit
 import { FilterChip } from '../src/components/form/FilterChip/FilterChip';
 import { DashboardGrid } from '../src/components/layout/DashboardGrid/DashboardGrid';
 import { DashboardWidget } from '../src/components/layout/DashboardWidget/DashboardWidget';
+/**
+ * The Announcer with its regions in place (#158). It portals them to the end
+ * of `document.body` by default, out of the case element the gate looks in;
+ * the manifest renders them with the page.
+ */
+function InPlaceAnnouncer(props: ComponentProps<typeof Announcer>) {
+  return <Announcer {...props} portal={false} />;
+}
+
 registerReactHost({
   ConditionBuilder,
   FilterChip,
@@ -150,7 +160,7 @@ registerReactHost({
   Skeleton,
   EmptyState,
   ErrorState,
-  Announcer,
+  Announcer: InPlaceAnnouncer,
   Textarea,
   Password,
   Pin,

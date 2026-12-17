@@ -13,7 +13,7 @@ const meta: Meta<typeof DashboardGrid> = {
     docs: {
       description: {
         component:
-          'A dashboard people arrange themselves: DashboardWidgets on a 12-column grid, moved, resized and removed with the mouse, touch or the keyboard in edit mode, snapping to named sizes. One layout is stored, for the widest grid. Controlled: pass back the layout `onLayoutChange` reports.',
+          'A dashboard people arrange themselves: DashboardWidgets on a 12-column grid, moved, resized and removed with the mouse, touch or the keyboard in edit mode, snapping to named sizes. One layout is stored, for the widest grid. Controlled: pass back the layout `onLayoutChange` reports. Every move also works with single clicks (grip, then a cell; the size chip steps the size), and each step is announced through the page’s Announcer, with the drag-and-drop engine’s own region only as a fallback.',
       },
     },
   },
