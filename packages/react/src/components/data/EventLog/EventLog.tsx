@@ -26,6 +26,7 @@
 import {
   Fragment,
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -177,7 +178,11 @@ export const EventLog = forwardRef<HTMLDivElement, EventLogProps>(
     // Uncontrolled, the first pause stays the option: the controller keeps its own from then on.
     const [initialPaused] = useState(() => paused ?? defaultPaused);
 
-    useEventLog(rootRef, {
+    // Bumped by each user pause change while controlled, so the effect below
+    // runs after the parent's render even when it keeps `paused` unchanged.
+    const [pauseChanges, setPauseChanges] = useState(0);
+
+    const log = useEventLog(rootRef, {
       entries,
       cap,
       interval,
@@ -188,8 +193,17 @@ export const EventLog = forwardRef<HTMLDivElement, EventLogProps>(
       locale,
       timeZone,
       strings,
-      onPausedChange,
+      onPausedChange: (next) => {
+        onPausedChange?.(next);
+        if (paused !== undefined) setPauseChanges((count) => count + 1);
+      },
     });
+
+    // Controlled, the prop wins: the controller pauses on the click itself, so
+    // put it back to `paused` when the parent declines the change.
+    useEffect(() => {
+      if (paused !== undefined) log.current?.setPaused(paused);
+    }, [log, paused, pauseChanges]);
 
     // The first render's shell and rows, kept as they are: from then on the
     // controller writes the texts and owns the rows, so React must not touch

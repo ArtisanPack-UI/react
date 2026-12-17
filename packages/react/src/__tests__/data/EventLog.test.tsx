@@ -1,4 +1,4 @@
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -271,6 +271,36 @@ describe('EventLog', () => {
     expect(root.hasAttribute('data-paused')).toBe(false);
     expect(q(container, 'pauseLabel').textContent).toBe('Pause updates');
     expect(onPausedChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a controlled paused prop when the parent declines the change', () => {
+    const onPausedChange = vi.fn();
+    const { container, rerender } = render(
+      <EventLog paused={false} entries={[]} onPausedChange={onPausedChange} />,
+    );
+    fireEvent.click(q(container, 'pauseTrigger'));
+    expect(onPausedChange).toHaveBeenLastCalledWith(true);
+    // The parent leaves paused at false, so the log keeps running.
+    expect(q(container, 'pauseTrigger').hasAttribute('data-paused')).toBe(false);
+    expect(q(container, 'pauseLabel').textContent).toBe('Pause updates');
+    rerender(
+      <EventLog paused={false} entries={[entry('a', -1000)]} onPausedChange={onPausedChange} />,
+    );
+    wait(1500);
+    expect(ids(container)).toEqual(['a']);
+  });
+
+  it('pauses when the parent accepts a controlled change', () => {
+    function Parent() {
+      const [paused, setPaused] = useState(false);
+      return <EventLog paused={paused} entries={[]} onPausedChange={setPaused} />;
+    }
+    const { container } = render(<Parent />);
+    fireEvent.click(q(container, 'pauseTrigger'));
+    expect(q(container, 'pauseTrigger').hasAttribute('data-paused')).toBe(true);
+    expect(q(container, 'pauseLabel').textContent).toBe('Resume');
+    fireEvent.click(q(container, 'pauseTrigger'));
+    expect(q(container, 'pauseTrigger').hasAttribute('data-paused')).toBe(false);
   });
 
   it('starts paused with defaultPaused', () => {

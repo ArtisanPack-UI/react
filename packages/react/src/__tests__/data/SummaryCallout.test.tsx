@@ -207,6 +207,59 @@ describe('SummaryCallout', () => {
     expect(q(container, 'explain')!.querySelector('[data-part="body"]')).toBeNull();
   });
 
+  it('shows the Explain controls with defaultOpen and no explain content', () => {
+    const { container } = render(<SummaryCallout defaultOpen>x</SummaryCallout>);
+    expect(q(container, 'explainTrigger')!.getAttribute('aria-expanded')).toBe('true');
+    expect(q(container, 'explain')!.hidden).toBe(false);
+  });
+
+  it('closes the Explain popover when a new sentence starts writing', async () => {
+    const onOpenChange = vi.fn();
+    const { container, rerender } = render(
+      <SummaryCallout explain={figures} defaultOpen onOpenChange={onOpenChange}>
+        x
+      </SummaryCallout>,
+    );
+    await act(async () => {
+      rerender(
+        <SummaryCallout explain={figures} defaultOpen state="writing" onOpenChange={onOpenChange}>
+          x
+        </SummaryCallout>,
+      );
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    await act(async () => {
+      rerender(
+        <SummaryCallout explain={figures} defaultOpen onOpenChange={onOpenChange}>
+          y
+        </SummaryCallout>,
+      );
+    });
+    expect(q(container, 'explainTrigger')!.getAttribute('aria-expanded')).toBe('false');
+    expect(q(container, 'explain')!.hidden).toBe(true);
+  });
+
+  it('keeps the same panel mounted while a controlled open stays true through writing', async () => {
+    const view = (state: 'ready' | 'writing') => (
+      <SummaryCallout explain={figures} open state={state}>
+        x
+      </SummaryCallout>
+    );
+    const { container, rerender } = render(view('ready'));
+    const panel = q(container, 'explain')!;
+    await act(async () => {
+      rerender(view('writing'));
+    });
+    expect(q(container, 'explain')).toBe(panel);
+    expect((panel.parentElement as HTMLElement).hidden).toBe(true);
+    await act(async () => {
+      rerender(view('ready'));
+    });
+    expect(q(container, 'explain')).toBe(panel);
+    expect((panel.parentElement as HTMLElement).hidden).toBe(false);
+    expect(panel.hidden).toBe(false);
+  });
+
   it('renders the Explain panel in the server markup', () => {
     const html = renderToStaticMarkup(
       <SummaryCallout variant="ai" explain="Sessions: 24,615" open>

@@ -27,7 +27,7 @@
  */
 
 import { usePopover } from '@artisanpack-ui/behavior/react';
-import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, type HTMLAttributes, type ReactNode } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
 import { cx, hasContent, type PartClasses } from '../../../internal/parts';
@@ -155,8 +155,6 @@ export const SummaryCallout = forwardRef<HTMLDivElement, SummaryCalloutProps>(
   ) => {
     const { t } = useTranslator();
     const writing = state === 'writing';
-    // The Explain controls show with content to explain (or when told to open).
-    const explains = !writing && (hasContent(explain) || open === true);
 
     const api = usePopover({
       open,
@@ -165,6 +163,17 @@ export const SummaryCallout = forwardRef<HTMLDivElement, SummaryCalloutProps>(
       portalled: false,
       onOpenChange: ({ open: next }) => onOpenChange?.(next),
     });
+
+    // The Explain controls show with content to explain, or while the popover is open.
+    const explains = !writing && (hasContent(explain) || api.open);
+    // The panel stays mounted while open, so the popover never watches a removed node.
+    const panelMounted = explains || api.open;
+
+    // A new sentence is on its way: the explanation no longer fits, so the popover closes.
+    const { open: isOpen, setOpen } = api;
+    useEffect(() => {
+      if (writing && isOpen) setOpen(false);
+    }, [writing, isOpen, setOpen]);
 
     const part = (name: SummaryCalloutPart) => ({
       'data-scope': 'summary-callout',
@@ -226,8 +235,8 @@ export const SummaryCallout = forwardRef<HTMLDivElement, SummaryCalloutProps>(
             ) : null}
           </div>
         ) : null}
-        {explains ? (
-          <div {...api.getPositionerProps()}>
+        {panelMounted ? (
+          <div {...api.getPositionerProps()} hidden={writing || undefined}>
             <div
               {...api.getContentProps()}
               {...part('explain')}
