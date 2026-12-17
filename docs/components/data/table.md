@@ -588,15 +588,15 @@ import type {
 } from '@artisanpack-ui/react/data';
 ```
 
-| Type              | Description                                                          |
-| ----------------- | -------------------------------------------------------------------- |
-| `TableProps`      | The component's props, generic over the row type: `TableProps<Row>`. |
-| `TableColumn`     | A column, generic over the row type. See [Columns](#columns).        |
-| `TableKey`        | `string \| number`, a row key.                                       |
-| `TableSort`       | `{ column: string; direction: 'asc' \| 'desc' }`                     |
-| `TablePart`       | The 15 part names listed in [Parts](#parts).                         |
-| `TableHeader`     | Deprecated. The same as `TableColumn`.                               |
-| `TableSortConfig` | Deprecated. The same as `TableSort`.                                 |
+| Type              | Description                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `TableProps`      | The component's props, generic over the row type: `TableProps<Row>`.                                |
+| `TableColumn`     | A column, generic over the row type. See [Columns](#columns).                                       |
+| `TableKey`        | `string \| number`, a row key.                                                                      |
+| `TableSort`       | `{ column: string; direction: 'asc' \| 'desc' }`                                                    |
+| `TablePart`       | The 15 part names listed in [Parts](#parts).                                                        |
+| `TableHeader`     | Deprecated. The same as `TableColumn`.                                                              |
+| `TableSortConfig` | Deprecated. The same as `TableSort`.                                                                |
 | `TableSurface`    | `'default' \| 'glass-subtle' \| 'glass' \| 'glass-strong'`, the `surface` prop's values. Since 2.2. |
 
 ## Accessibility

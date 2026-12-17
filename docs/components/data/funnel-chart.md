@@ -41,14 +41,14 @@ export function SignupFunnel() {
 
 ### Steps
 
-| Key             | Type      | Description                                                                                                 |
-| --------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
-| `label`         | `string`  | Required. The step's name, such as "Viewed pricing".                                                        |
-| `value`         | `unknown` | Required. How many reached it. Anything that isn't a finite number is missing.                              |
-| `description`   | `string`  | Rows: shown under the name, such as the step's type ("Page view").                                          |
-| `coverage`      | `string`  | A coverage marker's text, such as "62%": how much of the traffic a multi-day step can follow.               |
+| Key             | Type      | Description                                                                                                                                                                                               |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`         | `string`  | Required. The step's name, such as "Viewed pricing".                                                                                                                                                      |
+| `value`         | `unknown` | Required. How many reached it. Anything that isn't a finite number is missing.                                                                                                                            |
+| `description`   | `string`  | Rows: shown under the name, such as the step's type ("Page view").                                                                                                                                        |
+| `coverage`      | `string`  | A coverage marker's text, such as "62%": how much of the traffic a multi-day step can follow.                                                                                                             |
 | `coverageLabel` | `string`  | What the coverage marker means. With `onCoverageSelect` it's the button's accessible name, so also say that it opens details; without it, it's read in place of the marker text and shown as its tooltip. |
-| `time`          | `string`  | Rows: the median time to the next step, already formatted in the reader's locale ("18 min"). Adds a column. |
+| `time`          | `string`  | Rows: the median time to the next step, already formatted in the reader's locale ("18 min"). Adds a column.                                                                                               |
 
 ### Step rows
 

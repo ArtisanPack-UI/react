@@ -173,26 +173,26 @@ The title is an `<h3>`, for a widget under a report's page header. Set `headingL
 
 Pass extra classes to a part with `classes`. The root carries `.apui-widget-frame`, and every other part carries `data-scope="widget-frame"` and a `data-part` attribute you can also target in CSS.
 
-| Part          | Element   | Description                                                                                                                       |
-| ------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Part          | Element   | Description                                                                                                                                       |
+| ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `root`        | `div`     | The frame, `.apui-widget-frame`: a Card's surface and edge. Carries `role="group"`, `data-size`, `data-state`, `aria-labelledby` and `aria-busy`. |
-| `header`      | `div`     | The title group, the status and the actions.                                                                                      |
-| `titleGroup`  | `div`     | The title, description, scope and filter lines.                                                                                   |
-| `title`       | `h2`–`h6` | The widget's heading, at `headingLevel`.                                                                                          |
-| `description` | `p`       | The line under the title.                                                                                                         |
-| `scope`       | `p`       | The scope text, then the report link, with a middle dot between them.                                                             |
-| `scopeText`   | `span`    | The scope line's text, before the report link.                                                                                    |
-| `reportLink`  | `a`       | The link to the full report: a Link (`.apui-link`) with `reportLabel`.                                                            |
-| `filters`     | `div`     | The read-only filter line: the filter icon and the list.                                                                          |
-| `filterIcon`  | `span`    | The filter icon. `aria-hidden`.                                                                                                   |
-| `filterList`  | `ul`      | The filters, a list named with `filtersLabel`. The middle dots between items are generated and never read.                        |
-| `filter`      | `li`      | One filter.                                                                                                                       |
-| `status`      | `span`    | Refreshing: a spinner and `refreshingLabel`. Stale: a soft info Badge with `staleLabel`.                                          |
-| `actions`     | `div`     | The actions.                                                                                                                      |
-| `progress`    | `div`     | The progress line over the body while refreshing. `aria-hidden`.                                                                  |
-| `body`        | `div`     | The content. Dimmed while refreshing.                                                                                             |
-| `state`       | `div`     | Loading, empty or error, in place of the content. Carries its own `data-state`.                                                   |
-| `footer`      | `div`     | The footer row.                                                                                                                   |
+| `header`      | `div`     | The title group, the status and the actions.                                                                                                      |
+| `titleGroup`  | `div`     | The title, description, scope and filter lines.                                                                                                   |
+| `title`       | `h2`–`h6` | The widget's heading, at `headingLevel`.                                                                                                          |
+| `description` | `p`       | The line under the title.                                                                                                                         |
+| `scope`       | `p`       | The scope text, then the report link, with a middle dot between them.                                                                             |
+| `scopeText`   | `span`    | The scope line's text, before the report link.                                                                                                    |
+| `reportLink`  | `a`       | The link to the full report: a Link (`.apui-link`) with `reportLabel`.                                                                            |
+| `filters`     | `div`     | The read-only filter line: the filter icon and the list.                                                                                          |
+| `filterIcon`  | `span`    | The filter icon. `aria-hidden`.                                                                                                                   |
+| `filterList`  | `ul`      | The filters, a list named with `filtersLabel`. The middle dots between items are generated and never read.                                        |
+| `filter`      | `li`      | One filter.                                                                                                                                       |
+| `status`      | `span`    | Refreshing: a spinner and `refreshingLabel`. Stale: a soft info Badge with `staleLabel`.                                                          |
+| `actions`     | `div`     | The actions.                                                                                                                                      |
+| `progress`    | `div`     | The progress line over the body while refreshing. `aria-hidden`.                                                                                  |
+| `body`        | `div`     | The content. Dimmed while refreshing.                                                                                                             |
+| `state`       | `div`     | Loading, empty or error, in place of the content. Carries its own `data-state`.                                                                   |
+| `footer`      | `div`     | The footer row.                                                                                                                                   |
 
 ## Translated text
 

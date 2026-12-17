@@ -127,25 +127,25 @@ export function RegionsUnavailable() {
 
 ## Props
 
-| Prop           | Type                                    | Default                            | Description                                                                                                  |
-| -------------- | --------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `data`         | `readonly GeoMapDatum[]`                | —                                  | Required. The values: `[{ code, value, label }]`. See [Data](#data).                                         |
-| `layout`       | `'auto' \| 'world' \| 'us' \| 'rank'`   | `'auto'`                           | The grid. Ignored when `tiles` is given.                                                                     |
-| `tiles`        | `readonly GeoTileInput[]`               | —                                  | Your own layout: `[{ code, row, column, label }]`, from 0.                                                   |
-| `title`        | `string`                                | —                                  | Required. The heading, and the map's and table's accessible name.                                            |
-| `description`  | `string`                                | —                                  | Supporting text under the title.                                                                             |
-| `actions`      | `ReactNode`                             | —                                  | Controls at the end of the header.                                                                           |
-| `dimension`    | `string`                                | —                                  | What the tiles filter by, such as `Country`. Tiles with a value become buttons. Emitted as `data-dimension`. |
-| `selected`     | `readonly string[]`                     | —                                  | Codes already filtered on. Their tiles are `aria-pressed` and take the tab stop.                             |
-| `state`        | `'ready' \| 'unknown' \| 'unavailable'` | `'ready'`                          | `unknown` and `unavailable` grey the map with a message. Emitted as `data-state` when not `ready`.           |
-| `locale`       | `string`                                | the `TranslationProvider`'s locale | The locale for names and values. Laravel's `pt_BR` form is accepted. With no locale at all, country names are English.                                         |
-| `tabular`      | `boolean`                               | `false`                            | Shows the data as a table under the map.                                                                     |
-| `prefix`       | `string`                                | —                                  | Printed before every value, such as `$`.                                                                     |
-| `suffix`       | `string`                                | —                                  | Printed after every value.                                                                                   |
-| `notation`     | `'standard' \| 'compact'`               | `'standard'`                       | `standard` (8,240) or `compact` (8.2k).                                                                      |
-| `strings`      | `GeoMapStrings`                         | —                                  | Replacement text, by name. See [Translated text](#translated-text).                                          |
-| `onTileSelect` | `(detail: GeoMapTileSelect) => void`    | —                                  | See [Callbacks](#callbacks).                                                                                 |
-| `classes`      | `Partial<Record<GeoMapPart, string>>`   | —                                  | Extra classes per [part](#parts). `classes.root` is merged with `className`.                                 |
+| Prop           | Type                                    | Default                            | Description                                                                                                            |
+| -------------- | --------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `data`         | `readonly GeoMapDatum[]`                | —                                  | Required. The values: `[{ code, value, label }]`. See [Data](#data).                                                   |
+| `layout`       | `'auto' \| 'world' \| 'us' \| 'rank'`   | `'auto'`                           | The grid. Ignored when `tiles` is given.                                                                               |
+| `tiles`        | `readonly GeoTileInput[]`               | —                                  | Your own layout: `[{ code, row, column, label }]`, from 0.                                                             |
+| `title`        | `string`                                | —                                  | Required. The heading, and the map's and table's accessible name.                                                      |
+| `description`  | `string`                                | —                                  | Supporting text under the title.                                                                                       |
+| `actions`      | `ReactNode`                             | —                                  | Controls at the end of the header.                                                                                     |
+| `dimension`    | `string`                                | —                                  | What the tiles filter by, such as `Country`. Tiles with a value become buttons. Emitted as `data-dimension`.           |
+| `selected`     | `readonly string[]`                     | —                                  | Codes already filtered on. Their tiles are `aria-pressed` and take the tab stop.                                       |
+| `state`        | `'ready' \| 'unknown' \| 'unavailable'` | `'ready'`                          | `unknown` and `unavailable` grey the map with a message. Emitted as `data-state` when not `ready`.                     |
+| `locale`       | `string`                                | the `TranslationProvider`'s locale | The locale for names and values. Laravel's `pt_BR` form is accepted. With no locale at all, country names are English. |
+| `tabular`      | `boolean`                               | `false`                            | Shows the data as a table under the map.                                                                               |
+| `prefix`       | `string`                                | —                                  | Printed before every value, such as `$`.                                                                               |
+| `suffix`       | `string`                                | —                                  | Printed after every value.                                                                                             |
+| `notation`     | `'standard' \| 'compact'`               | `'standard'`                       | `standard` (8,240) or `compact` (8.2k).                                                                                |
+| `strings`      | `GeoMapStrings`                         | —                                  | Replacement text, by name. See [Translated text](#translated-text).                                                    |
+| `onTileSelect` | `(detail: GeoMapTileSelect) => void`    | —                                  | See [Callbacks](#callbacks).                                                                                           |
+| `classes`      | `Partial<Record<GeoMapPart, string>>`   | —                                  | Extra classes per [part](#parts). `classes.root` is merged with `className`.                                           |
 
 `className`, `style`, `ref` and every other native `<div>` attribute go to the root. The native `title` attribute is replaced by the `title` prop. GeoMap ignores `children`.
 

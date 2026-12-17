@@ -192,36 +192,36 @@ export function InertiaReports({
 
 ## Props
 
-| Prop                | Type                                                                    | Default                   | Description                                                                                    |
-| ------------------- | ----------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
-| `pages`             | `ReportPage[]`                                                          | —                         | Required. The report pages, as registered. See [The page registry](#the-page-registry).        |
-| `groups`            | `ReportShellGroup[]`                                                    | —                         | The navigation groups in order, with their section titles.                                     |
-| `current`           | `string`                                                                | —                         | The current page: an id, or a path.                                                            |
-| `embedded`          | `boolean`                                                               | `false`                   | Mounts the shell in a host's content slot. Emitted as `data-embedded`.                         |
-| `state`             | `'ready' \| 'loading' \| 'refreshing' \| 'stale' \| 'empty' \| 'error'` | `'ready'`                 | The page's state. Emitted as `data-state`.                                                     |
-| `children`          | `ReactNode`                                                             | —                         | The page's content.                                                                            |
-| `globalBar`         | `ReactNode`                                                             | —                         | The GlobalBar: the report's scope and filters, above the page header (under it when embedded). |
-| `pageHeader`        | `ReactNode`                                                             | —                         | The PageHeader: the page's title, what it answers, and its actions.                            |
-| `notice`            | `ReactNode`                                                             | —                         | One page-level notice under the bar, such as an info Alert.                                    |
-| `emptyState`        | `ReactNode`                                                             | —                         | The page-scale EmptyState shown in place of the content when `state` is `empty`.               |
-| `errorState`        | `ReactNode`                                                             | —                         | The page-scale ErrorState shown in place of the content when `state` is `error`.               |
-| `mobileActions`     | `ReactNode`                                                             | —                         | Controls at the end of the mobile bar. Standalone only.                                        |
-| `brand`             | `ReactNode`                                                             | —                         | The brand at the top of the sidebar. Standalone only.                                          |
-| `footer`            | `ReactNode`                                                             | —                         | The foot of the sidebar. Standalone only.                                                      |
-| `collapsed`         | `boolean`                                                               | `false`                   | Shrinks the sidebar to its icons. Seeds the state; changes to it are followed.                 |
-| `onCollapsedChange` | `(collapsed: boolean) => void`                                          | —                         | Called when the collapse button collapses or expands the sidebar.                              |
-| `collapsible`       | `boolean`                                                               | `false`                   | Adds AppShell's collapse button at the foot of the sidebar.                                    |
-| `navOpen`           | `boolean`                                                               | `false`                   | Whether the mobile navigation Drawer is open. Seeds the state; changes to it are followed.     |
-| `onNavOpenChange`   | `(open: boolean) => void`                                               | —                         | Called when the Drawer opens or closes itself. Setting `navOpen` doesn't call it.              |
+| Prop                | Type                                                                    | Default                   | Description                                                                                            |
+| ------------------- | ----------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pages`             | `ReportPage[]`                                                          | —                         | Required. The report pages, as registered. See [The page registry](#the-page-registry).                |
+| `groups`            | `ReportShellGroup[]`                                                    | —                         | The navigation groups in order, with their section titles.                                             |
+| `current`           | `string`                                                                | —                         | The current page: an id, or a path.                                                                    |
+| `embedded`          | `boolean`                                                               | `false`                   | Mounts the shell in a host's content slot. Emitted as `data-embedded`.                                 |
+| `state`             | `'ready' \| 'loading' \| 'refreshing' \| 'stale' \| 'empty' \| 'error'` | `'ready'`                 | The page's state. Emitted as `data-state`.                                                             |
+| `children`          | `ReactNode`                                                             | —                         | The page's content.                                                                                    |
+| `globalBar`         | `ReactNode`                                                             | —                         | The GlobalBar: the report's scope and filters, above the page header (under it when embedded).         |
+| `pageHeader`        | `ReactNode`                                                             | —                         | The PageHeader: the page's title, what it answers, and its actions.                                    |
+| `notice`            | `ReactNode`                                                             | —                         | One page-level notice under the bar, such as an info Alert.                                            |
+| `emptyState`        | `ReactNode`                                                             | —                         | The page-scale EmptyState shown in place of the content when `state` is `empty`.                       |
+| `errorState`        | `ReactNode`                                                             | —                         | The page-scale ErrorState shown in place of the content when `state` is `error`.                       |
+| `mobileActions`     | `ReactNode`                                                             | —                         | Controls at the end of the mobile bar. Standalone only.                                                |
+| `brand`             | `ReactNode`                                                             | —                         | The brand at the top of the sidebar. Standalone only.                                                  |
+| `footer`            | `ReactNode`                                                             | —                         | The foot of the sidebar. Standalone only.                                                              |
+| `collapsed`         | `boolean`                                                               | `false`                   | Shrinks the sidebar to its icons. Seeds the state; changes to it are followed.                         |
+| `onCollapsedChange` | `(collapsed: boolean) => void`                                          | —                         | Called when the collapse button collapses or expands the sidebar.                                      |
+| `collapsible`       | `boolean`                                                               | `false`                   | Adds AppShell's collapse button at the foot of the sidebar.                                            |
+| `navOpen`           | `boolean`                                                               | `false`                   | Whether the mobile navigation Drawer is open. Seeds the state; changes to it are followed.             |
+| `onNavOpenChange`   | `(open: boolean) => void`                                               | —                         | Called when the Drawer opens or closes itself. Setting `navOpen` doesn't call it.                      |
 | `locale`            | `string`                                                                | the provider's            | BCP 47 locale for ordering labels. Defaults to the `TranslationProvider`'s locale, else the runtime's. |
-| `renderLink`        | `(props: ReportShellLinkProps) => ReactElement`                         | —                         | Renders each navigation link with a router's own component.                                    |
-| `label`             | `string`                                                                | `'Reports'`               | Names the navigation: the sidebar's landmark, the Drawer and the embedded nav.                 |
-| `skipLabel`         | `string`                                                                | `'Skip to main content'`  | The skip link's text.                                                                          |
-| `collapseLabel`     | `string`                                                                | `'Collapse sidebar'`      | Names the collapse button.                                                                     |
-| `navTriggerLabel`   | `string`                                                                | `'Open navigation'`       | Names the mobile bar's menu button.                                                            |
-| `busyLabel`         | `string`                                                                | `'Report updating'`       | Names the busy line while refreshing.                                                          |
-| `creditLabel`       | `string`                                                                | `'Provided by {package}'` | The credit under a package's page header, with `{package}` for the package's name.             |
-| `classes`           | `Partial<Record<ReportShellPart, string>>`                              | —                         | Extra classes per [part](#parts). `classes.root` merges with `className`.                      |
+| `renderLink`        | `(props: ReportShellLinkProps) => ReactElement`                         | —                         | Renders each navigation link with a router's own component.                                            |
+| `label`             | `string`                                                                | `'Reports'`               | Names the navigation: the sidebar's landmark, the Drawer and the embedded nav.                         |
+| `skipLabel`         | `string`                                                                | `'Skip to main content'`  | The skip link's text.                                                                                  |
+| `collapseLabel`     | `string`                                                                | `'Collapse sidebar'`      | Names the collapse button.                                                                             |
+| `navTriggerLabel`   | `string`                                                                | `'Open navigation'`       | Names the mobile bar's menu button.                                                                    |
+| `busyLabel`         | `string`                                                                | `'Report updating'`       | Names the busy line while refreshing.                                                                  |
+| `creditLabel`       | `string`                                                                | `'Provided by {package}'` | The credit under a package's page header, with `{package}` for the package's name.                     |
+| `classes`           | `Partial<Record<ReportShellPart, string>>`                              | —                         | Extra classes per [part](#parts). `classes.root` merges with `className`.                              |
 
 `className`, `style`, `ref` and every other native `<div>` attribute go to the root `<div>`. The native `title` attribute isn't available.
 
@@ -266,7 +266,7 @@ Pass extra classes to a part with `classes`. The root carries `.apui-report-shel
 | `nav`             | `nav`    | Embedded only: the navigation as underline links, named with `label`.                                                |
 | `navList`         | `ul`     | The embedded navigation's list of pages.                                                                             |
 | `navLink`         | `a`      | One page's link in the embedded navigation; the current one has `aria-current="page"`.                               |
-| `utility`         | `div`    | Embedded only: the utility pages as ghost icon-only link buttons with Tooltips, or text buttons without an `icon`.    |
+| `utility`         | `div`    | Embedded only: the utility pages as ghost icon-only link buttons with Tooltips, or text buttons without an `icon`.   |
 | `content`         | `div`    | The page's content. `aria-busy` while loading or refreshing.                                                         |
 | `state`           | `div`    | Shown when `state` is `empty` or `error`: in place of `children` (standalone) or of the content part (embedded).     |
 | `announcer`       | `div`    | The page's Announcer (`.apui-announcer`), portaled to the end of `<body>`.                                           |
