@@ -10,6 +10,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TranslationProvider } from '../../i18n/translator';
+import ar from '../../../lang/ar.json';
 import {
   GlobalBar,
   type GlobalBarProps,
@@ -518,6 +519,43 @@ describe('GlobalBar folding', () => {
     restore();
   });
 
+  it.each([
+    [7, 'عامل تصفية واحد آخر'],
+    [6, 'عاملا تصفية آخران'],
+  ])(
+    "picks the Popover title's form by the catalogue's plural rules, not locale's (%s shown)",
+    async (fit, title) => {
+      const restore = layout(fit);
+      render(
+        <TranslationProvider locale="ar" messages={ar}>
+          <Controlled initial={eight} locale="en-US" classes={{ filterList: 'test-list' }} />
+        </TranslationProvider>,
+      );
+      await frame();
+      await interact(() => fireEvent.click(part('moreTrigger')!));
+      expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
+      restore();
+    },
+  );
+
+  it("picks a strings moreTitle's form by locale", async () => {
+    const restore = layout(7);
+    render(
+      <TranslationProvider locale="ar" messages={ar}>
+        <Controlled
+          initial={eight}
+          locale="en-US"
+          strings={{ moreTitle: '{count} hidden filter|{count} hidden filters' }}
+          classes={{ filterList: 'test-list' }}
+        />
+      </TranslationProvider>,
+    );
+    await frame();
+    await interact(() => fireEvent.click(part('moreTrigger')!));
+    expect(screen.getByRole('dialog', { name: '1 hidden filter' })).toBeInTheDocument();
+    restore();
+  });
+
   it('hands focus to the more chip when an added chip folds', async () => {
     const restore = layout(5);
     const five = state({ filters: eight.filters.slice(0, 5) });
@@ -1001,6 +1039,65 @@ describe('GlobalBar review fixes', () => {
     await frame();
     expect(escaped).toEqual([]);
     expect(rowChips().map((chip) => chip.dataset.key)).toEqual(['device:is']);
+  });
+
+  it('keeps filters that share a dimension and operator apart', async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    expect(rowChips()).toHaveLength(2);
+    await interact(() => fireEvent.click(chipClear(rowChips()[1]!)));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        reason: 'filter-remove',
+        filter: { dimension: 'country', operator: 'is', values: ['DE'] },
+      }),
+    );
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['country:is:US']);
+  });
+
+  it('edits one of two filters that share a dimension and operator', async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    await interact(() => fireEvent.click(chipTrigger(rowChips()[1]!)));
+    const panel = screen.getByRole('dialog', { name: 'Country is Germany' });
+    await interact(() =>
+      fireEvent.click(within(panel).getByRole('checkbox', { name: 'United States' })),
+    );
+    await interact(() => fireEvent.click(within(panel).getByRole('button', { name: 'Apply' })));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        reason: 'filter-change',
+        filter: { dimension: 'country', operator: 'is', values: ['US', 'DE'] },
+      }),
+    );
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual([
+      'country:is:US',
+      'country:is:US,DE',
+    ]);
+  });
+
+  it('finds a chip whose filters were reordered outside', async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    window.history.replaceState(null, '', '/reports?f=country:is:DE&f=country:is:US');
+    await interact(() => fireEvent.click(chipClear(rowChips()[1]!)));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: { dimension: 'country', operator: 'is', values: ['DE'] } }),
+    );
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['country:is:US']);
+  });
+
+  it("doesn't remove a twin when a chip sharing its key was removed outside", async () => {
+    window.history.replaceState(null, '', '/reports?f=country:is:US&f=country:is:DE');
+    const onChange = vi.fn();
+    render(<GlobalBar {...base} onValueChange={onChange} />);
+    window.history.replaceState(null, '', '/reports?f=country:is:US');
+    await interact(() => fireEvent.click(chipClear(rowChips()[1]!)));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(new URLSearchParams(window.location.search).getAll('f')).toEqual(['country:is:US']);
   });
 
   it('builds a URL-bound change on the URL, which something outside may have pushed to', async () => {
