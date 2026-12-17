@@ -47,7 +47,7 @@ React 18 and 19 are supported. The packages ship ES modules marked `'use client'
 - [Laravel and Inertia](https://docs.artisanpackui.dev/documentation/react/laravel-inertia)
 - [AI Components](https://docs.artisanpackui.dev/documentation/react/components/ai)
 - [Server Rendering](https://docs.artisanpackui.dev/documentation/react/server-rendering)
-- [Upgrading from 1.x](https://docs.artisanpackui.dev/documentation/react/upgrading)
+- [Upgrading](https://docs.artisanpackui.dev/documentation/react/upgrading)
 
 ## Development
 

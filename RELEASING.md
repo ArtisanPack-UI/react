@@ -20,7 +20,8 @@ Both packages are **linked** in Changesets config: packages released together sh
 
 - **Trusted publishers** must be configured on npmjs.com for each package (see [npm docs](https://docs.npmjs.com/trusted-publishers)). Each package needs trusted publisher entries for both `ci.yml` and `snapshot.yml` workflows.
 - The npm organization `@artisanpack-ui` must exist on npmjs.com
-- All packages have `publishConfig.access: "public"` and `publishConfig.provenance: true`
+- All packages have `publishConfig.access: "public"` and `publishConfig.provenance: true`, and a `repository` field whose `url` is this repo (npm refuses a provenance attestation that doesn't match it)
+- Both publishing workflows (`ci.yml`'s Release job and `snapshot.yml`) have `id-token: write`, which provenance needs
 
 ---
 
@@ -120,7 +121,7 @@ This shows which packages have pending changesets and what version bumps are que
 ### Preview version bumps locally (dry run)
 
 ```bash
-npx changeset version
+npm run version-packages
 ```
 
 This updates package.json versions and CHANGELOGs locally. You can inspect the changes and then `git restore .` to revert if you were just checking.
@@ -130,7 +131,7 @@ This updates package.json versions and CHANGELOGs locally. You can inspect the c
 | Script | Command | What it does |
 |--------|---------|-------------|
 | `npm run changeset` | `changeset` | Interactive CLI to add a new changeset |
-| `npm run version-packages` | `changeset version` | Apply pending changesets (bump versions, update changelogs) |
+| `npm run version-packages` | `changeset version && node scripts/root-changelog.mjs` | Apply pending changesets (bump versions, update the package changelogs and the root `CHANGELOG.md`) |
 | `npm run release` | `changeset publish` | Publish all changed packages to npm |
 
 ---
@@ -143,6 +144,8 @@ Changelogs are auto-generated per package from changeset descriptions. We use `@
 - Author attribution
 
 Changelog files are created/updated at `packages/<name>/CHANGELOG.md` when the "Version Packages" PR is created.
+
+The root `CHANGELOG.md` combines them, one section per version with a subsection per package, and is the file the docs site imports. The release job versions with `npm run version-packages`, which runs `changeset version` and then `node scripts/root-changelog.mjs` to rebuild it, so the "Version Packages" PR updates all three files. If you run `npx changeset version` by hand, run the script afterwards (`node scripts/root-changelog.mjs --check` reports whether it's current). The hand-written history for 1.0.1 and earlier, below the marker comment, is kept as it is.
 
 ---
 
@@ -190,4 +193,4 @@ When both packages are in a release, they're bumped to the same version, taking 
 ### Provenance attestation fails
 
 - Ensure the workflow has `id-token: write` permission
-- Provenance only works in GitHub Actions, not from local machines
+- Provenance only works in GitHub Actions, not from local machines. `publishConfig.provenance` is on, so an emergency publish from your machine needs `npm publish --provenance=false`

@@ -67,6 +67,8 @@ For a locale the package doesn't ship, start from `en.json` and translate its va
 
 A label prop always wins over the catalogue, whatever the locale. `<Dialog closeLabel="Dismiss">` keeps "Dismiss" under a Spanish provider. Use the props for one-off wording and the catalogue for the language.
 
+Components added in 2.2 take a `strings` object instead of separate label props, such as `<SaveStatus strings={{ saved: 'Stored' }} />`. Each key you pass wins over the catalogue, and the keys you leave out still come from it. Some components export their defaults through a translator, such as `chartStrings`, `filterChipStrings` and `dashboardGridStrings` (see [Hooks and Utilities](utilities.md)).
+
 ## Placeholders and plurals
 
 Strings fill `{name}` placeholders, such as `{count}`. Strings with plural forms separate them with `|`, one per CLDR plural category the locale uses, in the order zero, one, two, few, many, other. English has two forms, Japanese one, Arabic six:
@@ -79,9 +81,16 @@ Strings fill `{name}` placeholders, such as `{count}`. Strings with plural forms
 
 The form is picked with `Intl.PluralRules` for the provider's locale. When a translation has a different number of forms than the locale's categories, `one` takes the first form and every other count the last.
 
-## Dates
+## Dates and numbers
 
-`DatePicker` and `Calendar` format dates in the provider's locale unless given their own `locale` prop.
+These components format dates, times and numbers in the provider's locale unless given their own `locale` prop:
+
+- `DatePicker` and `Calendar`
+- `Chart`, `FunnelChart` and `GeoMap` (axis labels, values, tooltips and tables)
+- `GlobalBar` (the date range)
+- `SaveStatus`, `LiveIndicator` and `EventLog` (relative times and counts)
+
+Without a provider or a `locale` prop, most use the runtime's default locale (GlobalBar uses `en-US`), which can differ between the server and the browser. When you render on the server, set the locale on the provider so both format the same way.
 
 ## Translating your own text
 
