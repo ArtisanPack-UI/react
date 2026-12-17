@@ -60,3 +60,12 @@ export type {
   ToastAPI,
   ToastMessageProps,
 } from './ToastProvider/ToastProvider';
+export { Announcer } from './Announcer/Announcer';
+export type {
+  AnnouncerProps,
+  AnnouncerPart,
+  AnnouncerListen,
+  AnnounceFunction,
+} from './Announcer/Announcer';
+export { announceFrom } from '@artisanpack-ui/behavior';
+export type { AnnouncerPoliteness } from '@artisanpack-ui/behavior';

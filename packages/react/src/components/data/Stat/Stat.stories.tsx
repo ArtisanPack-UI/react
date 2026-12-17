@@ -1,4 +1,6 @@
+import { formatDelta, formatNumber } from '@artisanpack-ui/behavior';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect, useState } from 'react';
 import { Stat } from './Stat';
 
 const meta: Meta<typeof Stat> = {
@@ -16,6 +18,8 @@ const meta: Meta<typeof Stat> = {
   argTypes: {
     size: { control: 'select', options: ['sm', 'md', 'lg'] },
     trend: { control: 'select', options: [undefined, 'up', 'down', 'flat'] },
+    sentiment: { control: 'select', options: [undefined, 'positive', 'negative', 'neutral'] },
+    deltaState: { control: 'select', options: ['value', 'new', 'missing'] },
     color: {
       control: 'select',
       options: ['primary', 'secondary', 'accent', 'neutral', 'success', 'warning', 'error', 'info'],
@@ -79,4 +83,62 @@ export const SizesAndBare: Story = {
       />
     </div>
   ),
+};
+
+/** trend sets the arrow and sentiment the color: bounce rate going down is positive. */
+export const SentimentNewAndMissing: Story = {
+  render: () => {
+    const bounce = formatDelta(0.413, 0.439, { kind: 'points', goodWhen: 'down' });
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 16 }}>
+        <Stat
+          label="Visitors"
+          value="18,240"
+          delta="12.4%"
+          trend="up"
+          description="vs previous 28 days"
+        />
+        <Stat
+          label="Bounce rate"
+          value="41.3%"
+          delta={bounce.text}
+          trend={bounce.trend ?? undefined}
+          sentiment={bounce.sentiment}
+          description="vs previous 28 days"
+        />
+        <Stat
+          label="Goal completions"
+          value="312"
+          deltaState="new"
+          description="vs previous 28 days"
+        />
+        <Stat
+          label="Scroll depth"
+          value="62%"
+          deltaState="missing"
+          description="vs previous 28 days"
+        />
+      </div>
+    );
+  },
+};
+
+function LiveStat() {
+  const [visitors, setVisitors] = useState(37);
+  useEffect(() => {
+    const timer = setInterval(
+      () => setVisitors((count) => Math.max(0, count + Math.round(Math.random() * 40 - 20))),
+      2000,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  return <Stat label="Visitors right now" value={formatNumber(visitors)} live bare />;
+}
+
+/**
+ * live keeps the value's box at its widest and crossfades a new number in
+ * place, instantly under reduced motion. It announces nothing.
+ */
+export const Live: Story = {
+  render: () => <LiveStat />,
 };

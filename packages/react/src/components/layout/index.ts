@@ -128,3 +128,14 @@ export type {
   UserMenuTheme,
   UserMenuPart,
 } from './UserMenu/UserMenu';
+export { ReportShell } from './ReportShell/ReportShell';
+export type {
+  ReportShellProps,
+  ReportShellPart,
+  ReportShellState,
+  ReportShellGroup,
+  ReportShellLinkProps,
+  ReportPage,
+  ReportPageGroup,
+  ReportNavigation,
+} from './ReportShell/ReportShell';

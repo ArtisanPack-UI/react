@@ -54,6 +54,7 @@ export type {
   DatePickerPart,
   DatePickerSize,
   DatePickerValue,
+  DatePickerSelecting,
 } from './DatePicker/DatePicker';
 
 export { CodeEditor } from './CodeEditor/CodeEditor';

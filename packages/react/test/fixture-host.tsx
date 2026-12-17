@@ -36,6 +36,7 @@ import { Loading } from '../src/components/feedback/Loading/Loading';
 import { Skeleton } from '../src/components/feedback/Skeleton/Skeleton';
 import { EmptyState } from '../src/components/feedback/EmptyState/EmptyState';
 import { ErrorState } from '../src/components/feedback/ErrorState/ErrorState';
+import { Announcer } from '../src/components/feedback/Announcer/Announcer';
 import { Progress } from '../src/components/data/Progress/Progress';
 import { ProgressRadial } from '../src/components/data/ProgressRadial/ProgressRadial';
 import { Card } from '../src/components/layout/Card/Card';
@@ -52,8 +53,10 @@ import { Link } from '../src/components/navigation/Link/Link';
 import { Pagination } from '../src/components/navigation/Pagination/Pagination';
 import { Steps } from '../src/components/navigation/Steps/Steps';
 import { Spotlight } from '../src/components/navigation/Spotlight/Spotlight';
+import { GlobalBar } from '../src/components/navigation/GlobalBar/GlobalBar';
 import { Accordion } from '../src/components/layout/Accordion/Accordion';
 import { AppShell } from '../src/components/layout/AppShell/AppShell';
+import { ReportShell } from '../src/components/layout/ReportShell/ReportShell';
 import { Collapse } from '../src/components/layout/Collapse/Collapse';
 import { Divider } from '../src/components/layout/Divider/Divider';
 import { Grid } from '../src/components/layout/Grid/Grid';
@@ -73,6 +76,7 @@ import { Timeline } from '../src/components/data/Timeline/Timeline';
 import { Diff } from '../src/components/data/Diff/Diff';
 import { Chart } from '../src/components/data/Chart/Chart';
 import { FunnelChart } from '../src/components/data/FunnelChart/FunnelChart';
+import { GeoMap } from '../src/components/data/GeoMap/GeoMap';
 import { Calendar } from '../src/components/data/Calendar/Calendar';
 import { Carousel } from '../src/components/data/Carousel/Carousel';
 import { Code } from '../src/components/data/Code/Code';
@@ -119,6 +123,7 @@ registerReactHost({
   Skeleton,
   EmptyState,
   ErrorState,
+  Announcer,
   Textarea,
   Password,
   Pin,
@@ -133,11 +138,13 @@ registerReactHost({
   ColorPicker,
   File,
   Spotlight,
+  GlobalBar,
   Signature,
   RichTextEditor,
   CodeEditor,
   Accordion,
   AppShell,
+  ReportShell,
   Collapse,
   Divider,
   Grid,
@@ -150,6 +157,7 @@ registerReactHost({
   Diff,
   Chart,
   FunnelChart,
+  GeoMap,
   Calendar,
   Carousel,
   Code,

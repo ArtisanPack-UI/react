@@ -73,3 +73,11 @@ export type {
 // component's item; Spotlight's is SpotlightResult.
 export { SpotlightSearch } from './SpotlightSearch/SpotlightSearch';
 export type { SpotlightSearchProps, SpotlightItem } from './SpotlightSearch/SpotlightSearch';
+export { GlobalBar } from './GlobalBar/GlobalBar';
+export type {
+  GlobalBarProps,
+  GlobalBarPart,
+  GlobalBarMode,
+  GlobalBarStrings,
+  GlobalBarLinkCopy,
+} from './GlobalBar/GlobalBar';

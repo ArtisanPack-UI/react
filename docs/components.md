@@ -115,12 +115,13 @@ All in `/form`.
 | ------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
 | [Badge](https://docs.artisanpackui.dev/documentation/design-system/components/badge)              | `/data`           |                                                |
 | [Avatar](https://docs.artisanpackui.dev/documentation/design-system/components/avatar)            | `/data`           | `AvatarGroup`, `avatarInitials`, `avatarColor` |
-| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)                | `/data`           |                                                |
+| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)                | `/data`           | `formatNumber`, `formatDelta`, `formatShare`   |
 | [KpiCard](https://docs.artisanpackui.dev/documentation/design-system/components/kpi-card)         | `/data`           |                                                |
 | [Sparkline](https://docs.artisanpackui.dev/documentation/design-system/components/sparkline)      | `/data`           |                                                |
 | [Table](https://docs.artisanpackui.dev/documentation/design-system/components/table)              | `/data`           | `tableValue`                                   |
 | [Chart](https://docs.artisanpackui.dev/documentation/design-system/components/chart)              | `/data`, `/chart` |                                                |
 | [FunnelChart](https://docs.artisanpackui.dev/documentation/design-system/components/funnel-chart) | `/data`           |                                                |
+| [GeoMap](https://docs.artisanpackui.dev/documentation/design-system/components/geo-map)           | `/data`           |                                                |
 | [Timeline](https://docs.artisanpackui.dev/documentation/design-system/components/timeline)        | `/data`           | `TimelineItem`                                 |
 | [ListItem](https://docs.artisanpackui.dev/documentation/design-system/components/list-item)       | `/layout`         | `List`                                         |
 | [Calendar](https://docs.artisanpackui.dev/documentation/design-system/components/calendar)        | `/data`           |                                                |
@@ -137,6 +138,7 @@ All in `/form`.
 | [Skeleton](https://docs.artisanpackui.dev/documentation/design-system/components/skeleton)              | `/feedback` |                                     |
 | [EmptyState](https://docs.artisanpackui.dev/documentation/design-system/components/empty-state)         | `/feedback` |                                     |
 | [ErrorState](https://docs.artisanpackui.dev/documentation/design-system/components/error-state)         | `/feedback` |                                     |
+| [Announcer](https://docs.artisanpackui.dev/documentation/design-system/components/announcer)            | `/feedback` | `announceFrom`                      |
 
 ## Overlays
 
@@ -160,6 +162,9 @@ All in `/form`.
 | [Steps](https://docs.artisanpackui.dev/documentation/design-system/components/steps)             | `/navigation` | `Step`                                              |
 | [Pagination](https://docs.artisanpackui.dev/documentation/design-system/components/pagination)   | `/navigation` | `paginationRange`                                   |
 | [Breadcrumbs](https://docs.artisanpackui.dev/documentation/design-system/components/breadcrumbs) | `/navigation` | `BreadcrumbsItem`                                   |
+| [GlobalBar](https://docs.artisanpackui.dev/documentation/design-system/components/global-bar)    | `/navigation` |                                                     |
+
+**GlobalBar security:** the report state comes from the URL and the client, so treat it as untrusted on the server. Validate dimensions and operators against your registered dimensions and map dimensions to columns through that registry, authorize `site` against the user's sites, accept only known IANA time zones, and cap the number of filters and values.
 
 ## Disclosure
 
@@ -174,13 +179,14 @@ All in `/layout`.
 
 All in `/layout`.
 
-| Component                                                                                       |
-| ----------------------------------------------------------------------------------------------- |
-| [AppShell](https://docs.artisanpackui.dev/documentation/design-system/components/app-shell)     |
-| [PageHeader](https://docs.artisanpackui.dev/documentation/design-system/components/page-header) |
-| [Card](https://docs.artisanpackui.dev/documentation/design-system/components/card)              |
-| [Grid](https://docs.artisanpackui.dev/documentation/design-system/components/grid)              |
-| [Stack](https://docs.artisanpackui.dev/documentation/design-system/components/stack)            |
+| Component                                                                                         |
+| ------------------------------------------------------------------------------------------------- |
+| [AppShell](https://docs.artisanpackui.dev/documentation/design-system/components/app-shell)       |
+| [ReportShell](https://docs.artisanpackui.dev/documentation/design-system/components/report-shell) |
+| [PageHeader](https://docs.artisanpackui.dev/documentation/design-system/components/page-header)   |
+| [Card](https://docs.artisanpackui.dev/documentation/design-system/components/card)                |
+| [Grid](https://docs.artisanpackui.dev/documentation/design-system/components/grid)                |
+| [Stack](https://docs.artisanpackui.dev/documentation/design-system/components/stack)              |
 
 ## Media
 
