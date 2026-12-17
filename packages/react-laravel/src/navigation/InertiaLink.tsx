@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/react';
 import type { ButtonColor, ButtonSize, ButtonVariant } from '@artisanpack-ui/react/form';
 import { Loading } from '@artisanpack-ui/react/feedback';
 
-import { isSafeInertiaHref } from '../internal/url';
+import { isPlainHref, isSafeInertiaHref } from '../internal/url';
 
 /**
  * The colors {@link InertiaLink} takes with `asButton`: a design-system
@@ -72,10 +72,9 @@ const VISIT_PROPS = [
   'pageProps',
 ] as const;
 
-/** Whether Inertia's `href` (a URL, or a `{ url, method }` pair) is allowed. */
-function allowsHref(href: InertiaLinkProps['href']): boolean {
-  const url = typeof href === 'object' && href !== null ? href.url : href;
-  return url === undefined || isSafeInertiaHref(url);
+/** The URL of Inertia's `href` (a URL, or a `{ url, method }` pair). */
+function urlOf(href: InertiaLinkProps['href']): string | undefined {
+  return typeof href === 'object' && href !== null ? href.url : href;
 }
 
 /** The props with Inertia's visit options removed, for a plain anchor. */
@@ -107,8 +106,10 @@ function buttonStyle(
  * `@artisanpack-ui/css`. Without it, it's a plain link.
  *
  * Only relative, http, https, mailto, tel and sms URLs are used: with any
- * other `href` (`javascript:`) it renders an anchor without one, which
- * doesn't navigate.
+ * other `href` (`javascript:`), or one Inertia would rewrite into another
+ * scheme or can't parse, it renders an anchor without one, which doesn't
+ * navigate. A mailto, tel or sms `href` renders a plain anchor, without
+ * Inertia, so the browser opens the mail, phone or messaging app.
  *
  * @see {@link InertiaLinkProps} for available props
  *
@@ -147,12 +148,19 @@ export const InertiaLink = forwardRef<HTMLAnchorElement, InertiaLinkProps>(
     ref,
   ) => {
     // A dropped href renders an `<a>` without one: no navigation, and none of
-    // Inertia's visit options reach the DOM.
-    const allowed = allowsHref(href);
-    const Anchor = (allowed ? Link : 'a') as typeof Link;
-    const target = allowed
-      ? { href, ...rest }
-      : (anchorProps(rest) as Omit<ComponentProps<typeof Link>, 'ref'>);
+    // Inertia's visit options reach the DOM. A mailto, tel or sms href renders
+    // a plain `<a>` with it, since Inertia can't visit it.
+    const url = urlOf(href);
+    const allowed = url === undefined || isSafeInertiaHref(url);
+    const plain = allowed && url !== undefined && isPlainHref(url);
+    const Anchor = (allowed && !plain ? Link : 'a') as typeof Link;
+    const target =
+      allowed && !plain
+        ? { href, ...rest }
+        : ({ ...anchorProps(rest), href: plain ? url : undefined } as Omit<
+            ComponentProps<typeof Link>,
+            'ref'
+          >);
 
     const handleClick = (event: MouseEvent<Element>) => {
       if (loading) {

@@ -1,3 +1,4 @@
+import { mergeDataIntoQueryString } from '@inertiajs/core';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { InertiaBreadcrumbs } from '../../navigation/InertiaBreadcrumbs';
@@ -13,7 +14,12 @@ vi.mock('@inertiajs/react', () => ({
       href: string;
       [key: string]: unknown;
     }) => (
-      <a href={href} data-testid={`inertia-link-${href}`} {...rest}>
+      // Renders the href as Inertia's real Link does.
+      <a
+        href={mergeDataIntoQueryString('get', href, {})[0]}
+        data-testid={`inertia-link-${href}`}
+        {...rest}
+      >
         {children}
       </a>
     ),
@@ -69,6 +75,9 @@ describe('InertiaBreadcrumbs', () => {
     'java\nscript:alert(1)',
     'data:text/html,x',
     'foo/../javascript:alert(1)',
+    'https:/javascript:alert(1)',
+    ' https://evil.com/javascript:alert(1)',
+    'https://exa mple.com',
   ])('renders an item with an unsafe href (%j) as text, not a link', (href) => {
     render(<InertiaBreadcrumbs items={[{ label: 'Bad', href }, { label: 'Current' }]} />);
     expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();
@@ -84,4 +93,16 @@ describe('InertiaBreadcrumbs', () => {
     );
     expect(screen.getByTestId('inertia-link-https://example.com')).toBeInTheDocument();
   });
+
+  it.each(['mailto:a@example.com', 'tel:+15551234', 'sms:+15551234', 'sms:xjavascript:alert(1)'])(
+    "renders %j as a plain anchor, not Inertia's Link",
+    (href) => {
+      render(<InertiaBreadcrumbs items={[{ label: 'Contact', href }, { label: 'Current' }]} />);
+      expect(screen.queryByTestId(`inertia-link-${href}`)).not.toBeInTheDocument();
+      const anchor = screen.getByRole('link', { name: 'Contact' });
+      expect(anchor).toHaveAttribute('href', href);
+      expect(anchor).toHaveAttribute('data-part', 'link');
+      expect(document.querySelector('[href^="javascript" i]')).toBeNull();
+    },
+  );
 });

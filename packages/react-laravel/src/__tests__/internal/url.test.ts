@@ -1,6 +1,6 @@
 import { mergeDataIntoQueryString } from '@inertiajs/core';
-import { describe, expect, it } from 'vitest';
-import { isSafeHref, isSafeInertiaHref, safeHref } from '../../internal/url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isPlainHref, isSafeHref, isSafeInertiaHref, safeHref } from '../../internal/url';
 
 const UNSAFE = [
   'javascript:alert(1)',
@@ -15,6 +15,34 @@ const UNSAFE = [
   'foo/..\\javascript:alert(1)',
   ' foo/../javascript:alert(1)',
   'foo/%2e%2e/javascript:alert(1)',
+  // An http(s) URL without `//host` is resolved against the page too, so
+  // Inertia can render it without its first character, or throws.
+  'https:/javascript:alert(1)',
+  'http:/javascript:alert(1)',
+  'HTTPS:/javascript:alert(1)',
+  'https:javascript:alert(1)',
+  'http:javascript:alert(1)',
+  'https:foo/../javascript:alert(1)',
+  'https:\\x/javascript:alert(1)',
+  'https:\\\\x/javascript:alert(1)',
+  'https:\\javascript:alert(1)',
+  'https:/\tjavascript:alert(1)',
+  'https:/%6aavascript:alert(1)',
+  ' https://evil.com/javascript:alert(1)',
+  '\nhttps://evil.com/javascript:alert(1)',
+  'ht\ttps://evil.com/javascript:alert(1)',
+  '\\\\evil.com/javascript:alert(1)',
+  '.\\javascript:alert(1)',
+  // Inertia renders these paths as the off-site `//evil.com`.
+  '/.//evil.com',
+  './/evil.com',
+  '..//evil.com',
+  'a/..///evil.com',
+  '/%2e%2e//evil.com',
+  // Malformed: Inertia's Link throws during render.
+  'https://exa mple.com',
+  'http://[bad',
+  '//[bad',
 ];
 
 const SAFE = [
@@ -32,6 +60,42 @@ const SAFE = [
   '?page=2',
   '//cdn.example.com',
   '%6aavascript:x',
+  'HTTPS://example.com/a?b#c',
+  '//example.com',
+  '/\\/evil.com',
+  '.',
+  '..',
+  'x?javascript:y',
+  '#?javascript:y',
+  'mailto:a@example.com?subject=Hi',
+  ' tel:+1555',
+  '\u0000tel:xjavascript:alert(1)',
+  '%74el:xjavascript:alert(1)',
+];
+
+/**
+ * Inertia renders an opaque path as a relative one, without its first
+ * character (`tel:xjavascript:x` as `javascript:x`), so mailto, tel and sms
+ * hrefs never go through it: the wrappers render them as written, a plain
+ * anchor the browser opens as a mailto, tel or sms URL.
+ */
+const PLAIN_REWRITTEN_BY_INERTIA = [
+  'tel:xjavascript:alert(1)',
+  'mailto:xjavascript:alert(1)',
+  'sms:xjavascript:alert(1)',
+  'TEL:Xjavascript:alert(1)',
+  'tel:xdata:text/html,x',
+  '\ntel:xjavascript:alert(1)',
+  'mailto:a@example.com',
+];
+
+/** Pages the agreement test renders from: Inertia resolves hrefs against the current URL. */
+const BASES = [
+  'http://localhost/',
+  'https://localhost/',
+  'https://app.test/admin/users',
+  'http://app.test/a/b/',
+  'https://app.test/a/b/c/d',
 ];
 
 describe('isSafeInertiaHref', () => {
@@ -45,11 +109,61 @@ describe('isSafeInertiaHref', () => {
     expect(safeHref(href)).toBe(href);
   });
 
-  // The check mirrors Inertia's own rewrite: whatever it keeps renders, as
-  // Inertia's Link would from the site root, as an allowed href.
-  it.each([...UNSAFE, ...SAFE])('agrees with how Inertia renders %j', (href) => {
-    window.history.replaceState(null, '', '/');
-    const [rendered] = mergeDataIntoQueryString('get', href, {});
-    if (isSafeInertiaHref(href)) expect(isSafeHref(rendered)).toBe(true);
+  it.each([...PLAIN_REWRITTEN_BY_INERTIA, 'tel:+1555', 'SMS:+1555', ' tel:+1555'])(
+    'renders %j without Inertia',
+    (href) => {
+      expect(isPlainHref(href)).toBe(true);
+      expect(isSafeInertiaHref(href)).toBe(true);
+    },
+  );
+
+  it.each(['/users', 'https://example.com', 'javascript:alert(1)', ''])(
+    'renders %j through Inertia (when allowed)',
+    (href) => {
+      expect(isPlainHref(href)).toBe(false);
+    },
+  );
+});
+
+// The check mirrors Inertia's own rewrite (its real mergeDataIntoQueryString,
+// which resolves against `window.location`): every href the wrappers hand to
+// Inertia parses and renders as an allowed href on its own host, from any page.
+describe.each(BASES)('agrees with how Inertia renders from %s', (base) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
+
+  it.each([...UNSAFE, ...SAFE])('%j', (href) => {
+    vi.stubGlobal('window', { location: { toString: () => base } });
+    if (!isSafeInertiaHref(href) || isPlainHref(href)) return;
+    const [rendered] = mergeDataIntoQueryString('get', href, {});
+    expect(isSafeHref(rendered)).toBe(true);
+    if (rendered.startsWith('//')) expect(href).toMatch(/^\/\/[^/]/);
+  });
+});
+
+// Guards the lists above: from at least one page, Inertia really rewrites each
+// case into a script or off-site href, or throws; and it rewrites each plain
+// href (mailto, tel, sms) into something else, which is why those skip it.
+describe('the rewrite cases', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([...UNSAFE.filter((href) => isSafeHref(href)), ...PLAIN_REWRITTEN_BY_INERTIA])(
+    '%j is unsafe or broken from some page',
+    (href) => {
+      const unsafe = BASES.some((base) => {
+        vi.stubGlobal('window', { location: { toString: () => base } });
+        try {
+          const [rendered] = mergeDataIntoQueryString('get', href, {});
+          if (isPlainHref(href)) return rendered !== href;
+          return !isSafeHref(rendered) || rendered.startsWith('//');
+        } catch {
+          return true;
+        }
+      });
+      expect(unsafe).toBe(true);
+    },
+  );
 });
