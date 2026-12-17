@@ -173,7 +173,12 @@ export interface ChartProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
   notation?: ChartNotation;
   /** BCP 47 locale for numbers and dates. */
   locale?: string;
-  /** Line, area and vertical bars: label every nth category on the x axis. */
+  /**
+   * Line, area and vertical bars: label every nth category on the x axis,
+   * such as 7 for weekly labels on a daily axis. The first and last are
+   * always labeled. Unset, the axis keeps every label that fits its width
+   * (D-087). Tooltips and the table keep every category either way.
+   */
   labelEvery?: number;
   /** The plot's viewBox width. @defaultValue `520` */
   width?: number;

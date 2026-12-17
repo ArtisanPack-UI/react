@@ -72,28 +72,30 @@ On form fields, every other native attribute (`name`, `autoComplete`, `aria-*`, 
 
 All in `/form`.
 
-| Component                                                                                                     | Also exported                         |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| [Form](https://docs.artisanpackui.dev/documentation/design-system/components/form)                            |                                       |
-| [Fieldset](https://docs.artisanpackui.dev/documentation/design-system/components/fieldset)                    |                                       |
-| [Input](https://docs.artisanpackui.dev/documentation/design-system/components/input)                          |                                       |
-| [LockedField](https://docs.artisanpackui.dev/documentation/design-system/components/locked-field)             |                                       |
-| [Password](https://docs.artisanpackui.dev/documentation/design-system/components/password)                    | `passwordStrength`, `PASSWORD_LABELS` |
-| [Pin](https://docs.artisanpackui.dev/documentation/design-system/components/pin)                              |                                       |
-| [Textarea](https://docs.artisanpackui.dev/documentation/design-system/components/textarea)                    |                                       |
-| [Select](https://docs.artisanpackui.dev/documentation/design-system/components/select)                        |                                       |
-| [Combobox](https://docs.artisanpackui.dev/documentation/design-system/components/combobox)                    |                                       |
-| [Checkbox](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox)                    |                                       |
-| [CheckboxGroup](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox-group)         |                                       |
-| [RadioGroup](https://docs.artisanpackui.dev/documentation/design-system/components/radio-group)               |                                       |
-| [Toggle](https://docs.artisanpackui.dev/documentation/design-system/components/toggle)                        |                                       |
-| [Range](https://docs.artisanpackui.dev/documentation/design-system/components/range)                          |                                       |
-| [Rating](https://docs.artisanpackui.dev/documentation/design-system/components/rating)                        |                                       |
-| [ColorPicker](https://docs.artisanpackui.dev/documentation/design-system/components/color-picker)             |                                       |
-| [DatePicker](https://docs.artisanpackui.dev/documentation/design-system/components/date-picker)               |                                       |
-| [File](https://docs.artisanpackui.dev/documentation/design-system/components/file)                            | `formatFileSize`                      |
-| [Signature](https://docs.artisanpackui.dev/documentation/design-system/components/signature)                  |                                       |
-| [ValidationSummary](https://docs.artisanpackui.dev/documentation/design-system/components/validation-summary) |                                       |
+| Component                                                                                                     | Also exported                            |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| [Form](https://docs.artisanpackui.dev/documentation/design-system/components/form)                            |                                          |
+| [Fieldset](https://docs.artisanpackui.dev/documentation/design-system/components/fieldset)                    |                                          |
+| [Input](https://docs.artisanpackui.dev/documentation/design-system/components/input)                          |                                          |
+| [LockedField](https://docs.artisanpackui.dev/documentation/design-system/components/locked-field)             |                                          |
+| [Password](https://docs.artisanpackui.dev/documentation/design-system/components/password)                    | `passwordStrength`, `PASSWORD_LABELS`    |
+| [Pin](https://docs.artisanpackui.dev/documentation/design-system/components/pin)                              |                                          |
+| [Textarea](https://docs.artisanpackui.dev/documentation/design-system/components/textarea)                    |                                          |
+| [Select](https://docs.artisanpackui.dev/documentation/design-system/components/select)                        |                                          |
+| [Combobox](https://docs.artisanpackui.dev/documentation/design-system/components/combobox)                    |                                          |
+| [ConditionBuilder](https://docs.artisanpackui.dev/documentation/design-system/components/condition-builder)   | `conditionBuilderStrings`                |
+| [FilterChip](https://docs.artisanpackui.dev/documentation/design-system/components/filter-chip)               | `filterChipLabels`, `FILTER_CHIP_LABELS` |
+| [Checkbox](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox)                    |                                          |
+| [CheckboxGroup](https://docs.artisanpackui.dev/documentation/design-system/components/checkbox-group)         |                                          |
+| [RadioGroup](https://docs.artisanpackui.dev/documentation/design-system/components/radio-group)               |                                          |
+| [Toggle](https://docs.artisanpackui.dev/documentation/design-system/components/toggle)                        |                                          |
+| [Range](https://docs.artisanpackui.dev/documentation/design-system/components/range)                          |                                          |
+| [Rating](https://docs.artisanpackui.dev/documentation/design-system/components/rating)                        |                                          |
+| [ColorPicker](https://docs.artisanpackui.dev/documentation/design-system/components/color-picker)             |                                          |
+| [DatePicker](https://docs.artisanpackui.dev/documentation/design-system/components/date-picker)               |                                          |
+| [File](https://docs.artisanpackui.dev/documentation/design-system/components/file)                            | `formatFileSize`                         |
+| [Signature](https://docs.artisanpackui.dev/documentation/design-system/components/signature)                  |                                          |
+| [ValidationSummary](https://docs.artisanpackui.dev/documentation/design-system/components/validation-summary) |                                          |
 
 **LockedField security:** the lock is presentation only. The server must still refuse a change to a setting the config fixes, whatever the form sends.
 
@@ -193,15 +195,17 @@ All in `/layout`.
 
 All in `/layout`.
 
-| Component                                                                                         |
-| ------------------------------------------------------------------------------------------------- |
-| [AppShell](https://docs.artisanpackui.dev/documentation/design-system/components/app-shell)       |
-| [ReportShell](https://docs.artisanpackui.dev/documentation/design-system/components/report-shell) |
-| [PageHeader](https://docs.artisanpackui.dev/documentation/design-system/components/page-header)   |
-| [Card](https://docs.artisanpackui.dev/documentation/design-system/components/card)                |
-| [WidgetFrame](https://docs.artisanpackui.dev/documentation/design-system/components/widget-frame) |
-| [Grid](https://docs.artisanpackui.dev/documentation/design-system/components/grid)                |
-| [Stack](https://docs.artisanpackui.dev/documentation/design-system/components/stack)              |
+| Component                                                                                                 |
+| --------------------------------------------------------------------------------------------------------- |
+| [AppShell](https://docs.artisanpackui.dev/documentation/design-system/components/app-shell)               |
+| [ReportShell](https://docs.artisanpackui.dev/documentation/design-system/components/report-shell)         |
+| [PageHeader](https://docs.artisanpackui.dev/documentation/design-system/components/page-header)           |
+| [Card](https://docs.artisanpackui.dev/documentation/design-system/components/card)                        |
+| [WidgetFrame](https://docs.artisanpackui.dev/documentation/design-system/components/widget-frame)         |
+| [DashboardGrid](https://docs.artisanpackui.dev/documentation/design-system/components/dashboard-grid)     |
+| [DashboardWidget](https://docs.artisanpackui.dev/documentation/design-system/components/dashboard-widget) |
+| [Grid](https://docs.artisanpackui.dev/documentation/design-system/components/grid)                        |
+| [Stack](https://docs.artisanpackui.dev/documentation/design-system/components/stack)                      |
 
 ## Media
 

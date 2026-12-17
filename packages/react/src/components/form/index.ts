@@ -179,6 +179,26 @@ export type {
   ValidationSummaryErrors,
 } from './ValidationSummary/ValidationSummary';
 
+export {
+  ConditionBuilder,
+  conditionBuilderStrings,
+  type ConditionBuilderProps,
+  type ConditionBuilderSize,
+  type ConditionBuilderStrings,
+  type ConditionBuilderPart,
+} from './ConditionBuilder/ConditionBuilder';
+
+export {
+  FilterChip,
+  FILTER_CHIP_LABELS,
+  filterChipLabels,
+  type FilterChipProps,
+  type FilterChipPart,
+  type FilterChipPlacement,
+  type FilterChipSize,
+  type FilterChipStrings,
+} from './FilterChip/FilterChip';
+
 // Icon registry: Button, Input and Select resolve icon names through it.
 export {
   isSafeIconBody,

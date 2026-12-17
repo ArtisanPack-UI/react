@@ -251,4 +251,64 @@ describe('Chart', () => {
       '2',
     ]);
   });
+  describe('x-axis labels on long category axes', () => {
+    const days = Array.from({ length: 28 }, (_, index) => `Dec ${index + 1}`);
+    const sessions = [{ name: 'Sessions', data: days.map((_, index) => 100 + index * 3) }];
+    const xLabels = (container: HTMLElement) =>
+      [
+        ...container.querySelectorAll(
+          'g[aria-hidden="true"] > text[data-part="axis"][text-anchor="middle"]',
+        ),
+      ].map((label) => label.textContent);
+
+    it('thins a 28-day axis to the labels that fit, always keeping the first and last', () => {
+      const { container } = render(
+        <Chart type="line" title="Daily sessions" labels={days} series={sessions} tabular />,
+      );
+      const shown = xLabels(container);
+      expect(shown.length).toBeGreaterThan(1);
+      expect(shown.length).toBeLessThan(days.length);
+      expect(shown[0]).toBe('Dec 1');
+      expect(shown.at(-1)).toBe('Dec 28');
+    });
+
+    it('labels every nth category with labelEvery', () => {
+      const { container } = render(
+        <Chart type="line" title="Daily sessions" labels={days} series={sessions} labelEvery={7} />,
+      );
+      expect(xLabels(container)).toEqual(['Dec 1', 'Dec 8', 'Dec 15', 'Dec 22', 'Dec 28']);
+    });
+
+    it('keeps every label with labelEvery 1 and on a short axis', () => {
+      const every = render(
+        <Chart type="line" title="Daily sessions" labels={days} series={sessions} labelEvery={1} />,
+      );
+      expect(xLabels(every.container)).toEqual(days);
+      const short = render(<Chart type="line" title="Weekly" labels={weeks} series={revenue} />);
+      expect(xLabels(short.container)).toEqual(weeks);
+    });
+
+    it('keeps every category in the marks, the tooltip and the table', () => {
+      const { container } = render(
+        <Chart
+          type="line"
+          title="Daily sessions"
+          labels={days}
+          series={sessions}
+          labelEvery={7}
+          tabular
+        />,
+      );
+      const marks = container.querySelectorAll('[data-part="mark"]');
+      expect(marks).toHaveLength(28);
+      expect(marks[1]!.getAttribute('aria-label')).toBe('Dec 2: 103');
+      fireEvent.focusIn(marks[1]!);
+      expect(container.querySelector('[data-part="tooltip"]')!.innerHTML).toContain(
+        '<strong>Dec 2</strong>',
+      );
+      const rows = container.querySelectorAll('table tbody tr');
+      expect(rows).toHaveLength(28);
+      expect(rows[1]!.querySelector('th, td')!.textContent).toBe('Dec 2');
+    });
+  });
 });

@@ -28,6 +28,20 @@ export { Card } from './Card/Card';
 export type { CardProps, CardSurface, CardPart } from './Card/Card';
 
 export { WidgetFrame } from './WidgetFrame/WidgetFrame';
+
+export { DashboardGrid } from './DashboardGrid/DashboardGrid';
+export type {
+  DashboardGridProps,
+  DashboardGridPart,
+  DashboardGridStrings,
+  DashboardItem,
+  DashboardLayout,
+  DashboardLayoutChange,
+  DashboardSize,
+} from './DashboardGrid/DashboardGrid';
+
+export { DashboardWidget } from './DashboardWidget/DashboardWidget';
+export type { DashboardWidgetProps, DashboardWidgetPart } from './DashboardWidget/DashboardWidget';
 export type {
   WidgetFrameProps,
   WidgetFrameSize,
