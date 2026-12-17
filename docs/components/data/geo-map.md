@@ -48,7 +48,7 @@ export function VisitorsByCountry() {
 | `value` | `unknown` | Required. The number. Anything that isn't a finite number is no value: the empty step, never zero.                               |
 | `label` | `string`  | Overrides the tile's name.                                                                                                       |
 
-Country names come from `Intl.DisplayNames` in `locale`, which defaults to the `TranslationProvider`'s locale. A region takes its name from `label`, or from the layout.
+Country names come from `Intl.DisplayNames` in `locale`, which defaults to the `TranslationProvider`'s locale. With neither set, country names are English, like the built-in strings, rather than the language of the server or browser, so a server-rendered map hydrates without a mismatch. A region takes its name from `label`, or from the layout.
 
 ### Layouts
 
@@ -138,7 +138,7 @@ export function RegionsUnavailable() {
 | `dimension`    | `string`                                | —                                  | What the tiles filter by, such as `Country`. Tiles with a value become buttons. Emitted as `data-dimension`. |
 | `selected`     | `readonly string[]`                     | —                                  | Codes already filtered on. Their tiles are `aria-pressed` and take the tab stop.                             |
 | `state`        | `'ready' \| 'unknown' \| 'unavailable'` | `'ready'`                          | `unknown` and `unavailable` grey the map with a message. Emitted as `data-state` when not `ready`.           |
-| `locale`       | `string`                                | the `TranslationProvider`'s locale | The locale for names and values. Laravel's `pt_BR` form is accepted.                                         |
+| `locale`       | `string`                                | the `TranslationProvider`'s locale | The locale for names and values. Laravel's `pt_BR` form is accepted. With no locale at all, country names are English.                                         |
 | `tabular`      | `boolean`                               | `false`                            | Shows the data as a table under the map.                                                                     |
 | `prefix`       | `string`                                | —                                  | Printed before every value, such as `$`.                                                                     |
 | `suffix`       | `string`                                | —                                  | Printed after every value.                                                                                   |

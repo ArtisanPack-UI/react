@@ -296,6 +296,13 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null): void {
   else if (ref) (ref as { current: T | null }).current = value;
 }
 
+/** The elements under `root` that match `selector` and belong to this chart, not a nested one. */
+function ownParts(root: HTMLElement, selector: string): Element[] {
+  return Array.from(root.querySelectorAll(selector)).filter(
+    (each) => each.closest('.apui-chart') === root,
+  );
+}
+
 /**
  * A bar, line, area, donut or heatmap chart. The ref points at the root `<div>`.
  *
@@ -435,19 +442,27 @@ export const Chart = forwardRef<HTMLDivElement, ChartProps>(
     // A Chart inside another (in its actions, say) must not fire the outer
     // chart's callbacks. Its own events come from its own root, and the outer
     // controller's events for a click or key inside the inner chart are
-    // ignored: the capture listener sees the input first and marks it foreign.
+    // ignored: the capture listener sees the input first and marks it foreign,
+    // and a bubble listener added after the controller's clears the mark once
+    // the controller has handled that same event. Tying the mark to the event
+    // (not to a microtask, which a browser runs between listeners) keeps it
+    // through the controller's listener. If something stops the event before
+    // it bubbles back to the root, a timer clears the mark by the next task.
     const foreign = useRef(false);
     useEffect(() => {
       const element = root.current;
       if (!element) return undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const release = () => {
+        clearTimeout(timer);
+        timer = undefined;
+        foreign.current = false;
+      };
       const capture = (event: Event) => {
         const owner = event.target instanceof Element ? event.target.closest('.apui-chart') : null;
+        release();
         foreign.current = owner !== null && owner !== element;
-        if (foreign.current) {
-          queueMicrotask(() => {
-            foreign.current = false;
-          });
-        }
+        if (foreign.current) timer = setTimeout(release, 0);
       };
       const own = (event: Event) => event.target === element && !foreign.current;
       const detailOf = <T,>(event: Event) => (event as CustomEvent<T>).detail;
@@ -466,9 +481,14 @@ export const Chart = forwardRef<HTMLDivElement, ChartProps>(
       element.addEventListener('annotation-select', annotation);
       element.addEventListener('anomaly-select', anomaly);
       element.addEventListener('mark-select', mark);
+      element.addEventListener('click', release);
+      element.addEventListener('keydown', release);
       return () => {
+        release();
         element.removeEventListener('click', capture, true);
         element.removeEventListener('keydown', capture, true);
+        element.removeEventListener('click', release);
+        element.removeEventListener('keydown', release);
         element.removeEventListener('annotation-select', annotation);
         element.removeEventListener('anomaly-select', anomaly);
         element.removeEventListener('mark-select', mark);
@@ -493,13 +513,12 @@ export const Chart = forwardRef<HTMLDivElement, ChartProps>(
       if (!element || appliedStops.current === stops) return;
       appliedStops.current = stops;
       const values = stops.split(',');
-      element
-        .querySelectorAll(':scope [data-scope="chart"][data-part="mark"]')
-        .forEach((each, position) => {
-          if (each.closest('.apui-chart') !== element) return;
-          const value = values[position];
-          if (value !== undefined) each.setAttribute('tabindex', value);
-        });
+      // Index the chart's own marks only: a chart nested in this one's
+      // actions comes first in the DOM and would shift the positions.
+      ownParts(element, '[data-scope="chart"][data-part="mark"]').forEach((each, position) => {
+        const value = values[position];
+        if (value !== undefined) each.setAttribute('tabindex', value);
+      });
     }, [stops]);
 
     // The controller copies a mark's tooltip when it opens it. When the data
@@ -519,7 +538,7 @@ export const Chart = forwardRef<HTMLDivElement, ChartProps>(
       const element = root.current;
       if (!element || shownTips.current === tips) return;
       shownTips.current = tips;
-      if (element.querySelector('[data-scope="chart"][data-state="active"]')) {
+      if (ownParts(element, '[data-scope="chart"][data-state="active"]').length > 0) {
         element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: false }));
       }
     }, [tips]);
@@ -557,6 +576,8 @@ export const Chart = forwardRef<HTMLDivElement, ChartProps>(
         {...rest}
         ref={setRoot}
         className={cx('apui-card apui-chart', classes.root, className)}
+        data-scope="chart"
+        data-part="root"
         data-type={shown}
         data-orientation={horizontal ? 'horizontal' : 'vertical'}
         data-dimension={geometry.dimension}

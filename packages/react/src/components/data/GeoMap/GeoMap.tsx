@@ -95,7 +95,7 @@ export interface GeoMapProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title
   selected?: readonly string[];
   /** `unknown` greys the map with "No location data"; `unavailable` with "Region not available" (G28). Emitted as `data-state`. @defaultValue `'ready'` */
   state?: GeoMapState;
-  /** The locale for names and values (Laravel's `pt_BR` form is accepted). Defaults to the translator's. */
+  /** The locale for names and values (Laravel's `pt_BR` form is accepted). Defaults to the translator's; with neither, country names are English and values use the built-in English form. */
   locale?: string;
   /** Shows the data as a table under the map. @defaultValue `false` */
   tabular?: boolean;
@@ -111,6 +111,48 @@ export interface GeoMapProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title
   onTileSelect?: (detail: GeoMapTileSelect) => void;
   /** Extra classes per part; `classes.root` merges with `className`. */
   classes?: PartClasses<GeoMapPart>;
+}
+
+/**
+ * Names countries in English when no locale is set, without changing how
+ * values are formatted. The behavior would otherwise ask `Intl.DisplayNames`
+ * for the runtime's default locale, so the server and each browser could name
+ * the same country differently (a hydration mismatch, and one language mixed
+ * into an English UI). A datum's own label, and a label from the app's
+ * `tiles`, still win.
+ */
+function withEnglishNames(
+  data: readonly GeoMapDatum[],
+  tiles: readonly GeoTileInput[] | undefined,
+): readonly GeoMapDatum[] {
+  let english: Intl.DisplayNames;
+  try {
+    english = new Intl.DisplayNames(['en'], { type: 'region' });
+  } catch {
+    return data;
+  }
+  const normalize = (code: unknown) => {
+    const upper = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    return upper === 'UK' ? 'GB' : upper;
+  };
+  const labeled = new Set(
+    (Array.isArray(tiles) ? tiles : [])
+      .filter((tile) => typeof tile?.label === 'string' && tile.label !== '')
+      .map((tile) => normalize(tile.code)),
+  );
+  return data.map((datum) => {
+    if (typeof datum !== 'object' || datum === null) return datum;
+    if (typeof datum.label === 'string' && datum.label !== '') return datum;
+    const code = normalize(datum.code);
+    if (!/^[A-Z]{2}$/.test(code) || labeled.has(code)) return datum;
+    let name: string | undefined;
+    try {
+      name = english.of(code);
+    } catch {
+      return datum;
+    }
+    return name && name !== code ? { ...datum, label: name } : datum;
+  });
 }
 
 /** GeoMap's built-in strings, translated. The missing-value dash isn't text. */
@@ -178,12 +220,17 @@ export const GeoMap = forwardRef<HTMLDivElement, GeoMapProps>(
   ) => {
     const { t, locale: providerLocale } = useTranslator();
     const strings = useMemo(() => ({ ...geoMapStrings(t), ...stringsProp }), [t, stringsProp]);
+    const resolvedLocale = locale ?? providerLocale;
+    const namedData = useMemo(
+      () => (resolvedLocale ? data : withEnglishNames(data, tiles)),
+      [data, tiles, resolvedLocale],
+    );
     const geometry = useMemo(
       () =>
-        geoMapGeometry(data, {
+        geoMapGeometry(namedData, {
           layout,
           tiles,
-          locale: locale ?? providerLocale,
+          locale: resolvedLocale,
           title,
           dimension,
           selected,
@@ -194,11 +241,10 @@ export const GeoMap = forwardRef<HTMLDivElement, GeoMapProps>(
           strings,
         }),
       [
-        data,
+        namedData,
         layout,
         tiles,
-        locale,
-        providerLocale,
+        resolvedLocale,
         title,
         dimension,
         selected,

@@ -9,6 +9,86 @@ const q = (container: HTMLElement, part: string) => [
   ...container.querySelectorAll<HTMLElement>(`[data-scope="chart"][data-part="${part}"]`),
 ];
 
+type Listener = {
+  target: EventTarget;
+  type: string;
+  listener: EventListenerOrEventListenerObject;
+  capture: boolean;
+};
+
+/**
+ * Records every listener added from here on, so `replay` can call them in a
+ * browser's order. Restore it with `stop()`.
+ */
+function recordListeners() {
+  const listeners: Listener[] = [];
+  const add = EventTarget.prototype.addEventListener;
+  const remove = EventTarget.prototype.removeEventListener;
+  const captureOf = (options?: boolean | AddEventListenerOptions | EventListenerOptions) =>
+    typeof options === 'boolean' ? options : Boolean(options?.capture);
+  const adding = vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (
+    this: EventTarget,
+    type,
+    listener,
+    options,
+  ) {
+    if (listener) listeners.push({ target: this, type, listener, capture: captureOf(options) });
+    add.call(this, type, listener, options);
+  });
+  const removing = vi
+    .spyOn(EventTarget.prototype, 'removeEventListener')
+    .mockImplementation(function (this: EventTarget, type, listener, options) {
+      const at = listeners.findIndex(
+        (each) =>
+          each.target === this &&
+          each.type === type &&
+          each.listener === listener &&
+          each.capture === captureOf(options),
+      );
+      if (at >= 0) listeners.splice(at, 1);
+      remove.call(this, type, listener, options);
+    });
+  return {
+    listeners,
+    stop: () => {
+      adding.mockRestore();
+      removing.mockRestore();
+    },
+  };
+}
+
+/**
+ * Dispatches `event` at `target` the way a browser does for real input: it
+ * calls the recorded listeners from `scope` down to the target and back up,
+ * and runs a microtask checkpoint after each one. `fireEvent` runs no
+ * microtasks between listeners, which hides bugs that depend on them.
+ */
+async function replay(listeners: Listener[], scope: Element, target: Element, event: Event) {
+  Object.defineProperty(event, 'target', { value: target });
+  const path: Element[] = [];
+  for (let node: Element | null = target; node && scope.contains(node); node = node.parentElement) {
+    path.push(node);
+  }
+  const ancestors = path.slice(1);
+  const order: [Element, boolean][] = [
+    ...[...ancestors].reverse().map((node): [Element, boolean] => [node, true]),
+    [target, true],
+    [target, false],
+    ...ancestors.map((node): [Element, boolean] => [node, false]),
+  ];
+  for (const [node, capture] of order) {
+    const due = listeners.filter(
+      (each) => each.target === node && each.type === event.type && each.capture === capture,
+    );
+    for (const each of due) {
+      Object.defineProperty(event, 'currentTarget', { value: node, configurable: true });
+      if (typeof each.listener === 'function') each.listener.call(node, event);
+      else each.listener.handleEvent(event);
+      await Promise.resolve();
+    }
+  }
+}
+
 describe('Chart comparison (#164)', () => {
   const series = [
     { name: 'This period', data: [10, 20, 30, 40] },
@@ -546,6 +626,115 @@ describe('Chart click to filter (#170)', () => {
     )!;
     fireEvent.click(outerMark);
     expect(outer).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores an inner click or key in the outer chart even when microtasks run between listeners', async () => {
+    const recording = recordListeners();
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const outerAnnotation = vi.fn();
+    const innerAnnotation = vi.fn();
+    const annotations = [{ id: 'x', at: 1, title: 'Deploy' }];
+    let container: HTMLElement;
+    try {
+      ({ container } = render(
+        <Chart
+          {...browsers}
+          annotations={annotations}
+          onMarkSelect={outer}
+          onAnnotationSelect={outerAnnotation}
+          actions={
+            <Chart
+              {...browsers}
+              title="Inner"
+              annotations={annotations}
+              onMarkSelect={inner}
+              onAnnotationSelect={innerAnnotation}
+            />
+          }
+        />,
+      ));
+    } finally {
+      recording.stop();
+    }
+    const [outerRoot, innerRoot] = [...container.querySelectorAll<HTMLElement>('.apui-chart')];
+    const own = (root: HTMLElement, part: string) =>
+      q(root, part).filter((each) => each.closest('.apui-chart') === root);
+
+    await replay(
+      recording.listeners,
+      outerRoot!,
+      own(innerRoot!, 'mark')[1]!,
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    );
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+
+    await replay(
+      recording.listeners,
+      outerRoot!,
+      own(innerRoot!, 'annotation')[0]!,
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    expect(innerAnnotation).toHaveBeenCalledWith({ ids: ['x'] });
+    expect(outerAnnotation).not.toHaveBeenCalled();
+
+    // The mark ends with the event, so the outer chart's own input in the
+    // same task still counts.
+    fireEvent.click(own(outerRoot!, 'mark')[0]!);
+    expect(outer).toHaveBeenCalledTimes(1);
+    expect(outer).toHaveBeenCalledWith(expect.objectContaining({ value: 'Chrome' }));
+  });
+
+  it('clears the foreign mark by the next task when the inner event never reaches the outer root', async () => {
+    const outer = vi.fn();
+    const { container } = render(
+      <Chart {...browsers} onMarkSelect={outer} actions={<Chart {...browsers} title="Inner" />} />,
+    );
+    const [outerRoot, innerRoot] = [...container.querySelectorAll<HTMLElement>('.apui-chart')];
+    innerRoot!.addEventListener('click', (event) => event.stopPropagation());
+    fireEvent.click(q(innerRoot!, 'mark')[0]!);
+    const select = () =>
+      outerRoot!.dispatchEvent(
+        new CustomEvent('mark-select', {
+          detail: { dimension: 'Browser', value: 'Chrome', index: 0, series: 0 },
+        }),
+      );
+    select();
+    expect(outer).not.toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    select();
+    expect(outer).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets only the outer chart's own tab stops when a nested chart comes first", () => {
+    const inner = <Chart {...browsers} title="Inner" />;
+    const { container, rerender } = render(
+      <Chart {...browsers} selected={['Chrome']} actions={inner} />,
+    );
+    const outerRoot = container.firstElementChild as HTMLElement;
+    const own = () =>
+      q(outerRoot, 'mark').filter((mark) => mark.closest('.apui-chart') === outerRoot);
+    own()[0]!.focus();
+    fireEvent.keyDown(own()[0]!, { key: 'ArrowRight' });
+    expect(own().map((mark) => mark.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    rerender(<Chart {...browsers} selected={['Firefox']} actions={inner} />);
+    expect(own().map((mark) => mark.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+  });
+
+  it("doesn't close tooltips when only a nested chart's tooltip is open", () => {
+    const inner = <Chart {...browsers} title="Inner" />;
+    const { container, rerender } = render(<Chart {...browsers} actions={inner} />);
+    const [outerRoot, innerRoot] = [...container.querySelectorAll<HTMLElement>('.apui-chart')];
+    const escapes = vi.fn();
+    outerRoot!.addEventListener('keydown', (event) => {
+      if (event.target === outerRoot && event.key === 'Escape') escapes();
+    });
+    q(innerRoot!, 'mark')[0]!.setAttribute('data-state', 'active');
+    rerender(
+      <Chart {...browsers} series={[{ name: 'Visitors', data: [9, 8, 7] }]} actions={inner} />,
+    );
+    expect(escapes).not.toHaveBeenCalled();
   });
 
   it('ignores the dimension on line charts', () => {

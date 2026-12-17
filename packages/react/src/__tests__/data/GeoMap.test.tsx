@@ -562,6 +562,88 @@ describe('GeoMap layouts and options', () => {
     expect(tile(container, 'US').getAttribute('data-tooltip-title')).toBe('Vereinigte Staaten');
   });
 
+  describe('without a locale', () => {
+    /**
+     * Makes the runtime's default locale French for `Intl.DisplayNames`, as
+     * on a server or browser set to French, while an explicit locale still
+     * goes through.
+     */
+    const withFrenchRuntime = (run: () => void) => {
+      const Original = Intl.DisplayNames;
+      class French extends Original {
+        constructor(locales: Intl.LocalesArgument, options: Intl.DisplayNamesOptions) {
+          super(locales === undefined ? ['fr'] : locales, options);
+        }
+      }
+      Object.defineProperty(Intl, 'DisplayNames', { value: French, configurable: true });
+      try {
+        run();
+      } finally {
+        Object.defineProperty(Intl, 'DisplayNames', { value: Original, configurable: true });
+      }
+    };
+
+    it("names countries in English, not in the runtime's locale", () => {
+      withFrenchRuntime(() => {
+        const { container } = render(
+          <GeoMap title="t" data={[{ code: 'DE', value: 2592 }]} dimension="Country" tabular />,
+        );
+        expect(tile(container, 'DE').getAttribute('aria-label')).toMatch(/^Germany: 2,592\./);
+        expect(tile(container, 'DE').getAttribute('data-tooltip-title')).toBe('Germany');
+        expect(container.querySelector('tbody th')!.textContent).toBe('Germany');
+      });
+    });
+
+    it('keeps the compact form of the built-in English values', () => {
+      withFrenchRuntime(() => {
+        const { container } = render(
+          <GeoMap title="t" data={[{ code: 'uk', value: 2600 }]} prefix="$" notation="compact" />,
+        );
+        expect(tile(container, 'GB').getAttribute('data-tooltip-title')).toBe('United Kingdom');
+        expect(tile(container, 'GB').getAttribute('data-tooltip-body')).toBe('$2.6k');
+      });
+    });
+
+    it("keeps a datum's label and a label from the app's tiles", () => {
+      withFrenchRuntime(() => {
+        const { container } = render(
+          <GeoMap
+            title="t"
+            tiles={[
+              { code: 'DE', row: 0, column: 0, label: 'Deutschland (app)' },
+              { code: 'FR', row: 0, column: 1 },
+              { code: 'ES', row: 0, column: 2 },
+            ]}
+            data={[
+              { code: 'DE', value: 1 },
+              { code: 'FR', value: 2, label: 'Hexagone' },
+              { code: 'ES', value: 3 },
+            ]}
+          />,
+        );
+        expect(tile(container, 'DE').getAttribute('data-tooltip-title')).toBe('Deutschland (app)');
+        expect(tile(container, 'FR').getAttribute('data-tooltip-title')).toBe('Hexagone');
+        expect(tile(container, 'ES').getAttribute('data-tooltip-title')).toBe('Spain');
+      });
+    });
+
+    it('names countries in the given locale', () => {
+      withFrenchRuntime(() => {
+        const { container } = render(
+          <GeoMap
+            title="t"
+            data={[{ code: 'DE', value: 5 }]}
+            dimension="Country"
+            locale="de"
+            tabular
+          />,
+        );
+        expect(tile(container, 'DE').getAttribute('aria-label')).toMatch(/^Deutschland/);
+        expect(container.querySelector('tbody th')!.textContent).toBe('Deutschland');
+      });
+    });
+  });
+
   it('takes replacement strings and per-part classes', () => {
     const { container } = render(
       <GeoMap

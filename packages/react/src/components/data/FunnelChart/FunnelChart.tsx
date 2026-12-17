@@ -256,6 +256,8 @@ export const FunnelChart = forwardRef<HTMLDivElement, FunnelChartProps>(
         {...rest}
         ref={ref}
         className={cx('apui-card apui-funnel-chart', classes.root, className)}
+        data-scope="funnel-chart"
+        data-part="root"
         data-layout={shown === 'groups' ? 'rows' : shown}
         data-groups={grouped ? '' : undefined}
       >
@@ -339,6 +341,9 @@ function FunnelRows({
     h.dropped,
     ...(geometry.hasTime ? [h.time] : []),
   ];
+  // The coverage marker's own label, when it says more than the marker text.
+  const coverageNote = (step: (typeof geometry.steps)[number]) =>
+    step.coverageLabel && step.coverageLabel !== step.coverage ? step.coverageLabel : null;
   const cell = (label: string, value: string) => (
     <td {...part('cell')} data-label={label}>
       <bdi>{value}</bdi>
@@ -399,6 +404,8 @@ function FunnelRows({
                 </button>
               ) : step.coverage ? (
                 // Without a handler the marker is text: a button would do nothing.
+                // Its label, when given, is read in place of the short marker
+                // text, so its meaning still reaches assistive technology.
                 <span
                   className={cx('apui-badge', part('coverage').className)}
                   data-variant="outline"
@@ -406,8 +413,16 @@ function FunnelRows({
                   data-size="sm"
                   data-scope="funnel-chart"
                   data-part="coverage"
+                  title={coverageNote(step) ?? undefined}
                 >
-                  {step.coverage}
+                  {coverageNote(step) ? (
+                    <>
+                      <span aria-hidden="true">{step.coverage}</span>
+                      <span className="apui-sr-only">{coverageNote(step)}</span>
+                    </>
+                  ) : (
+                    step.coverage
+                  )}
                 </span>
               ) : null}
               <bdi>{step.value}</bdi>

@@ -85,6 +85,8 @@ describe('Chart', () => {
     const root = container.firstElementChild as HTMLElement;
     expect(ref.current).toBe(root);
     expect(root.className).toBe('apui-card apui-chart');
+    expect(root.getAttribute('data-scope')).toBe('chart');
+    expect(root.getAttribute('data-part')).toBe('root');
     expect(root.getAttribute('data-type')).toBe('bar');
     expect(container.querySelector('h3[data-part="title"]')!.textContent).toBe('Weekly revenue');
     const plot = container.querySelector('svg[data-part="plot"]')!;
@@ -143,6 +145,7 @@ describe('Chart', () => {
     );
     expect(parts(container).sort()).toEqual(
       [
+        'root',
         'header',
         'title',
         'legend',
