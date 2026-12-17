@@ -86,7 +86,21 @@ import { Markdown } from '../src/components/utility/Markdown/Markdown';
 import { Kbd } from '../src/components/utility/Kbd/Kbd';
 import { Swap } from '../src/components/utility/Swap/Swap';
 import { Clipboard } from '../src/components/utility/Clipboard/Clipboard';
+import { WidgetFrame } from '../src/components/layout/WidgetFrame/WidgetFrame';
+import { SummaryCallout } from '../src/components/data/SummaryCallout/SummaryCallout';
+import { LiveIndicator } from '../src/components/feedback/LiveIndicator/LiveIndicator';
+import { EventLog } from '../src/components/data/EventLog/EventLog';
+import { RestrictedValue } from '../src/components/feedback/RestrictedValue/RestrictedValue';
+import { LockedField } from '../src/components/form/LockedField/LockedField';
+import { TruncateMiddle } from '../src/components/utility/TruncateMiddle/TruncateMiddle';
 registerReactHost({
+  WidgetFrame,
+  SummaryCallout,
+  LiveIndicator,
+  EventLog,
+  RestrictedValue,
+  LockedField,
+  TruncateMiddle,
   Avatar,
   Badge,
   Heading,

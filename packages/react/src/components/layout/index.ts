@@ -27,6 +27,14 @@ export type { AppShellProps, AppShellPart } from './AppShell/AppShell';
 export { Card } from './Card/Card';
 export type { CardProps, CardSurface, CardPart } from './Card/Card';
 
+export { WidgetFrame } from './WidgetFrame/WidgetFrame';
+export type {
+  WidgetFrameProps,
+  WidgetFrameSize,
+  WidgetFrameState,
+  WidgetFramePart,
+} from './WidgetFrame/WidgetFrame';
+
 export { Collapse } from './Collapse/Collapse';
 export type { CollapseProps, CollapseVariant, CollapsePart } from './Collapse/Collapse';
 

@@ -77,6 +77,7 @@ All in `/form`.
 | [Form](https://docs.artisanpackui.dev/documentation/design-system/components/form)                            |                                       |
 | [Fieldset](https://docs.artisanpackui.dev/documentation/design-system/components/fieldset)                    |                                       |
 | [Input](https://docs.artisanpackui.dev/documentation/design-system/components/input)                          |                                       |
+| [LockedField](https://docs.artisanpackui.dev/documentation/design-system/components/locked-field)             |                                       |
 | [Password](https://docs.artisanpackui.dev/documentation/design-system/components/password)                    | `passwordStrength`, `PASSWORD_LABELS` |
 | [Pin](https://docs.artisanpackui.dev/documentation/design-system/components/pin)                              |                                       |
 | [Textarea](https://docs.artisanpackui.dev/documentation/design-system/components/textarea)                    |                                       |
@@ -93,6 +94,8 @@ All in `/form`.
 | [File](https://docs.artisanpackui.dev/documentation/design-system/components/file)                            | `formatFileSize`                      |
 | [Signature](https://docs.artisanpackui.dev/documentation/design-system/components/signature)                  |                                       |
 | [ValidationSummary](https://docs.artisanpackui.dev/documentation/design-system/components/validation-summary) |                                       |
+
+**LockedField security:** the lock is presentation only. The server must still refuse a change to a setting the config fixes, whatever the form sends.
 
 ## Editors and content
 
@@ -111,34 +114,45 @@ All in `/form`.
 
 ## Data display
 
-| Component                                                                                         | Subpath           | Also exported                                  |
-| ------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| [Badge](https://docs.artisanpackui.dev/documentation/design-system/components/badge)              | `/data`           |                                                |
-| [Avatar](https://docs.artisanpackui.dev/documentation/design-system/components/avatar)            | `/data`           | `AvatarGroup`, `avatarInitials`, `avatarColor` |
-| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)                | `/data`           | `formatNumber`, `formatDelta`, `formatShare`   |
-| [KpiCard](https://docs.artisanpackui.dev/documentation/design-system/components/kpi-card)         | `/data`           |                                                |
-| [Sparkline](https://docs.artisanpackui.dev/documentation/design-system/components/sparkline)      | `/data`           |                                                |
-| [Table](https://docs.artisanpackui.dev/documentation/design-system/components/table)              | `/data`           | `tableValue`                                   |
-| [Chart](https://docs.artisanpackui.dev/documentation/design-system/components/chart)              | `/data`, `/chart` |                                                |
-| [FunnelChart](https://docs.artisanpackui.dev/documentation/design-system/components/funnel-chart) | `/data`           |                                                |
-| [GeoMap](https://docs.artisanpackui.dev/documentation/design-system/components/geo-map)           | `/data`           |                                                |
-| [Timeline](https://docs.artisanpackui.dev/documentation/design-system/components/timeline)        | `/data`           | `TimelineItem`                                 |
-| [ListItem](https://docs.artisanpackui.dev/documentation/design-system/components/list-item)       | `/layout`         | `List`                                         |
-| [Calendar](https://docs.artisanpackui.dev/documentation/design-system/components/calendar)        | `/data`           |                                                |
+| Component                                                                                               | Subpath           | Also exported                                  |
+| ------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
+| [Badge](https://docs.artisanpackui.dev/documentation/design-system/components/badge)                    | `/data`           |                                                |
+| [Avatar](https://docs.artisanpackui.dev/documentation/design-system/components/avatar)                  | `/data`           | `AvatarGroup`, `avatarInitials`, `avatarColor` |
+| [Stat](https://docs.artisanpackui.dev/documentation/design-system/components/stat)                      | `/data`           | `formatNumber`, `formatDelta`, `formatShare`   |
+| [KpiCard](https://docs.artisanpackui.dev/documentation/design-system/components/kpi-card)               | `/data`           |                                                |
+| [SummaryCallout](https://docs.artisanpackui.dev/documentation/design-system/components/summary-callout) | `/data`           |                                                |
+| [Sparkline](https://docs.artisanpackui.dev/documentation/design-system/components/sparkline)            | `/data`           |                                                |
+| [Table](https://docs.artisanpackui.dev/documentation/design-system/components/table)                    | `/data`           | `tableValue`                                   |
+| [Chart](https://docs.artisanpackui.dev/documentation/design-system/components/chart)                    | `/data`, `/chart` |                                                |
+| [FunnelChart](https://docs.artisanpackui.dev/documentation/design-system/components/funnel-chart)       | `/data`           |                                                |
+| [GeoMap](https://docs.artisanpackui.dev/documentation/design-system/components/geo-map)                 | `/data`           |                                                |
+| [Timeline](https://docs.artisanpackui.dev/documentation/design-system/components/timeline)              | `/data`           | `TimelineItem`, `groupTimelineSessions`        |
+| [EventLog](https://docs.artisanpackui.dev/documentation/design-system/components/event-log)             | `/data`           | `eventLogStrings`                              |
+| [TruncateMiddle](https://docs.artisanpackui.dev/documentation/design-system/components/truncate-middle) | `/utility`        |                                                |
+| [ListItem](https://docs.artisanpackui.dev/documentation/design-system/components/list-item)             | `/layout`         | `List`                                         |
+| [Calendar](https://docs.artisanpackui.dev/documentation/design-system/components/calendar)              | `/data`           |                                                |
+
+**SummaryCallout security:** AI output is untrusted, because visitor data reaches the prompt. Never render it as HTML: have the model return the sentence as text segments and render each as text, wrapping the figures in `<mark>` yourself, as the [AI example](https://docs.artisanpackui.dev/documentation/design-system/components/summary-callout) does.
+
+**EventLog security:** every row is set as text. Servers should send the time they received each event, never the client's, and limit how many events each push carries.
 
 ## Feedback
 
-| Component                                                                                               | Subpath     | Also exported                       |
-| ------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
-| [Alert](https://docs.artisanpackui.dev/documentation/design-system/components/alert)                    | `/feedback` |                                     |
-| [Toast](https://docs.artisanpackui.dev/documentation/design-system/components/toast)                    | `/feedback` | `Toaster`, `toast`, `createToaster` |
-| [Loading](https://docs.artisanpackui.dev/documentation/design-system/components/loading)                | `/feedback` |                                     |
-| [Progress](https://docs.artisanpackui.dev/documentation/design-system/components/progress)              | `/data`     |                                     |
-| [ProgressRadial](https://docs.artisanpackui.dev/documentation/design-system/components/progress-radial) | `/data`     |                                     |
-| [Skeleton](https://docs.artisanpackui.dev/documentation/design-system/components/skeleton)              | `/feedback` |                                     |
-| [EmptyState](https://docs.artisanpackui.dev/documentation/design-system/components/empty-state)         | `/feedback` |                                     |
-| [ErrorState](https://docs.artisanpackui.dev/documentation/design-system/components/error-state)         | `/feedback` |                                     |
-| [Announcer](https://docs.artisanpackui.dev/documentation/design-system/components/announcer)            | `/feedback` | `announceFrom`                      |
+| Component                                                                                                 | Subpath     | Also exported                       |
+| --------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
+| [Alert](https://docs.artisanpackui.dev/documentation/design-system/components/alert)                      | `/feedback` |                                     |
+| [Toast](https://docs.artisanpackui.dev/documentation/design-system/components/toast)                      | `/feedback` | `Toaster`, `toast`, `createToaster` |
+| [Loading](https://docs.artisanpackui.dev/documentation/design-system/components/loading)                  | `/feedback` |                                     |
+| [Progress](https://docs.artisanpackui.dev/documentation/design-system/components/progress)                | `/data`     |                                     |
+| [ProgressRadial](https://docs.artisanpackui.dev/documentation/design-system/components/progress-radial)   | `/data`     |                                     |
+| [Skeleton](https://docs.artisanpackui.dev/documentation/design-system/components/skeleton)                | `/feedback` |                                     |
+| [EmptyState](https://docs.artisanpackui.dev/documentation/design-system/components/empty-state)           | `/feedback` |                                     |
+| [ErrorState](https://docs.artisanpackui.dev/documentation/design-system/components/error-state)           | `/feedback` |                                     |
+| [Announcer](https://docs.artisanpackui.dev/documentation/design-system/components/announcer)              | `/feedback` | `announceFrom`                      |
+| [LiveIndicator](https://docs.artisanpackui.dev/documentation/design-system/components/live-indicator)     | `/feedback` |                                     |
+| [RestrictedValue](https://docs.artisanpackui.dev/documentation/design-system/components/restricted-value) | `/feedback` |                                     |
+
+**RestrictedValue security:** it's presentation only and has no prop or slot for the hidden value. The server must never send what the viewer can't see.
 
 ## Overlays
 
@@ -185,6 +199,7 @@ All in `/layout`.
 | [ReportShell](https://docs.artisanpackui.dev/documentation/design-system/components/report-shell) |
 | [PageHeader](https://docs.artisanpackui.dev/documentation/design-system/components/page-header)   |
 | [Card](https://docs.artisanpackui.dev/documentation/design-system/components/card)                |
+| [WidgetFrame](https://docs.artisanpackui.dev/documentation/design-system/components/widget-frame) |
 | [Grid](https://docs.artisanpackui.dev/documentation/design-system/components/grid)                |
 | [Stack](https://docs.artisanpackui.dev/documentation/design-system/components/stack)              |
 
