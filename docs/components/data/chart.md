@@ -109,13 +109,13 @@ export function Signups() {
 | `name`       | `string`             | The series' name, in the legend, the tooltip and the table's column header.                                                          |
 | `data`       | `readonly unknown[]` | The values, lined up with `labels`: numbers, `{ x, y }` points or `[x, y]` pairs. Anything that isn't a finite number becomes a gap. |
 | `comparison` | `boolean`            | Draws this series as the previous period it's compared with. Only the first comparison series counts. Since 2.2.                     |
-| `labels`     | `readonly unknown[]` | A comparison's own categories (its dates), for its tooltip and table rows.                                                           |
+| `labels`     | `readonly unknown[]` | A comparison's own categories (its dates), for its tooltip and table rows. Since 2.2. |
 
 Series take the chart colors `--apui-chart-1` to `--apui-chart-6` in order, then repeat. Each mark, line, area, dot and swatch carries `data-series` with its color number. Keep series in the same order when filters change, so their colors stay put.
 
 ### Value formatting
 
-`prefix` and `suffix` go around every value, in the axis, the tooltip, the table and the labels. `notation="compact"` abbreviates large numbers ($12.5k, $3.2M); `standard` groups thousands (12,500). `locale` formats numbers and dates; it defaults to the `TranslationProvider`'s locale.
+`prefix` and `suffix` go around every value, in the axis, the tooltip, the table and the labels. `notation="compact"` abbreviates large numbers ($12.5k, $3.2M); `standard` groups thousands (12,500). `locale` formats numbers and dates; it defaults to the `TranslationProvider`'s locale. Since 2.2: before, Chart ignored the provider's locale and always printed values in the built-in English form, so an app with `<TranslationProvider locale="de">` now gets `1.234,5` where it got `1,234.5`.
 
 `labelEvery` labels every nth category on the x axis of line, area and vertical bar charts, such as `7` for weekly labels on a daily axis. The first and last are always labeled. Unset, the axis keeps every label that fits its width. Tooltips and the table keep every category either way.
 
@@ -250,10 +250,10 @@ export function VisitorsPerDay() {
 | Prop          | Shape                                                     | Description                                                                                                 |
 | ------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `annotations` | `{ id?, at, end?, title, kind? }[]`                       | `id` comes back in `onAnnotationSelect`. `kind` (deploy, campaign, …) is emitted as `data-kind`. Since 2.2. |
-| `gaps`        | `{ start, end? }[]`                                       | Runs of missing data.                                                                                       |
-| `processing`  | `number \| string`                                        | Where still-processing data starts.                                                                         |
-| `anomalies`   | `{ id?, at, end?, label? }[]`                             | `id` comes back in `onAnomalySelect`. `label` replaces the built name.                                      |
-| `expected`    | `{ low?: (number \| null)[]; high?: (number \| null)[] }` | The usual range per category.                                                                               |
+| `gaps`        | `{ start, end? }[]`                                       | Runs of missing data. Since 2.2. |
+| `processing`  | `number \| string`                                        | Where still-processing data starts. Since 2.2. |
+| `anomalies`   | `{ id?, at, end?, label? }[]`                             | `id` comes back in `onAnomalySelect`. `label` replaces the built name. Since 2.2. |
+| `expected`    | `{ low?: (number \| null)[]; high?: (number \| null)[] }` | The usual range per category. Since 2.2. |
 
 ### Horizontal bars
 
@@ -389,7 +389,7 @@ export function DeviceFilter() {
 
 | Prop                 | Type                                                    | Default                            | Description                                                                                                           |
 | -------------------- | ------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `type`               | `'bar' \| 'line' \| 'area' \| 'donut' \| 'heatmap'`     | `'bar'`                            | The kind of chart. Emitted as `data-type`.                                                                            |
+| `type`               | `'bar' \| 'line' \| 'area' \| 'donut' \| 'heatmap'`     | `'bar'`                            | The kind of chart. Emitted as `data-type`. `heatmap` since 2.2. |
 | `series`             | `readonly ChartSeries[] \| readonly (number \| null)[]` | —                                  | Required. `[{ name, data }]`, or a plain array of values for one series named by `title`.                             |
 | `labels`             | `readonly string[]`                                     | —                                  | The categories: x-axis labels, the donut's slices or the heatmap's columns.                                           |
 | `title`              | `string`                                                | —                                  | Required. The heading. It names the plot and the table.                                                               |
@@ -399,28 +399,28 @@ export function DeviceFilter() {
 | `prefix`             | `string`                                                | —                                  | Printed before every value, such as `$`.                                                                              |
 | `suffix`             | `string`                                                | —                                  | Printed after every value, such as `%`.                                                                               |
 | `notation`           | `'standard' \| 'compact'`                               | `'standard'`                       | `standard` (12,500) or `compact` ($12.5k).                                                                            |
-| `locale`             | `string`                                                | the `TranslationProvider`'s locale | BCP 47 locale for numbers and dates.                                                                                  |
+| `locale`             | `string`                                                | the `TranslationProvider`'s locale | BCP 47 locale for numbers and dates. Since 2.2; before, values always printed in the built-in English form, whatever the `TranslationProvider`'s locale. |
 | `labelEvery`         | `number`                                                | —                                  | Line, area and vertical bars: label every nth category on the x axis. Since 2.2.                                      |
 | `width`              | `number`                                                | `520`                              | The plot's `viewBox` width. Cartesian charts only.                                                                    |
 | `height`             | `number`                                                | `220`                              | The plot's `viewBox` height. Cartesian charts only.                                                                   |
-| `orientation`        | `'vertical' \| 'horizontal'`                            | `'vertical'`                       | Bars only: `horizontal` draws ranked rows. Emitted as `data-orientation`.                                             |
-| `limit`              | `number`                                                | —                                  | Horizontal bars: the most rows shown. The rest are summed into an Other row.                                          |
-| `other`              | `boolean`                                               | `false`                            | Horizontal bars: the last category is an Other bucket you grouped yourself.                                           |
-| `annotations`        | `readonly ChartAnnotationInput[]`                       | —                                  | Markers and ranges on the category axis.                                                                              |
-| `gaps`               | `readonly ChartRangeInput[]`                            | —                                  | Runs of missing data, hatched, with the line broken across them.                                                      |
-| `processing`         | `ChartAt`                                               | —                                  | Where still-processing data starts: an index or a category label.                                                     |
-| `anomalies`          | `readonly ChartAnomalyInput[]`                          | —                                  | Unusual days, each a diamond marker with a ring on its point.                                                         |
-| `expected`           | `ChartExpected`                                         | —                                  | The usual range per category, `{ low, high }`.                                                                        |
-| `patterns`           | `boolean`                                               | `false`                            | Fills series 2 to 6 of bars, areas and donut slices with a pattern.                                                   |
-| `directLabels`       | `boolean`                                               | `false`                            | Labels each series in place of the legend, or each bar's value.                                                       |
-| `dimension`          | `string`                                                | —                                  | What the categories are, such as `Browser`. Bars, slices and rows become filter buttons. Emitted as `data-dimension`. |
-| `selected`           | `readonly ChartAt[]`                                    | —                                  | The categories already filtered on: labels or indexes.                                                                |
-| `threshold`          | `ChartThresholdInput`                                   | —                                  | Vertical bars: `{ at, label, below, above }`, a line at the start of category `at`.                                   |
-| `band`               | `ChartBandInput`                                        | —                                  | Vertical bars: `{ start, end, label }`, an outline over those categories.                                             |
-| `strings`            | `ChartStrings`                                          | —                                  | Replacement text, by name. See [Translated text](#translated-text).                                                   |
-| `onAnnotationSelect` | `(detail: ChartAnnotationSelect) => void`               | —                                  | See [Callbacks](#callbacks).                                                                                          |
-| `onAnomalySelect`    | `(detail: ChartAnomalySelect) => void`                  | —                                  | See [Callbacks](#callbacks).                                                                                          |
-| `onMarkSelect`       | `(detail: ChartMarkSelect) => void`                     | —                                  | See [Callbacks](#callbacks).                                                                                          |
+| `orientation`        | `'vertical' \| 'horizontal'`                            | `'vertical'`                       | Bars only: `horizontal` draws ranked rows. Emitted as `data-orientation`. Since 2.2. |
+| `limit`              | `number`                                                | —                                  | Horizontal bars: the most rows shown. The rest are summed into an Other row. Since 2.2. |
+| `other`              | `boolean`                                               | `false`                            | Horizontal bars: the last category is an Other bucket you grouped yourself. Since 2.2. |
+| `annotations`        | `readonly ChartAnnotationInput[]`                       | —                                  | Markers and ranges on the category axis. Since 2.2. |
+| `gaps`               | `readonly ChartRangeInput[]`                            | —                                  | Runs of missing data, hatched, with the line broken across them. Since 2.2. |
+| `processing`         | `ChartAt`                                               | —                                  | Where still-processing data starts: an index or a category label. Since 2.2. |
+| `anomalies`          | `readonly ChartAnomalyInput[]`                          | —                                  | Unusual days, each a diamond marker with a ring on its point. Since 2.2. |
+| `expected`           | `ChartExpected`                                         | —                                  | The usual range per category, `{ low, high }`. Since 2.2. |
+| `patterns`           | `boolean`                                               | `false`                            | Fills series 2 to 6 of bars, areas and donut slices with a pattern. Since 2.2. |
+| `directLabels`       | `boolean`                                               | `false`                            | Labels each series in place of the legend, or each bar's value. Since 2.2. |
+| `dimension`          | `string`                                                | —                                  | What the categories are, such as `Browser`. Bars, slices and rows become filter buttons. Emitted as `data-dimension`. Since 2.2. |
+| `selected`           | `readonly ChartAt[]`                                    | —                                  | The categories already filtered on: labels or indexes. Since 2.2. |
+| `threshold`          | `ChartThresholdInput`                                   | —                                  | Vertical bars: `{ at, label, below, above }`, a line at the start of category `at`. Since 2.2. |
+| `band`               | `ChartBandInput`                                        | —                                  | Vertical bars: `{ start, end, label }`, an outline over those categories. Since 2.2. |
+| `strings`            | `ChartStrings`                                          | —                                  | Replacement text, by name. See [Translated text](#translated-text). Since 2.2. |
+| `onAnnotationSelect` | `(detail: ChartAnnotationSelect) => void`               | —                                  | See [Callbacks](#callbacks). Since 2.2. |
+| `onAnomalySelect`    | `(detail: ChartAnomalySelect) => void`                  | —                                  | See [Callbacks](#callbacks). Since 2.2. |
+| `onMarkSelect`       | `(detail: ChartMarkSelect) => void`                     | —                                  | See [Callbacks](#callbacks). Since 2.2. |
 | `classes`            | `Partial<Record<ChartPart, string>>`                    | —                                  | Extra classes per [part](#parts). `classes.root` is merged with `className`.                                          |
 
 `className`, `style`, `ref` and every other native `<div>` attribute go to the root. The native `title` attribute is replaced by the `title` prop. Chart ignores `children`.
@@ -429,15 +429,15 @@ export function DeviceFilter() {
 
 | Callback             | Payload                                                               | Description                                                                                                      |
 | -------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `onAnnotationSelect` | `{ ids: string[] }`                                                   | An annotation marker was clicked or chosen with `Enter` or `Space`. A cluster passes all its ids, in date order. |
-| `onAnomalySelect`    | `{ id: string; ids: string[]; index: number }`                        | An unusual-day marker was chosen. `index` is the category; a cluster passes every id it holds in `ids`.          |
-| `onMarkSelect`       | `{ dimension: string; value: string; index: number; series: number }` | A mark of a chart with a `dimension` was chosen. `value` is the category label and `index` its position.         |
+| `onAnnotationSelect` | `{ ids: string[] }`                                                   | An annotation marker was clicked or chosen with `Enter` or `Space`. A cluster passes all its ids, in date order. Since 2.2. |
+| `onAnomalySelect`    | `{ id: string; ids: string[]; index: number }`                        | An unusual-day marker was chosen. `index` is the category; a cluster passes every id it holds in `ids`. Since 2.2. |
+| `onMarkSelect`       | `{ dimension: string; value: string; index: number; series: number }` | A mark of a chart with a `dimension` was chosen. `value` is the category label and `index` its position. Since 2.2. |
 
 A Chart inside another chart (in its `actions`, say) never calls the outer chart's callbacks. Other DOM listeners pass through to the root `<div>`.
 
 ## Parts
 
-Pass extra classes to a part with `classes`. The root carries the `.apui-card.apui-chart` classes, with `data-type`, `data-orientation` and `data-dimension`, and every other part carries a `data-part` attribute you can also target in CSS (the names stay camelCase there, such as `data-part="rowLabel"`).
+Pass extra classes to a part with `classes`. The root carries the `.apui-card.apui-chart` classes and `data-scope="chart" data-part="root"` (since 2.2), with `data-type`, `data-orientation` and `data-dimension`, and every other part carries a `data-part` attribute you can also target in CSS (the names stay camelCase there, such as `data-part="rowLabel"`).
 
 | Part             | Element                  | Description                                                                                                                                                                                                              |
 | ---------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -459,31 +459,31 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-card.ap
 | `crosshair`      | `line`                   | The dashed vertical line at the active category.                                                                                                                                                                         |
 | `dot`            | `circle`                 | A series' value at the active category. Hollow with `data-comparison`.                                                                                                                                                   |
 | `value`          | `text` or `span`         | The first series' peak label, a donut slice's share in the legend, or a horizontal row's value.                                                                                                                          |
-| `comparison`     | `path`, `rect` or `span` | The comparison series: its dashed line, or a dashed outline on a bar or in a row's track.                                                                                                                                |
-| `tail`           | `path`                   | A series' dotted line over still-processing data.                                                                                                                                                                        |
-| `hatch`          | `pattern`                | The hatching pattern in the plot's defs, with an id unique to the chart.                                                                                                                                                 |
-| `gap`            | `rect`                   | A data gap's hatched band. Hidden from assistive technology.                                                                                                                                                             |
-| `processing`     | `rect`                   | The still-processing band, hatched. Hidden from assistive technology.                                                                                                                                                    |
-| `range`          | `rect`                   | A range annotation's shaded band. Hidden from assistive technology.                                                                                                                                                      |
-| `annotationLine` | `line`                   | The dashed line from an annotation marker to the axis. Hidden from assistive technology.                                                                                                                                 |
-| `annotation`     | `g`                      | An annotation marker: `role="button"`, its number (or a cluster's count, with `data-cluster`), `data-ids` and `data-kind`.                                                                                               |
-| `expected`       | `path`                   | The usual range, shaded. Hidden from assistive technology.                                                                                                                                                               |
-| `anomaly`        | `g`                      | An unusual day's marker: `role="button"`, a diamond and "!", with `data-id` and `data-index`.                                                                                                                            |
-| `hit`            | `circle`                 | A marker's transparent 24-unit target.                                                                                                                                                                                   |
-| `ring`           | `circle`                 | The ring on an unusual day's point. Hidden from assistive technology.                                                                                                                                                    |
-| `rows`           | `ul`                     | Horizontal bars: the list of rows. Mirrors in RTL.                                                                                                                                                                       |
-| `row`            | `li`                     | A horizontal bar's row, with `data-other` on the Other row.                                                                                                                                                              |
-| `rowLabel`       | `span`                   | The row's category, at the inline start.                                                                                                                                                                                 |
-| `track`          | `span`                   | The bar's track. The mark inside it fills the track and holds the bar.                                                                                                                                                   |
-| `bar`            | `span`                   | A horizontal row's bar. Hidden from assistive technology.                                                                                                                                                                |
-| `scale`          | `div`                    | The heatmap's Fewer to More scale. Hidden from assistive technology.                                                                                                                                                     |
-| `scaleStep`      | `span`                   | A step of the heatmap's scale, with `data-step` 1–5.                                                                                                                                                                     |
-| `pattern`        | `pattern`                | A series pattern in the plot's defs, with `data-pattern` 2–6.                                                                                                                                                            |
-| `patternFill`    | `path`                   | The pattern over a mark or area, transparent to the pointer. Hidden from assistive technology.                                                                                                                           |
-| `directLabel`    | `text`                   | A series' name and last value, or a bar's value. Hidden from assistive technology.                                                                                                                                       |
-| `threshold`      | `line`                   | The threshold line. Hidden from assistive technology.                                                                                                                                                                    |
-| `thresholdLabel` | `text`                   | The threshold's label, after the line in the reading direction. Hidden from assistive technology.                                                                                                                        |
-| `band`           | `rect`                   | The highlighted band's outline. Hidden from assistive technology.                                                                                                                                                        |
+| `comparison`     | `path`, `rect` or `span` | The comparison series: its dashed line, or a dashed outline on a bar or in a row's track. Since 2.2. |
+| `tail`           | `path`                   | A series' dotted line over still-processing data. Since 2.2. |
+| `hatch`          | `pattern`                | The hatching pattern in the plot's defs, with an id unique to the chart. Since 2.2. |
+| `gap`            | `rect`                   | A data gap's hatched band. Hidden from assistive technology. Since 2.2. |
+| `processing`     | `rect`                   | The still-processing band, hatched. Hidden from assistive technology. Since 2.2. |
+| `range`          | `rect`                   | A range annotation's shaded band. Hidden from assistive technology. Since 2.2. |
+| `annotationLine` | `line`                   | The dashed line from an annotation marker to the axis. Hidden from assistive technology. Since 2.2. |
+| `annotation`     | `g`                      | An annotation marker: `role="button"`, its number (or a cluster's count, with `data-cluster`), `data-ids` and `data-kind`. Since 2.2. |
+| `expected`       | `path`                   | The usual range, shaded. Hidden from assistive technology. Since 2.2. |
+| `anomaly`        | `g`                      | An unusual day's marker: `role="button"`, a diamond and "!", with `data-id` and `data-index`. Since 2.2. |
+| `hit`            | `circle`                 | A marker's transparent 24-unit target. Since 2.2. |
+| `ring`           | `circle`                 | The ring on an unusual day's point. Hidden from assistive technology. Since 2.2. |
+| `rows`           | `ul`                     | Horizontal bars: the list of rows. Mirrors in RTL. Since 2.2. |
+| `row`            | `li`                     | A horizontal bar's row, with `data-other` on the Other row. Since 2.2. |
+| `rowLabel`       | `span`                   | The row's category, at the inline start. Since 2.2. |
+| `track`          | `span`                   | The bar's track. The mark inside it fills the track and holds the bar. Since 2.2. |
+| `bar`            | `span`                   | A horizontal row's bar. Hidden from assistive technology. Since 2.2. |
+| `scale`          | `div`                    | The heatmap's Fewer to More scale. Hidden from assistive technology. Since 2.2. |
+| `scaleStep`      | `span`                   | A step of the heatmap's scale, with `data-step` 1–5. Since 2.2. |
+| `pattern`        | `pattern`                | A series pattern in the plot's defs, with `data-pattern` 2–6. Since 2.2. |
+| `patternFill`    | `path`                   | The pattern over a mark or area, transparent to the pointer. Hidden from assistive technology. Since 2.2. |
+| `directLabel`    | `text`                   | A series' name and last value, or a bar's value. Hidden from assistive technology. Since 2.2. |
+| `threshold`      | `line`                   | The threshold line. Hidden from assistive technology. Since 2.2. |
+| `thresholdLabel` | `text`                   | The threshold's label, after the line in the reading direction. Hidden from assistive technology. Since 2.2. |
+| `band`           | `rect`                   | The highlighted band's outline. Hidden from assistive technology. Since 2.2. |
 | `tooltip`        | `div`                    | The tooltip. `aria-hidden`, since the marks carry the same text.                                                                                                                                                         |
 | `table`          | `table`                  | The data table, named by the title. Only rendered with `tabular`. Each value is in a `bdi`.                                                                                                                              |
 
@@ -495,7 +495,7 @@ Pass extra classes to a part with `classes`. The root carries the `.apui-card.ap
 function chartStrings(t: TranslateFunction): ChartStrings;
 ```
 
-Returns Chart's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text). Chart calls it itself; use it to start from the translated defaults when you replace some of them. It's exported from `@artisanpack-ui/react/chart`, `@artisanpack-ui/react/data` and the root.
+Returns Chart's built-in strings passed through a translator, such as the `t` from [`useTranslator()`](../../translations.md#translating-your-own-text). Chart calls it itself; use it to start from the translated defaults when you replace some of them. It's exported from `@artisanpack-ui/react/chart`, `@artisanpack-ui/react/data` and the root. Since 2.2.
 
 ```tsx
 import { useTranslator } from '@artisanpack-ui/react';
