@@ -93,7 +93,15 @@ import { EventLog } from '../src/components/data/EventLog/EventLog';
 import { RestrictedValue } from '../src/components/feedback/RestrictedValue/RestrictedValue';
 import { LockedField } from '../src/components/form/LockedField/LockedField';
 import { TruncateMiddle } from '../src/components/utility/TruncateMiddle/TruncateMiddle';
+import { ConditionBuilder } from '../src/components/form/ConditionBuilder/ConditionBuilder';
+import { FilterChip } from '../src/components/form/FilterChip/FilterChip';
+import { DashboardGrid } from '../src/components/layout/DashboardGrid/DashboardGrid';
+import { DashboardWidget } from '../src/components/layout/DashboardWidget/DashboardWidget';
 registerReactHost({
+  ConditionBuilder,
+  FilterChip,
+  DashboardGrid,
+  DashboardWidget,
   WidgetFrame,
   SummaryCallout,
   LiveIndicator,

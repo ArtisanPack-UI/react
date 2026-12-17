@@ -10,6 +10,7 @@
  * `multiple` shows the chosen values as removable chips, and `allowCreate`
  * offers “Create …” for typed text that matches nothing: together they are
  * the tags input. `remote` hands the search to the app (`onSearchChange`).
+ * `readonly` shows a value that can't be changed but is still submitted.
  *
  * @packageDocumentation
  */
@@ -100,7 +101,8 @@ export type ComboboxPart =
 /**
  * Props for the {@link Combobox} component. `className` and other native
  * `<div>` attributes go to the root; the input's text isn't the value, so
- * nothing falls through to it.
+ * nothing falls through to it. `aria-describedby` is the exception: it
+ * describes the input, before the hint and the error.
  */
 export interface ComboboxProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -120,6 +122,16 @@ export interface ComboboxProps extends Omit<
   invalid?: boolean;
   /** Disables the input, the buttons and the chips. @defaultValue `false` */
   disabled?: boolean;
+  /**
+   * Shows the value but blocks typing, choosing, removing chips and
+   * clearing: the listbox doesn't open, chips render without their remove
+   * buttons and the clear button is hidden. Unlike `disabled`, the input
+   * stays focusable and the value is submitted. Emitted as `data-readonly`.
+   * @defaultValue `false`
+   */
+  readonly?: boolean;
+  /** React's spelling of `readonly`; `readonly` wins when both are set. */
+  readOnly?: boolean;
   /** Marks the field required and shows the required mark. @defaultValue `false` */
   required?: boolean;
   /** Shown in the empty input. @defaultValue `'Search…'` */
@@ -225,6 +237,8 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       error,
       invalid = false,
       disabled = false,
+      readonly,
+      readOnly,
       required = false,
       placeholder: placeholderProp,
       name,
@@ -258,6 +272,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       onCreate,
       className,
       id: explicitId,
+      'aria-describedby': describedByProp,
       ...rest
     },
     ref,
@@ -276,8 +291,9 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     const inputId = `${id}-control`;
     const hintId = hasContent(hint) ? `${id}-hint` : undefined;
     const errorId = error ? `${id}-error` : undefined;
-    const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+    const describedBy = [describedByProp, hintId, errorId].filter(Boolean).join(' ') || undefined;
     const isInvalid = invalid || Boolean(error);
+    const isReadonly = readonly ?? readOnly ?? false;
 
     // The value is always controlled inside, so max can refuse a choice.
     const [own, setOwn] = useState<ComboboxValue>(defaultValue ?? (multiple ? [] : null));
@@ -312,6 +328,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
       allowCreate,
       remote,
       disabled,
+      readOnly: isReadonly,
       required,
       invalid: isInvalid,
       loading,
@@ -334,7 +351,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
     });
 
     const remove = (entry: string) => {
-      if (disabled || !values.includes(entry)) return;
+      if (disabled || isReadonly || !values.includes(entry)) return;
       const next = values.filter((item) => item !== entry);
       setValue(multiple ? next : null);
       setStatus(formatLabel(removedLabel, { label: known.get(entry)?.label ?? entry }));
@@ -416,6 +433,7 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
         data-multiple={flag(multiple)}
         data-invalid={flag(isInvalid)}
         data-disabled={flag(disabled)}
+        data-readonly={flag(isReadonly)}
         data-loading={flag(loading)}
       >
         {name
@@ -452,16 +470,18 @@ export const Combobox = forwardRef<HTMLDivElement, ComboboxProps>(
                     data-color={item?.color}
                   >
                     {chipLabel}
-                    <button
-                      type="button"
-                      {...part('chip-remove')}
-                      className={classes.chipRemove}
-                      aria-label={formatLabel(removeLabel, { label: chipLabel })}
-                      disabled={disabled || undefined}
-                      onClick={() => remove(entry)}
-                    >
-                      <IconSvg name="x" />
-                    </button>
+                    {isReadonly ? null : (
+                      <button
+                        type="button"
+                        {...part('chip-remove')}
+                        className={classes.chipRemove}
+                        aria-label={formatLabel(removeLabel, { label: chipLabel })}
+                        disabled={disabled || undefined}
+                        onClick={() => remove(entry)}
+                      >
+                        <IconSvg name="x" />
+                      </button>
+                    )}
                   </span>
                 );
               })

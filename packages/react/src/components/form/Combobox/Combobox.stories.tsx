@@ -124,3 +124,15 @@ export const Sizes: Story = {
 export const Disabled: Story = {
   args: { label: 'Property', options: properties, disabled: true, defaultValue: 'lakeview' },
 };
+
+export const ReadOnly: Story = {
+  args: {
+    label: 'Properties',
+    options: properties,
+    multiple: true,
+    clearable: true,
+    readonly: true,
+    defaultValue: ['lakeview', 'harbor'],
+    hint: 'Set by the portfolio owner.',
+  },
+};

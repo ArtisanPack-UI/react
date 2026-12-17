@@ -1,0 +1,504 @@
+/**
+ * @module ConditionBuilder
+ *
+ * The design-system ConditionBuilder (#183, G50, D-084): rows of property,
+ * operator and value with add and remove, limited to the properties a
+ * registry marks as filterable, such as an event goal's "plan is pro". Goal
+ * types and funnel steps use it.
+ *
+ * Built on `useConditionBuilder` from `@artisanpack-ui/behavior/react`: the
+ * shared helpers (`data/conditions`) edit the rows, and the controller moves
+ * focus and announces adds and removals through the page's Announcer.
+ * Controlled with `value` and `onValueChange`, or uncontrolled from
+ * `defaultValue`. Renders the `.apui-condition-builder` markup contract
+ * styled by `@artisanpack-ui/css`; parts are scoped `condition-builder`.
+ *
+ * Each row composes this package's own Select, Combobox and Input. Only
+ * filterable properties are offered; the operators follow the property's
+ * type, and so does the value control: an Input (text, number, or a URL kept
+ * left to right), a Select for enum and boolean, or a Combobox over 12
+ * values. Field labels show on the first row only (every row's show when the
+ * builder is under 36rem wide); later rows keep them for screen readers.
+ *
+ * Conditions come from a browser: on the server, run `sanitizeConditions`
+ * and `validateConditions` from `@artisanpack-ui/behavior` against the
+ * registry, reject the request when anything is reported, and never use a
+ * property key as a column name or a value as SQL.
+ *
+ * @packageDocumentation
+ */
+
+import {
+  CONDITION_SELECT_LIMIT,
+  conditionLimitText,
+  type Condition,
+  type ConditionErrors,
+  type ConditionProperty,
+  type ConditionStrings,
+} from '@artisanpack-ui/behavior';
+import { useConditionBuilder } from '@artisanpack-ui/behavior/react';
+import {
+  forwardRef,
+  useCallback,
+  useId,
+  useRef,
+  type FieldsetHTMLAttributes,
+  type ForwardedRef,
+  type ReactNode,
+} from 'react';
+
+import { useTranslator, type TranslateFunction } from '../../../i18n/translator';
+import { IconSvg } from '../../../internal/icon';
+import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
+import { Button } from '../Button/Button';
+import { Combobox } from '../Combobox/Combobox';
+import { Input } from '../Input/Input';
+import { Select, type SelectOption, type SelectOptionGroup } from '../Select/Select';
+
+/** Control size of a {@link ConditionBuilder}. */
+export type ConditionBuilderSize = 'sm' | 'md';
+
+/** The built-in text a {@link ConditionBuilder} takes through `strings` (`CONDITION_STRINGS`). */
+export type ConditionBuilderStrings = ConditionStrings;
+
+/** The parts a {@link ConditionBuilder} accepts extra classes for. */
+export type ConditionBuilderPart =
+  | 'root'
+  | 'label'
+  | 'list'
+  | 'row'
+  | 'property'
+  | 'operator'
+  | 'value'
+  | 'fieldLabel'
+  | 'rowError'
+  | 'remove'
+  | 'add'
+  | 'limit'
+  | 'hint'
+  | 'error';
+
+/**
+ * Props for the {@link ConditionBuilder} component. Native `<fieldset>`
+ * attributes go to the root.
+ */
+export interface ConditionBuilderProps extends Omit<
+  FieldsetHTMLAttributes<HTMLFieldSetElement>,
+  'defaultValue' | 'onChange' | 'name' | 'disabled'
+> {
+  /** The rows, controlled: `{ id, property, operator, value }`, the value always a string. */
+  value?: Condition[];
+  /** The rows an uncontrolled builder starts with. */
+  defaultValue?: Condition[];
+  /**
+   * The registry's properties: `{ key, label, type, operators, operatorLabels,
+   * values, group, filterable, package }`. Only filterable ones are offered,
+   * the first registration of a key winning.
+   */
+  properties: ConditionProperty[];
+  /** The fewest rows: the builder starts with this many, and remove is hidden at it. @defaultValue `0` */
+  min?: number;
+  /** The most rows: at this count the limit text replaces Add. */
+  max?: number;
+  /** The fieldset's legend. @defaultValue `'Conditions'` (translated) */
+  label?: string;
+  /** A line under the rows, linked to the fieldset with `aria-describedby`. */
+  hint?: string;
+  /** A message for the whole builder, such as "Add at least one condition." */
+  error?: string;
+  /** Per-row messages keyed by row id. Each marks its control invalid and shows under its row. */
+  errors?: ConditionErrors;
+  /** The controls' size. Emitted as `data-size`. @defaultValue `'sm'` */
+  size?: ConditionBuilderSize;
+  /** Disables every control. Emitted as `data-disabled`. @defaultValue `false` */
+  disabled?: boolean;
+  /** Submits the rows in hidden inputs: `name[0][property]`, `name[0][operator]`, `name[0][value]`, … */
+  name?: string;
+  /**
+   * Announces "Condition added." and "Condition removed." through the page's
+   * Announcer (a bubbling `announce` event). @defaultValue `true`
+   */
+  announce?: boolean;
+  /** Replaces the built-in text (`CONDITION_STRINGS`); keys left out keep their translated defaults. */
+  strings?: ConditionBuilderStrings;
+  /** Extra classes per part; `classes.root` merges with `className`. */
+  classes?: PartClasses<ConditionBuilderPart>;
+  /** Called with every row after a row is added, removed or edited. */
+  onValueChange?: (value: Condition[]) => void;
+}
+
+/**
+ * {@link ConditionBuilderStrings} through a translate function: every
+ * built-in label, name, message and operator, so a `TranslationProvider`
+ * translates them.
+ */
+export function conditionBuilderStrings(
+  t: TranslateFunction,
+): Required<Omit<ConditionBuilderStrings, 'limit' | 'limitOne' | 'hint'>> {
+  return {
+    label: t('Conditions'),
+    property: t('Property'),
+    operator: t('Condition'),
+    value: t('Value'),
+    add: t('Add condition'),
+    row: t('Condition {index}'),
+    remove: t('Remove condition {index}: {condition}'),
+    empty: t('empty'),
+    yes: t('Yes'),
+    no: t('No'),
+    added: t('Condition added.'),
+    removed: t('Condition removed.'),
+    propertyRequired: t('Choose a property.'),
+    operatorInvalid: t('Choose a condition this property takes.'),
+    valueRequired: t('Enter a value.'),
+    valueNumber: t('Enter a number.'),
+    valueNotListed: t('Choose one of the listed values.'),
+    valueTooLong: t('Use {max} characters or fewer.'),
+    operators: {
+      is: t('is'),
+      is_not: t('is not'),
+      contains: t('contains'),
+      not_contains: t('does not contain'),
+      starts_with: t('starts with'),
+      eq: t('equals'),
+      neq: t('does not equal'),
+      gt: t('is greater than'),
+      gte: t('is at least'),
+      lt: t('is less than'),
+      lte: t('is at most'),
+    },
+  };
+}
+
+/**
+ * A row id made safe for an element id and an `aria-describedby` list, so a
+ * row keeps its control ids when rows above it are removed. Every character
+ * but letters, digits and `-` (`_` included) becomes `_{hex}_`, so two ids
+ * never collide.
+ */
+const idSafe = (rowId: string) =>
+  rowId.replace(/[^A-Za-z0-9-]/g, (char) => `_${char.codePointAt(0)!.toString(16)}_`);
+
+type Field = 'property' | 'operator' | 'value';
+
+const FIELDS: Field[] = ['property', 'operator', 'value'];
+
+/** Sets a forwarded ref and the builder's own. */
+function setRefs<T>(own: { current: T | null }, forwarded: ForwardedRef<T>, node: T | null) {
+  own.current = node;
+  if (typeof forwarded === 'function') forwarded(node);
+  else if (forwarded) forwarded.current = node;
+}
+
+/**
+ * Rows of property, operator and value with add and remove.
+ *
+ * @example
+ * ```tsx
+ * const [conditions, setConditions] = useState<Condition[]>([]);
+ *
+ * <ConditionBuilder
+ *   value={conditions}
+ *   onValueChange={setConditions}
+ *   properties={properties}
+ *   max={5}
+ *   label="Conditions (optional)"
+ * />
+ * ```
+ */
+export const ConditionBuilder = forwardRef<HTMLFieldSetElement, ConditionBuilderProps>(
+  (
+    {
+      value,
+      defaultValue,
+      properties: propertiesProp,
+      min,
+      max,
+      label,
+      hint,
+      error,
+      errors,
+      size = 'sm',
+      disabled = false,
+      name,
+      announce = true,
+      strings: stringsProp,
+      classes = {},
+      onValueChange,
+      className,
+      'aria-describedby': callerDescribedBy,
+      ...rest
+    },
+    ref,
+  ) => {
+    const { t, tChoice, locale } = useTranslator();
+    const translated = conditionBuilderStrings(t);
+    const text = {
+      ...translated,
+      ...stringsProp,
+      operators: { ...translated.operators, ...stringsProp?.operators },
+    };
+    const root = useRef<HTMLFieldSetElement | null>(null);
+    const rootRef = useCallback(
+      (node: HTMLFieldSetElement | null) => setRefs(root, ref, node),
+      [ref],
+    );
+
+    const api = useConditionBuilder(root, {
+      value,
+      defaultValue,
+      onValueChange,
+      properties: propertiesProp,
+      min,
+      max,
+      errors,
+      strings: text,
+      announce,
+    });
+
+    const uid = useId();
+    const hintId = hasContent(hint) ? `${uid}-hint` : undefined;
+    const errorId = error ? `${uid}-error` : undefined;
+    const describedBy = [hintId, errorId, callerDescribedBy].filter(Boolean).join(' ') || undefined;
+
+    const ownLimit = Boolean(stringsProp?.limit || stringsProp?.limitOne);
+    const limitText =
+      max === undefined
+        ? ''
+        : ownLimit
+          ? conditionLimitText(max, stringsProp, locale)
+          : tChoice('Up to {count} condition.|Up to {count} conditions.', max);
+
+    const part = (partName: ConditionBuilderPart) => ({
+      'data-scope': 'condition-builder',
+      'data-part': partName,
+      className: classes[partName],
+    });
+
+    const offered = api.properties;
+    const grouped = offered.some((property) => hasContent(property.group));
+    const longList = offered.length > CONDITION_SELECT_LIMIT;
+    const propertyOptions: (SelectOption<string> | SelectOptionGroup<string>)[] = [];
+    if (grouped && !longList) {
+      for (const property of offered) {
+        const option = { value: property.key, label: property.label };
+        const groupLabel = property.group ?? '';
+        const last = propertyOptions.at(-1);
+        if (groupLabel === '') propertyOptions.push(option);
+        else if (last && typeof last === 'object' && 'options' in last && last.label === groupLabel)
+          last.options.push(option);
+        else propertyOptions.push({ label: groupLabel, options: [option] });
+      }
+    } else {
+      for (const property of offered)
+        propertyOptions.push({ value: property.key, label: property.label });
+    }
+
+    const fieldLabel = (htmlFor: string, labelId: string, children: string) => (
+      <label {...part('fieldLabel')} id={labelId} htmlFor={htmlFor}>
+        {children}
+      </label>
+    );
+
+    const rows = api.conditions.map((row, index) => {
+      const base = `${uid}-r${idSafe(row.id)}`;
+      const rowErrorId = `${base}-error`;
+      const messages = FIELDS.map((field) => [field, api.errorFor(row.id, field)] as const).filter(
+        ([, message]) => message !== '',
+      );
+      const invalid = (field: Field) => messages.some(([name]) => name === field);
+      const describe = (field: Field) => (invalid(field) ? rowErrorId : undefined);
+      const control = api.control(row);
+      const operators = api.operators(row);
+      const set = (field: Field) => (next: unknown) =>
+        api.set(row.id, field, next === null || next === undefined ? '' : String(next));
+
+      const propertyId = `${base}-property`;
+      const operatorId = `${base}-operator`;
+      const valueId = `${base}-value`;
+
+      const propertyControl = longList ? (
+        <Combobox
+          id={propertyId}
+          size={size}
+          disabled={disabled}
+          invalid={invalid('property')}
+          aria-describedby={describe('property')}
+          portal
+          options={offered.map((property) => ({
+            value: property.key,
+            label: property.label,
+            description: property.group,
+          }))}
+          value={row.property === '' ? null : row.property}
+          onValueChange={set('property')}
+        />
+      ) : (
+        <Select
+          id={propertyId}
+          size={size}
+          disabled={disabled}
+          invalid={invalid('property')}
+          aria-describedby={describe('property')}
+          placeholder={row.property === '' ? undefined : ''}
+          options={propertyOptions}
+          value={row.property}
+          onValueChange={set('property')}
+        />
+      );
+
+      let valueControl: ReactNode;
+      if (control.control === 'select') {
+        valueControl = (
+          <Select
+            id={valueId}
+            size={size}
+            disabled={disabled}
+            invalid={invalid('value')}
+            aria-describedby={describe('value')}
+            placeholder={row.value === '' ? undefined : ''}
+            options={control.options ?? []}
+            value={row.value}
+            onValueChange={set('value')}
+          />
+        );
+      } else if (control.control === 'combobox') {
+        valueControl = (
+          <Combobox
+            id={valueId}
+            size={size}
+            disabled={disabled}
+            invalid={invalid('value')}
+            aria-describedby={describe('value')}
+            options={control.options ?? []}
+            value={row.value === '' ? null : row.value}
+            onValueChange={set('value')}
+          />
+        );
+      } else {
+        valueControl = (
+          <Input
+            id={valueId}
+            size={size}
+            type={control.inputType ?? 'text'}
+            dir={control.dir}
+            disabled={disabled || control.control === 'none'}
+            invalid={invalid('value')}
+            aria-describedby={describe('value')}
+            value={row.value}
+            onValueChange={set('value')}
+          />
+        );
+      }
+
+      // A Combobox's input is `{id}-control`, labelled by `{id}-label`.
+      const forControl = (id: string, combobox: boolean) =>
+        combobox ? [`${id}-control`, `${id}-label`] : [id, `${id}-label`];
+      const [propertyFor, propertyLabelId] = forControl(propertyId, longList);
+      const [valueFor, valueLabelId] = forControl(valueId, control.control === 'combobox');
+
+      return (
+        <div
+          key={row.id}
+          {...part('row')}
+          data-id={row.id}
+          role="group"
+          aria-label={api.rowLabel(index)}
+        >
+          <div {...part('property')}>
+            {fieldLabel(propertyFor!, propertyLabelId!, text.property)}
+            {propertyControl}
+          </div>
+          <div {...part('operator')}>
+            {fieldLabel(operatorId, `${operatorId}-label`, text.operator)}
+            <Select
+              id={operatorId}
+              size={size}
+              disabled={disabled || operators.length === 0}
+              invalid={invalid('operator')}
+              aria-describedby={describe('operator')}
+              placeholder={row.operator === '' ? undefined : ''}
+              options={operators}
+              value={row.operator}
+              onValueChange={set('operator')}
+            />
+          </div>
+          <div {...part('value')}>
+            {fieldLabel(valueFor!, valueLabelId!, text.value)}
+            {valueControl}
+          </div>
+          {api.canRemove ? (
+            <Button
+              {...part('remove')}
+              variant="ghost"
+              color="neutral"
+              size="sm"
+              iconOnly
+              leadingIcon="x"
+              aria-label={api.removeLabel(index, row)}
+              disabled={disabled}
+              onClick={() => api.remove(row.id)}
+            />
+          ) : null}
+          {messages.length ? (
+            <p {...part('rowError')} id={rowErrorId}>
+              <IconSvg name="circle-alert" />
+              <span>{messages.map(([, message]) => message).join(' ')}</span>
+            </p>
+          ) : null}
+          {name ? (
+            <>
+              <input type="hidden" name={`${name}[${index}][property]`} value={row.property} />
+              <input type="hidden" name={`${name}[${index}][operator]`} value={row.operator} />
+              <input type="hidden" name={`${name}[${index}][value]`} value={row.value} />
+            </>
+          ) : null}
+        </div>
+      );
+    });
+
+    return (
+      <fieldset
+        {...rest}
+        ref={rootRef}
+        className={cx('apui-condition-builder', classes.root, className)}
+        data-scope="condition-builder"
+        data-part="root"
+        data-size={size}
+        data-disabled={flag(disabled)}
+        aria-describedby={describedBy}
+      >
+        <legend {...part('label')}>{label ?? text.label}</legend>
+        <div {...part('list')}>{rows}</div>
+        {api.canAdd ? (
+          <Button
+            {...part('add')}
+            variant="ghost"
+            color="primary"
+            size="sm"
+            leadingIcon="plus"
+            disabled={disabled}
+            onClick={() => api.add()}
+          >
+            {text.add}
+          </Button>
+        ) : (
+          <p {...part('limit')}>{limitText}</p>
+        )}
+        {hasContent(hint) ? (
+          <p {...part('hint')} id={hintId}>
+            {hint}
+          </p>
+        ) : null}
+        {error ? (
+          <p {...part('error')} id={errorId}>
+            <IconSvg name="circle-alert" />
+            {error}
+          </p>
+        ) : null}
+      </fieldset>
+    );
+  },
+);
+
+ConditionBuilder.displayName = 'ConditionBuilder';
