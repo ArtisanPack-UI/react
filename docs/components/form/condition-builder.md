@@ -94,7 +94,7 @@ export function FunnelStep() {
 
 `error` is a message for the whole builder, such as "Add at least one condition." `errors` holds per-row messages keyed by row id; each marks its control invalid and shows under its row until that field is edited. Validate with `validateConditions` from `@artisanpack-ui/behavior`, which returns errors in that shape.
 
-A new `errors` object shows its messages again, even when they match the last ones, so a resubmission that fails the same way (from `validateConditions` or a server response) shows them again. The exception is the render that carries an edit: an object that is new only because the parent re-rendered with the edited rows doesn't bring back the message the edit just hid. Keep `errors` in state, take it from a server response, or memoize it with `useMemo`, rather than building it inline: an object rebuilt on every render brings hidden messages back whenever the parent re-renders for another reason. Passing `undefined` clears every message.
+A new `errors` object shows its messages again, even when they match the last ones, so a resubmission that fails the same way (from `validateConditions` or a server response) shows them again. The exception is the render that carries an edit made in the builder (a field changed, or a row added or removed): an object that is new only because the parent re-rendered with the edited rows doesn't bring back the message the edit just hid. Rows the parent replaces with an unchanged copy, such as a Save handler that clones them, don't count as an edit. Keep `errors` in state, take it from a server response, or memoize it with `useMemo`, rather than building it inline: an object rebuilt on every render brings hidden messages back whenever the parent re-renders for another reason. Passing `undefined` clears every message.
 
 ```tsx
 import { useState, type FormEvent } from 'react';
@@ -172,7 +172,7 @@ With `name`, each row renders hidden inputs: `name[0][property]`, `name[0][opera
 | ---------- | -------------- | --------------- | ------------- |
 | `value`    | `defaultValue` | `onValueChange` | `Condition[]` |
 
-Rows without an id get one, and the rows are padded to `min`; a controlled value that needed that is reported once through `onValueChange`. Those ids come from `useId`, so they match between server rendering and hydration. See [React conventions](../../components.md#react-conventions).
+Rows without an id get one, and the rows are padded to `min`; a controlled value that needed that is reported once through `onValueChange`. Those ids come from `useId`, so they match between server rendering and hydration, and they skip any id a row already has, so raising `min` after the parent stored padded rows adds rows with ids of their own. See [React conventions](../../components.md#react-conventions).
 
 ## Callbacks
 
