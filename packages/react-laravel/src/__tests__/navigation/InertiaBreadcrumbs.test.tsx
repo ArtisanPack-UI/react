@@ -68,6 +68,7 @@ describe('InertiaBreadcrumbs', () => {
     'JAVASCRIPT:alert(1)',
     'java\nscript:alert(1)',
     'data:text/html,x',
+    'foo/../javascript:alert(1)',
   ])('renders an item with an unsafe href (%j) as text, not a link', (href) => {
     render(<InertiaBreadcrumbs items={[{ label: 'Bad', href }, { label: 'Current' }]} />);
     expect(screen.queryByRole('link', { name: 'Bad' })).not.toBeInTheDocument();

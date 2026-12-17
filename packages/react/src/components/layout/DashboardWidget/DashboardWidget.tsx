@@ -25,7 +25,7 @@ import { forwardRef, useContext, useId, version, type HTMLAttributes, type React
 
 import { useTranslator } from '../../../i18n/translator';
 import { IconSvg } from '../../../internal/icon';
-import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
+import { cx, devWarnOnce, flag, hasContent, type PartClasses } from '../../../internal/parts';
 import { Skeleton } from '../../feedback/Skeleton/Skeleton';
 import {
   DashboardGridContext,
@@ -188,6 +188,15 @@ export const DashboardWidget = forwardRef<HTMLDivElement, DashboardWidgetProps>(
           {hasContent(emptyState) ? emptyState : (emptyTextProp ?? t('Nothing to show yet.'))}
         </div>
       );
+    }
+
+    // After the grid's list: not in the layout, or a second widget with an id.
+    if (grid?.outside) {
+      devWarnOnce(
+        `dashboard-widget:${widgetId}`,
+        `DashboardWidget "${widgetId}" isn't in its DashboardGrid's layout (or another widget has that id), so it isn't rendered. Render widgets from the layout.`,
+      );
+      return null;
     }
 
     return (

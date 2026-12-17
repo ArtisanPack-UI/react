@@ -5,6 +5,9 @@
  * Inertia's `<Link>`, matching `@artisanpack-ui/react`'s own (Breadcrumbs,
  * Link, Menu): relative and scheme-less URLs, and http, https, mailto, tel and
  * sms. React 18 only warns about a `javascript:` href, so it's dropped here.
+ * The check runs on the href as Inertia renders it: Inertia resolves a
+ * relative path and drops its leading slash, so `foo/../javascript:x` would
+ * become `javascript:x`.
  *
  * @internal
  */
@@ -27,7 +30,34 @@ export function isSafeHref(href: string): boolean {
   return scheme === '' || HREF_SCHEMES.has(scheme);
 }
 
-/** The href when it's allowed, otherwise `undefined`. */
+/**
+ * The path Inertia's `<Link>` renders for a relative href (one that doesn't
+ * start with `/`, `?`, `#`, `./` or `../`): resolved and without its leading
+ * slash. Resolving from the site root is the worst case, since `..` stops
+ * there; a deeper page only adds its own segments in front.
+ */
+function inertiaRelativePath(href: string): string | undefined {
+  try {
+    return new URL(href, 'http://localhost/').pathname.substring(1);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether an href is allowed both as written and as Inertia's `<Link>`
+ * renders it: relative, or http, https, mailto, tel or sms.
+ */
+export function isSafeInertiaHref(href: string): boolean {
+  if (!isSafeHref(href)) return false;
+  // A scheme, an absolute path, a query, a hash or a dot prefix keeps its form
+  // (Inertia's mergeDataIntoQueryString); only a bare relative path is rewritten.
+  if (href === '' || schemeOf(href) !== '' || /^([/?#]|[.]{1,2}([/]|$))/.test(href)) return true;
+  const rendered = inertiaRelativePath(href);
+  return rendered !== undefined && isSafeHref(rendered);
+}
+
+/** The href when Inertia may render it, otherwise `undefined`. */
 export function safeHref(href: string | undefined): string | undefined {
-  return href !== undefined && isSafeHref(href) ? href : undefined;
+  return href !== undefined && isSafeInertiaHref(href) ? href : undefined;
 }

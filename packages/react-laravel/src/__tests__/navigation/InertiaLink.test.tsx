@@ -177,6 +177,7 @@ describe('InertiaLink', () => {
       ' JaVa\tScRiPt:alert(1)',
       'data:text/html,<script>x</script>',
       'vbscript:x',
+      'foo/../javascript:alert(1)',
     ])("renders an anchor without an href, not Inertia's Link, for %j", (href) => {
       render(
         <InertiaLink href={href} className="nav" method="post" preserveScroll>
@@ -201,6 +202,13 @@ describe('InertiaLink', () => {
       const anchor = screen.getByText('Bad').closest('a')!;
       expect(anchor).toHaveClass('apui-button');
       expect(anchor).not.toHaveAttribute('href');
+    });
+
+    it('drops a { url, method } pair whose url Inertia would turn into a scheme', () => {
+      render(
+        <InertiaLink href={{ url: 'foo/../javascript:alert(1)', method: 'get' }}>Bad</InertiaLink>,
+      );
+      expect(screen.queryByTestId('inertia-link')).not.toBeInTheDocument();
     });
 
     it('drops an unsafe url in a { url, method } pair', () => {

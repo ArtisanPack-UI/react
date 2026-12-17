@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -6,9 +7,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 /*
  * Everything a component's props need is importable from the package: every
  * type a `*Props` interface names (its own, or the behavior engine's) is
- * exported from the root and from a category subpath, and every `*Strings`
- * helper from its category subpath and the root. A new component whose
- * exports are missed fails here (#162).
+ * exported from the root and from a category subpath, and every `*Props`
+ * type and `*Strings` helper a component file exports is exported from its
+ * category subpath and the root. The component files are found on disk, not
+ * through the barrels, so a component left out of every barrel fails too (#162).
  */
 const pkg = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const categories = ['form', 'layout', 'navigation', 'data', 'feedback', 'utility', 'ai'] as const;
@@ -16,6 +18,22 @@ const entries: Record<string, string> = {
   root: 'src/index.ts',
   ...Object.fromEntries(categories.map((c) => [c, `src/components/${c}/index.ts`])),
 };
+
+/** Every component source file, found on disk rather than through the barrels. */
+function componentFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return componentFiles(full);
+    return /\.tsx?$/.test(entry.name) && entry.name !== 'index.ts' ? [full] : [];
+  });
+}
+
+/** Whether a symbol is marked `@internal`: shared between components, not part of the API. */
+function isInternal(symbol: ts.Symbol): boolean {
+  return (symbol.declarations ?? []).some((declaration) =>
+    ts.getJSDocTags(declaration).some((tag) => tag.tagName.text === 'internal'),
+  );
+}
 
 /** Generic helpers the props use that aren't part of the API. */
 const INTERNAL_TYPES = new Set(['PartClasses']);
@@ -85,7 +103,10 @@ beforeAll(() => {
     { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => undefined },
   )!;
   program = ts.createProgram(
-    Object.values(entries).map((entry) => path.join(pkg, entry)),
+    [
+      ...Object.values(entries).map((entry) => path.join(pkg, entry)),
+      ...componentFiles(path.join(pkg, 'src/components')),
+    ],
     config.options,
   );
   checker = program.getTypeChecker();
@@ -115,7 +136,7 @@ describe('the public exports', () => {
     expect(missing).toEqual([]);
   });
 
-  it('export every *Strings helper from its category and the root', () => {
+  it("export every component file's *Props and *Strings from its category and the root", () => {
     const missing: string[] = [];
     for (const source of program.getSourceFiles()) {
       const match = /\/src\/components\/([a-z]+)\//.exec(source.fileName);
@@ -124,8 +145,11 @@ describe('the public exports', () => {
       const symbol = checker.getSymbolAtLocation(source);
       if (!symbol) continue;
       for (const exported of checker.getExportsOfModule(symbol)) {
-        if (!/^[a-z]\w*Strings$/.test(exported.name)) continue;
-        if (!(resolve(exported)!.flags & ts.SymbolFlags.Function)) continue;
+        const isStrings =
+          /^[a-z]\w*Strings$/.test(exported.name) &&
+          resolve(exported)!.flags & ts.SymbolFlags.Function;
+        if (!isStrings && !/^[A-Z]\w*Props$/.test(exported.name)) continue;
+        if (isInternal(resolve(exported)!)) continue;
         if (!exportsOf(category).has(exported.name)) {
           missing.push(`${exported.name} from @artisanpack-ui/react/${category}`);
         }

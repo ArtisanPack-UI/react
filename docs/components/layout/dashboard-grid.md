@@ -69,7 +69,7 @@ export function StoreDashboard() {
 }
 ```
 
-Each `DashboardWidget` is matched to its layout item by `widgetId`, and the grid renders the widgets in reading order (by row, then column) whatever order you pass them in, so the tab order follows the screen. Only widgets in the layout are list items. Any other child, such as a note, renders after the list, outside it. A widget whose `widgetId` the layout doesn't hold, such as one whose item was removed, or a second widget with the same id, isn't rendered, and a warning is logged in development.
+Each `DashboardWidget` is matched to its layout item by `widgetId`, and the grid renders the widgets in reading order (by row, then column) whatever order you pass them in, so the tab order follows the screen. Only children whose `widgetId` is in the layout are list items; children wrapped in a Fragment count as direct children. Every other child, such as a note, renders after the list, outside it, even if it has a `widgetId` of its own. A DashboardWidget there renders nothing and logs a warning in development: that's a widget whose item was removed from the layout, or a second widget with the same id.
 
 ### The layout
 

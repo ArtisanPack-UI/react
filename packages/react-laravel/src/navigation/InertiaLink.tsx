@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/react';
 import type { ButtonColor, ButtonSize, ButtonVariant } from '@artisanpack-ui/react/form';
 import { Loading } from '@artisanpack-ui/react/feedback';
 
-import { isSafeHref } from '../internal/url';
+import { isSafeInertiaHref } from '../internal/url';
 
 /**
  * The colors {@link InertiaLink} takes with `asButton`: a design-system
@@ -75,7 +75,7 @@ const VISIT_PROPS = [
 /** Whether Inertia's `href` (a URL, or a `{ url, method }` pair) is allowed. */
 function allowsHref(href: InertiaLinkProps['href']): boolean {
   const url = typeof href === 'object' && href !== null ? href.url : href;
-  return url === undefined || isSafeHref(url);
+  return url === undefined || isSafeInertiaHref(url);
 }
 
 /** The props with Inertia's visit options removed, for a plain anchor. */

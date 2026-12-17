@@ -196,6 +196,39 @@ describe('DashboardGrid', () => {
     }
   });
 
+  it('keeps widgets wrapped in a Fragment in the list, in reading order', () => {
+    const { container } = render(
+      <DashboardGrid layout={LAYOUT}>
+        <>
+          {widgets(['visitors', 'orders'])}
+          <p data-testid="note">Note</p>
+        </>
+        <DashboardWidget widgetId="revenue" title="Revenue" />
+      </DashboardGrid>,
+    );
+    const list = screen.getByRole('list');
+    expect(ids(container)).toEqual(['revenue', 'orders', 'visitors']);
+    for (const id of ['revenue', 'orders', 'visitors']) {
+      expect(widgetEl(container, id).parentElement).toBe(list);
+    }
+    expect(list.contains(screen.getByTestId('note'))).toBe(false);
+  });
+
+  it('still renders, after the list, content that has a widgetId but is not a widget', () => {
+    function Note({ widgetId }: { widgetId: string }) {
+      return <p data-testid="note">{widgetId}</p>;
+    }
+    render(
+      <DashboardGrid layout={LAYOUT}>
+        {widgets(['orders'])}
+        <Note widgetId="not-in-layout" />
+      </DashboardGrid>,
+    );
+    const note = screen.getByTestId('note');
+    expect(screen.getByRole('list').contains(note)).toBe(false);
+    expect(note).toHaveTextContent('not-in-layout');
+  });
+
   it('renders only the first of two widgets with the same id', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {

@@ -33,6 +33,7 @@ import {
 import { useDashboardGrid } from '@artisanpack-ui/behavior/react';
 import {
   Children,
+  cloneElement,
   Fragment,
   forwardRef,
   isValidElement,
@@ -44,7 +45,7 @@ import {
 } from 'react';
 
 import { useTranslator } from '../../../i18n/translator';
-import { cx, devWarnOnce, flag, type PartClasses } from '../../../internal/parts';
+import { cx, flag, type PartClasses } from '../../../internal/parts';
 import { attachRefs } from '../../../internal/ref';
 import {
   DashboardGridContext,
@@ -114,6 +115,19 @@ export interface DashboardGridProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** The `widgetId` a child DashboardWidget carries, if it's one. */
+/**
+ * The children with Fragments opened, so a widget wrapped in one is still
+ * matched to the layout. Keys are prefixed with the Fragment's, to stay unique.
+ */
+function flattenChildren(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement(child) || child.type !== Fragment) return [child];
+    return flattenChildren((child.props as { children?: ReactNode }).children).map((inner) =>
+      isValidElement(inner) ? cloneElement(inner, { key: `${child.key}/${inner.key}` }) : inner,
+    );
+  });
+}
+
 function widgetIdOf(child: ReactNode): string | undefined {
   if (!isValidElement(child)) return undefined;
   const id = (child.props as { widgetId?: unknown }).widgetId;
@@ -198,24 +212,17 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
     };
 
     // Widgets in reading order, so the tab order follows the screen. Only
-    // widgets in the layout are list items: other children render after the
-    // list, and a widget the layout doesn't hold (removed, or a repeated id)
-    // isn't rendered.
+    // widgets in the layout are list items: every other child renders after
+    // the list, where a widget (not in the layout, or a repeated id) renders
+    // nothing.
     const byId = new Map<string, ReactNode>();
     const others: ReactNode[] = [];
-    for (const child of Children.toArray(children)) {
+    for (const child of flattenChildren(children)) {
       const id = widgetIdOf(child);
-      if (id === undefined) others.push(child);
-      else if (sizeById.has(id) && !byId.has(id)) byId.set(id, child);
-      else {
-        devWarnOnce(
-          `dashboard-grid:${id}`,
-          `DashboardGrid isn't rendering the widget "${id}": ${
-            sizeById.has(id) ? 'another widget has that id' : "it isn't in the layout"
-          }. Render widgets from the layout.`,
-        );
-      }
+      if (id !== undefined && sizeById.has(id) && !byId.has(id)) byId.set(id, child);
+      else others.push(child);
     }
+    const outsideContext: DashboardGridContextValue = { ...context, outside: true };
 
     return (
       <DashboardGridContext.Provider value={context}>
@@ -247,7 +254,11 @@ export const DashboardGrid = forwardRef<HTMLDivElement, DashboardGridProps>(
               hidden
             />
           </div>
-          {others}
+          {others.length ? (
+            <DashboardGridContext.Provider value={outsideContext}>
+              {others}
+            </DashboardGridContext.Provider>
+          ) : null}
           {editing ? (
             <span id={instructionsId} className="apui-sr-only">
               {strings.instructions}

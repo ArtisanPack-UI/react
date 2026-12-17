@@ -60,7 +60,7 @@ export function DeepTrail() {
 
 ### Unsafe URLs
 
-Like plain [Breadcrumbs](../navigation/breadcrumbs.md), InertiaBreadcrumbs only links relative, `http`, `https`, `mailto`, `tel` and `sms` URLs. An item whose `href` uses any other scheme, such as `javascript:`, renders as plain text, on React 18 as well as 19.
+Like plain [Breadcrumbs](../navigation/breadcrumbs.md), InertiaBreadcrumbs only links relative, `http`, `https`, `mailto`, `tel` and `sms` URLs. An item whose `href` uses any other scheme, such as `javascript:`, renders as plain text, on React 18 as well as 19. The check also covers the URL Inertia renders: Inertia resolves a bare relative path, so `foo/../javascript:alert(1)` would become `javascript:alert(1)` and is dropped too.
 
 ## Props
 
