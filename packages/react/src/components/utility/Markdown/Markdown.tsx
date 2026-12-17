@@ -57,6 +57,9 @@ import { Portal } from '../../../internal/portal';
 import { Textarea } from '../../form/Textarea/Textarea';
 import { Tabs } from '../../layout/Tabs/Tabs';
 
+/** `useLayoutEffect` in the browser, `useEffect` on the server (no SSR warning on React 18). */
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export type { MarkdownCommand, MarkdownMode, MarkdownShortcuts, MarkdownToolbarItem };
 
 /** The parts a {@link Markdown} accepts extra classes for. */
@@ -353,7 +356,7 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
     // A controlled Textarea shows the parent's source, even after an edit the
     // parent rejected that React's own value tracking missed (a toolbar edit
     // the browser couldn't insert, so the value was set directly).
-    useLayoutEffect(() => {
+    useIsomorphicLayoutEffect(() => {
       const textarea = textareaRef.current;
       if (controlled && textarea && textarea.value !== text) textarea.value = text;
     });

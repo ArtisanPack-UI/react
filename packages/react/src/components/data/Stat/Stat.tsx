@@ -24,6 +24,7 @@ import {
 import { useTranslator } from '../../../i18n/translator';
 import { IconPart, IconSvg } from '../../../internal/icon';
 import { cx, flag, hasContent, type PartClasses } from '../../../internal/parts';
+import { attachRefs } from '../../../internal/ref';
 
 /** A Stat's size: the value's type style. Emitted as `data-size`. */
 export type StatSize = 'sm' | 'md' | 'lg';
@@ -256,21 +257,6 @@ export function useStatDeltaLabels(
   };
 }
 
-/**
- * Sets a forwarded ref and returns its cleanup: a React 19 callback ref's own
- * cleanup when it returns one, otherwise one that clears the ref.
- */
-function assignRef<T>(ref: Ref<T> | undefined, value: T | null): () => void {
-  if (typeof ref === 'function') {
-    const cleanup = ref(value);
-    return typeof cleanup === 'function' ? cleanup : () => ref(null);
-  }
-  if (ref) (ref as { current: T | null }).current = value;
-  return () => {
-    if (ref) (ref as { current: T | null }).current = null;
-  };
-}
-
 /** A Stat's or KpiCard's value parts, live or not. */
 const STAT_VALUES = ':is([data-scope="stat"], [data-scope="kpi-card"])[data-part="value"]';
 
@@ -291,25 +277,20 @@ function releaseValue(value: HTMLElement): void {
 /**
  * Attaches the live-value controller (`attachStatLive`) to the root while
  * `live` is set, and returns the root's ref callback, which also sets `ref`
- * and keeps its cleanup.
+ * and keeps its cleanup on React 19 (see `attachRefs`).
  * @internal
  */
 export function useStatLive<T extends HTMLElement>(ref: Ref<T> | undefined, live: boolean) {
   const root = useRef<T | null>(null);
   const setRoot = useCallback(
-    (element: T | null) => {
-      root.current = element;
-      // React 18 calls a callback ref with null on unmount instead of its cleanup.
-      if (element === null) {
-        assignRef(ref, null);
-        return undefined;
-      }
-      const cleanup = assignRef(ref, element);
-      return () => {
-        root.current = null;
-        cleanup();
-      };
-    },
+    (element: T | null) =>
+      attachRefs(
+        element,
+        (node: T | null) => {
+          root.current = node;
+        },
+        ref,
+      ),
     [ref],
   );
   useEffect(() => {
