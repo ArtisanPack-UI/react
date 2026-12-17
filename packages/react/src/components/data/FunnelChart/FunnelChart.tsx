@@ -217,7 +217,10 @@ export const FunnelChart = forwardRef<HTMLDivElement, FunnelChartProps>(
                 <span {...part('lost')} style={size(step.lost)} />
                 <span {...part('bar')} style={size(step.size)} />
               </div>
-              <span {...part('name')}>{`${step.number} · ${step.name}`}</span>
+              {/* The same name the table rows use, so a custom stepName template applies to both. */}
+              <span {...part('name')}>
+                {geometry.table.rows[step.index]?.label ?? `${step.number} · ${step.name}`}
+              </span>
               <span {...part('value')}>{step.value}</span>
               <span {...part('conversion')}>{step.conversion}</span>
             </li>
@@ -241,6 +244,7 @@ export const FunnelChart = forwardRef<HTMLDivElement, FunnelChartProps>(
           named={named}
           part={part}
           stepName={stepName}
+          missing={strings.missing ?? '—'}
           onDropOffSelect={onDropOffSelect}
           onCoverageSelect={onCoverageSelect}
         />
@@ -320,9 +324,11 @@ function FunnelRows({
   named,
   part,
   stepName,
+  missing,
   onDropOffSelect,
   onCoverageSelect,
-}: LayoutProps & Pick<FunnelChartProps, 'onDropOffSelect' | 'onCoverageSelect'>) {
+}: LayoutProps &
+  Pick<FunnelChartProps, 'onDropOffSelect' | 'onCoverageSelect'> & { missing: string }) {
   const h = geometry.headers;
   const heads = [
     h.step,
@@ -360,14 +366,14 @@ function FunnelRows({
               <span {...part('track')}>
                 <span {...part('continued')} aria-hidden="true" style={size(step.continued)} />
                 {step.dropoff !== null ? (
-                  step.dropLabel ? (
+                  step.dropLabel && onDropOffSelect ? (
                     <button
                       type="button"
                       {...part('dropoff')}
                       data-index={step.index}
                       aria-label={step.dropLabel}
                       style={size(step.dropoff)}
-                      onClick={() => onDropOffSelect?.({ index: step.index })}
+                      onClick={() => onDropOffSelect({ index: step.index })}
                     />
                   ) : (
                     <span {...part('dropoff')} style={size(step.dropoff)} />
@@ -376,7 +382,7 @@ function FunnelRows({
               </span>
             </td>
             <td {...part('cell')} data-label={h.value}>
-              {step.coverage ? (
+              {step.coverage && onCoverageSelect ? (
                 <button
                   type="button"
                   className={cx('apui-badge', part('coverage').className)}
@@ -387,17 +393,29 @@ function FunnelRows({
                   data-part="coverage"
                   data-index={step.index}
                   aria-label={step.coverageLabel ?? undefined}
-                  onClick={() => onCoverageSelect?.({ index: step.index })}
+                  onClick={() => onCoverageSelect({ index: step.index })}
                 >
                   {step.coverage}
                 </button>
+              ) : step.coverage ? (
+                // Without a handler the marker is text: a button would do nothing.
+                <span
+                  className={cx('apui-badge', part('coverage').className)}
+                  data-variant="outline"
+                  data-color="info"
+                  data-size="sm"
+                  data-scope="funnel-chart"
+                  data-part="coverage"
+                >
+                  {step.coverage}
+                </span>
               ) : null}
               <bdi>{step.value}</bdi>
             </td>
             {cell(h.fromPrevious, step.fromPrevious)}
             {cell(h.fromStart, step.fromStart)}
             {cell(h.dropped, step.dropped)}
-            {geometry.hasTime ? cell(h.time, step.time ?? '—') : null}
+            {geometry.hasTime ? cell(h.time, step.time ?? missing) : null}
           </tr>
         ))}
       </tbody>
@@ -420,16 +438,22 @@ function FunnelGroups({
           <th scope="col">{geometry.headers.step}</th>
           {geometry.groups.map((group) => (
             <th key={group.index} scope="col">
-              <button
-                type="button"
-                {...part('group')}
-                data-index={group.index}
-                aria-label={group.label}
-                dir="auto"
-                onClick={() => onGroupSelect?.({ name: group.name, index: group.index })}
-              >
-                {group.name}
-              </button>
+              {onGroupSelect ? (
+                <button
+                  type="button"
+                  {...part('group')}
+                  data-index={group.index}
+                  aria-label={group.label}
+                  dir="auto"
+                  onClick={() => onGroupSelect({ name: group.name, index: group.index })}
+                >
+                  {group.name}
+                </button>
+              ) : (
+                <span {...part('group')} data-index={group.index} dir="auto">
+                  {group.name}
+                </span>
+              )}
               <span {...part('summary')}>
                 <bdi>{group.summary}</bdi>
               </span>

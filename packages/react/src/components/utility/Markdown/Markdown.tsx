@@ -39,7 +39,9 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type HTMLAttributes,
@@ -323,24 +325,37 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
     const toolbarRef = useRef<HTMLDivElement>(null);
     const previewRef = useRef<HTMLDivElement>(null);
     const scrollLink = useRef<MarkdownScrollLink | undefined>(undefined);
-    // The last value reported, so an edit seen by both the native input
-    // listener and React's onChange is reported once.
-    const reported = useRef(text);
+    // The value the native input listener just reported, so React's onChange
+    // for the same edit (dispatched in the same task) isn't reported twice.
+    // Cleared after the task, so a later identical edit is reported again.
+    const nativeReport = useRef<string | null>(null);
+    // A controlled edit the parent rejects may not re-render (the draft didn't
+    // change); bumping forces the render that puts the source back.
+    const [, reconcile] = useReducer((count: number) => count + 1, 0);
     const changeRef = useRef<(next: string) => void>(() => {});
     const showsSource = editing && view !== 'preview';
 
     const change = (next: string) => {
-      if (next === reported.current) return;
-      reported.current = next;
       setDraft(next);
       onSourceChange?.(next);
     };
 
-    // After every render, so an edit the parent rejected can be made again,
-    // and the native input listener reports through this render's handler.
+    const reactChange = (next: string) => {
+      if (nativeReport.current === next) return;
+      change(next);
+    };
+
+    // The native input listener reports through this render's handler.
     useEffect(() => {
-      reported.current = text;
       changeRef.current = change;
+    });
+
+    // A controlled Textarea shows the parent's source, even after an edit the
+    // parent rejected that React's own value tracking missed (a toolbar edit
+    // the browser couldn't insert, so the value was set directly).
+    useLayoutEffect(() => {
+      const textarea = textareaRef.current;
+      if (controlled && textarea && textarea.value !== text) textarea.value = text;
     });
 
     // Toolbar edits go through insertText (or set the value where the browser
@@ -349,7 +364,15 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
     useEffect(() => {
       const textarea = textareaRef.current;
       if (!showsSource || !textarea) return undefined;
-      const onInput = () => changeRef.current(textarea.value);
+      const onInput = () => {
+        const value = textarea.value;
+        nativeReport.current = value;
+        queueMicrotask(() => {
+          nativeReport.current = null;
+        });
+        changeRef.current(value);
+        reconcile();
+      };
       textarea.addEventListener('input', onInput);
       return () => textarea.removeEventListener('input', onInput);
     }, [showsSource, view]);
@@ -454,7 +477,7 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
           aria-label={editorLabel}
           dir="auto"
           value={text}
-          onValueChange={change}
+          onValueChange={reactChange}
           onKeyDown={editorKeydown}
           rows={12}
         />
@@ -468,6 +491,9 @@ export const Markdown = forwardRef<HTMLDivElement, MarkdownProps>(
         data-part="preview"
         role="region"
         aria-label={outputLabel}
+        // In split mode the preview scrolls inside the row, so keyboard users
+        // need a stop to scroll it (WCAG 2.1.1).
+        tabIndex={view === 'split' ? 0 : undefined}
         className={cx('apui-prose', classes.preview)}
         dangerouslySetInnerHTML={html}
       />

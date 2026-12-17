@@ -244,6 +244,21 @@ describe('Chart horizontal bars (#166)', () => {
     expect(labels[0]!.textContent).toBe('גוגל');
   });
 
+  it('closes an open tooltip when the data behind it changes', () => {
+    const props = { title: 'T', orientation: 'horizontal' as const, labels: ['A', 'B'] };
+    const { container, rerender } = render(<Chart {...props} series={[5, 3]} />);
+    const tooltip = q(container, 'tooltip')[0]!;
+    fireEvent.mouseOver(q(container, 'mark')[0]!);
+    expect(tooltip.hidden).toBe(false);
+    expect(tooltip.textContent).toContain('5');
+    rerender(<Chart {...props} series={[5, 3]} description="Same data" />);
+    expect(tooltip.hidden).toBe(false);
+    rerender(<Chart {...props} series={[9, 3]} />);
+    expect(tooltip.hidden).toBe(true);
+    fireEvent.mouseOver(q(container, 'mark')[0]!);
+    expect(tooltip.textContent).toContain('9');
+  });
+
   it('defaults to vertical bars', () => {
     const { container } = render(<Chart title="T" labels={['A']} series={[1]} />);
     expect(container.firstElementChild!.getAttribute('data-orientation')).toBe('vertical');
@@ -485,6 +500,54 @@ describe('Chart click to filter (#170)', () => {
     expect(onMarkSelect).toHaveBeenCalledWith(expect.objectContaining({ value: 'Chrome' }));
   });
 
+  it('keeps one tab stop when the parent changes selected after the stop moved', () => {
+    const { container, rerender } = render(<Chart {...browsers} selected={['Chrome']} />);
+    const marks = q(container, 'mark');
+    marks[0]!.focus();
+    fireEvent.keyDown(marks[0]!, { key: 'ArrowRight' });
+    expect(marks.map((mark) => mark.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    rerender(<Chart {...browsers} selected={['Firefox']} />);
+    expect(q(container, 'mark').map((mark) => mark.getAttribute('tabindex'))).toEqual([
+      '-1',
+      '-1',
+      '0',
+    ]);
+  });
+
+  it('keeps the moved tab stop when a re-render leaves selected alone', () => {
+    const { container, rerender } = render(<Chart {...browsers} selected={['Chrome']} />);
+    const marks = q(container, 'mark');
+    marks[0]!.focus();
+    fireEvent.keyDown(marks[0]!, { key: 'ArrowRight' });
+    rerender(<Chart {...browsers} selected={['Chrome']} description="Updated" />);
+    expect(q(container, 'mark').map((mark) => mark.getAttribute('tabindex'))).toEqual([
+      '-1',
+      '0',
+      '-1',
+    ]);
+  });
+
+  it("fires only the inner chart's callback for a chart nested in another's actions", () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { container } = render(
+      <Chart
+        {...browsers}
+        onMarkSelect={outer}
+        actions={<Chart {...browsers} title="Inner" onMarkSelect={inner} />}
+      />,
+    );
+    const innerRoot = container.querySelectorAll('.apui-chart')[1] as HTMLElement;
+    fireEvent.click(q(innerRoot, 'mark')[1]!);
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+    const outerMark = [...q(container, 'mark')].find(
+      (mark) => mark.closest('.apui-chart') !== innerRoot,
+    )!;
+    fireEvent.click(outerMark);
+    expect(outer).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores the dimension on line charts', () => {
     const { container } = render(<Chart {...browsers} type="line" />);
     expect(q(container, 'mark').every((mark) => mark.getAttribute('role') === 'img')).toBe(true);
@@ -503,32 +566,32 @@ describe('Chart plot sizing and clustered unusual days', () => {
     expect(plot.style.getPropertyValue('--apui-_plot-width')).toBe('640');
   });
 
-  it('lists every id of a cluster of unusual days, and none for a single day', async () => {
-    const behavior = await import('@artisanpack-ui/behavior');
-    const real = behavior.chartGeometry;
-    const spy = vi.spyOn(behavior, 'chartGeometry').mockImplementation((series, options) => {
-      const geometry = real(series, options);
-      const [first] = geometry.anomalies ?? [];
-      if (first) Object.assign(first, { cluster: true, ids: ['x', 'y'] });
-      return geometry;
-    });
+  it('lists every id of a real cluster of unusual days, and none for a single day', () => {
+    // Crowded markers that would overflow the plot's edge are clustered by
+    // the geometry; the far one stays single.
+    const days = Array.from({ length: 60 }, (_, index) => `d${index}`);
+    const onAnomalySelect = vi.fn();
     const { container } = render(
       <Chart
         type="line"
         title="T"
-        labels={['a', 'b', 'c', 'd', 'e']}
-        series={[{ name: 'S', data: [1, 9, 2, 8, 1] }]}
+        labels={days}
+        series={[{ name: 'S', data: days.map((_, index) => index) }]}
         anomalies={[
-          { id: 'x', at: 1 },
-          { id: 'z', at: 3 },
+          ...Array.from({ length: 20 }, (_, index) => ({ id: `a${index}`, at: index })),
+          { id: 'far', at: 55 },
         ]}
+        onAnomalySelect={onAnomalySelect}
       />,
     );
-    spy.mockRestore();
-    const [cluster, single] = q(container, 'anomaly');
-    expect(cluster!.hasAttribute('data-cluster')).toBe(true);
-    expect(JSON.parse(cluster!.getAttribute('data-ids')!)).toEqual(['x', 'y']);
-    expect(single!.hasAttribute('data-cluster')).toBe(false);
-    expect(single!.hasAttribute('data-ids')).toBe(false);
+    const markers = q(container, 'anomaly');
+    const cluster = markers.find((marker) => marker.hasAttribute('data-cluster'))!;
+    const ids = JSON.parse(cluster.getAttribute('data-ids')!) as string[];
+    expect(ids.length).toBeGreaterThan(1);
+    fireEvent.click(cluster);
+    expect(onAnomalySelect).toHaveBeenCalledWith(expect.objectContaining({ ids }));
+    const single = markers.find((marker) => marker.getAttribute('data-id') === 'far')!;
+    expect(single.hasAttribute('data-cluster')).toBe(false);
+    expect(single.hasAttribute('data-ids')).toBe(false);
   });
 });

@@ -427,25 +427,97 @@ export const Chart = forwardRef<HTMLDivElement, ChartProps>(
     useEffect(() => {
       handlers.current = { onAnnotationSelect, onAnomalySelect, onMarkSelect };
     });
+    // A Chart inside another (in its actions, say) must not fire the outer
+    // chart's callbacks. Its own events come from its own root, and the outer
+    // controller's events for a click or key inside the inner chart are
+    // ignored: the capture listener sees the input first and marks it foreign.
+    const foreign = useRef(false);
     useEffect(() => {
       const element = root.current;
       if (!element) return undefined;
+      const capture = (event: Event) => {
+        const owner = event.target instanceof Element ? event.target.closest('.apui-chart') : null;
+        foreign.current = owner !== null && owner !== element;
+        if (foreign.current) {
+          queueMicrotask(() => {
+            foreign.current = false;
+          });
+        }
+      };
+      const own = (event: Event) => event.target === element && !foreign.current;
       const detailOf = <T,>(event: Event) => (event as CustomEvent<T>).detail;
-      const annotation = (event: Event) =>
-        handlers.current.onAnnotationSelect?.(detailOf<ChartAnnotationSelect>(event));
-      const anomaly = (event: Event) =>
-        handlers.current.onAnomalySelect?.(detailOf<ChartAnomalySelect>(event));
-      const mark = (event: Event) =>
-        handlers.current.onMarkSelect?.(detailOf<ChartMarkSelect>(event));
+      const annotation = (event: Event) => {
+        if (own(event))
+          handlers.current.onAnnotationSelect?.(detailOf<ChartAnnotationSelect>(event));
+      };
+      const anomaly = (event: Event) => {
+        if (own(event)) handlers.current.onAnomalySelect?.(detailOf<ChartAnomalySelect>(event));
+      };
+      const mark = (event: Event) => {
+        if (own(event)) handlers.current.onMarkSelect?.(detailOf<ChartMarkSelect>(event));
+      };
+      element.addEventListener('click', capture, true);
+      element.addEventListener('keydown', capture, true);
       element.addEventListener('annotation-select', annotation);
       element.addEventListener('anomaly-select', anomaly);
       element.addEventListener('mark-select', mark);
       return () => {
+        element.removeEventListener('click', capture, true);
+        element.removeEventListener('keydown', capture, true);
         element.removeEventListener('annotation-select', annotation);
         element.removeEventListener('anomaly-select', anomaly);
         element.removeEventListener('mark-select', mark);
       };
     }, []);
+
+    // The controller moves the tab stop in the DOM, which React doesn't see.
+    // When the stops the geometry asks for change (a new `selected`), set them
+    // on every mark at once so only one is tabbable; otherwise leave the
+    // controller's roving stop alone.
+    const heatmap = shown === 'heatmap';
+    const stops = (
+      geometry.orientation === 'horizontal'
+        ? (geometry.rows ?? []).map((row) => row.tabIndex ?? 0)
+        : geometry.marks.map(
+            (item, position) => item.tabIndex ?? (heatmap && position > 0 ? -1 : 0),
+          )
+    ).join(',');
+    const appliedStops = useRef(stops);
+    useEffect(() => {
+      const element = root.current;
+      if (!element || appliedStops.current === stops) return;
+      appliedStops.current = stops;
+      const values = stops.split(',');
+      element
+        .querySelectorAll(':scope [data-scope="chart"][data-part="mark"]')
+        .forEach((each, position) => {
+          if (each.closest('.apui-chart') !== element) return;
+          const value = values[position];
+          if (value !== undefined) each.setAttribute('tabindex', value);
+        });
+    }, [stops]);
+
+    // The controller copies a mark's tooltip when it opens it. When the data
+    // behind the marks changes while one is open, close it, so it never shows
+    // a stale value; hovering or focusing again shows the new one. The Escape
+    // goes to the root alone, not to a dialog around the chart.
+    const tips = useMemo(
+      () =>
+        JSON.stringify([
+          geometry.marks.map((item) => [item.title, item.body, item.rows]),
+          (geometry.rows ?? []).map((row) => [row.title, row.body, row.rows]),
+        ]),
+      [geometry],
+    );
+    const shownTips = useRef(tips);
+    useEffect(() => {
+      const element = root.current;
+      if (!element || shownTips.current === tips) return;
+      shownTips.current = tips;
+      if (element.querySelector('[data-scope="chart"][data-state="active"]')) {
+        element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: false }));
+      }
+    }, [tips]);
 
     const donut = shown === 'donut';
     const horizontal = geometry.orientation === 'horizontal';

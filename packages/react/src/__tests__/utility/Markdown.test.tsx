@@ -109,6 +109,8 @@ describe('Markdown', () => {
     const preview = screen.getByRole('region', { name: 'Rendered preview' });
     expect(preview.className).toBe('apui-prose');
     expect(preview.querySelector('h2')).not.toBeNull();
+    // It scrolls inside the split row, so the keyboard can reach it.
+    expect(preview.getAttribute('tabindex')).toBe('0');
     expect(screen.getByRole('textbox', { name: 'Markdown source' })).toBeInTheDocument();
   });
 
@@ -120,9 +122,9 @@ describe('Markdown', () => {
       fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
     });
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.getByRole('region', { name: 'Rendered preview' }).innerHTML).toBe(
-      '<h1>Two</h1>\n',
-    );
+    const preview = screen.getByRole('region', { name: 'Rendered preview' });
+    expect(preview.innerHTML).toBe('<h1>Two</h1>\n');
+    expect(preview.hasAttribute('tabindex')).toBe(false);
   });
 
   it('reports edits with onSourceChange and follows a controlled source', () => {
@@ -418,6 +420,66 @@ describe('Markdown toolbar', () => {
     error.mockRestore();
     expect(clashes).toEqual([]);
     expect(buttons()).toHaveLength(2);
+  });
+
+  it('reports a repeated edit the parent rejected each time', () => {
+    const onSourceChange = vi.fn();
+    render(<Markdown source="hello" mode="write" onSourceChange={onSourceChange} />);
+    const textarea = screen.getByRole('textbox');
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      fireEvent.change(textarea, { target: { value: 'hello!' } });
+    }
+    expect(onSourceChange).toHaveBeenCalledTimes(3);
+    expect(textarea).toHaveValue('hello');
+  });
+
+  it('puts the source back when the parent rejects a toolbar command, every time', () => {
+    const onSourceChange = vi.fn();
+    render(<Markdown source="hello" mode="write" onSourceChange={onSourceChange} />);
+    const textarea = screen.getByRole<HTMLTextAreaElement>('textbox');
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      textarea.setSelectionRange(0, 5);
+      fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+      expect(textarea.value).toBe('hello');
+    }
+    expect(onSourceChange).toHaveBeenCalledTimes(2);
+    expect(onSourceChange).toHaveBeenLastCalledWith('**hello**');
+  });
+
+  it("edits through the browser's insertText where it has one, reporting once", () => {
+    // jsdom has no editing commands; stand one in that inserts like a browser,
+    // so the toolbar takes the insertText path (the one that joins undo).
+    const execCommand = vi.fn((command: string, _ui?: boolean, text?: string) => {
+      const textarea = document.activeElement as HTMLTextAreaElement;
+      if (command !== 'insertText' || !(textarea instanceof HTMLTextAreaElement)) return false;
+      const { selectionStart, selectionEnd, value } = textarea;
+      textarea.value = value.slice(0, selectionStart) + (text ?? '') + value.slice(selectionEnd);
+      textarea.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      return true;
+    });
+    Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
+    const onSourceChange = vi.fn();
+    function Controlled() {
+      const [source, setSource] = useState('hello');
+      return (
+        <Markdown
+          source={source}
+          mode="write"
+          onSourceChange={(next) => {
+            onSourceChange(next);
+            setSource(next);
+          }}
+        />
+      );
+    }
+    render(<Controlled />);
+    const textarea = screen.getByRole<HTMLTextAreaElement>('textbox');
+    textarea.setSelectionRange(0, 5);
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    expect(execCommand).toHaveBeenCalledWith('insertText', false, '**hello**');
+    expect(onSourceChange).toHaveBeenCalledTimes(1);
+    expect(textarea).toHaveValue('**hello**');
+    delete (document as { execCommand?: unknown }).execCommand;
   });
 
   it('takes translated toolbar labels', () => {

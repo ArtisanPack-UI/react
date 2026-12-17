@@ -195,6 +195,41 @@ describe('FunnelChart', () => {
     expect(onGroupSelect).toHaveBeenCalledWith({ name: 'Mobile', index: 1 });
   });
 
+  it('renders drop-offs, coverage and group names as text without a handler', () => {
+    const { container } = render(<FunnelChart title="T" steps={steps} />);
+    expect(container.querySelectorAll('button')).toHaveLength(0);
+    expect(q(container, 'dropoff')).toHaveLength(3);
+    expect(q(container, 'coverage')[0]!.tagName.toLowerCase()).toBe('span');
+    expect(q(container, 'coverage')[0]!.textContent).toBe('62%');
+    const { container: grouped } = render(<FunnelChart title="T" steps={steps} groups={groups} />);
+    expect(grouped.querySelectorAll('button')).toHaveLength(0);
+    expect(q(grouped, 'group').map((group) => group.textContent)).toEqual(['Desktop', 'Mobile']);
+  });
+
+  it('uses the stepName template in the bars captions', () => {
+    const { container } = render(
+      <FunnelChart
+        layout="bars"
+        title="T"
+        steps={steps}
+        strings={{ stepName: '{label} (stage {number})' }}
+      />,
+    );
+    expect(q(container, 'step')[0]!.querySelector('[data-part="name"]')!.textContent).toBe(
+      'Viewed pricing (stage 1)',
+    );
+  });
+
+  it('prints strings.missing for a step without a time', () => {
+    const { container } = render(
+      <FunnelChart title="T" steps={steps} strings={{ missing: 'Not available' }} />,
+    );
+    const times = q(container, 'cell').filter(
+      (cell) => cell.getAttribute('data-label') === 'Median to next',
+    );
+    expect(times.at(-1)!.textContent).toBe('Not available');
+  });
+
   it('draws the Continued and Dropped off legend', () => {
     const { container } = render(<FunnelChart title="T" steps={steps} />);
     const legend = q(container, 'legend')[0]!;

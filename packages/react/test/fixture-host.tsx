@@ -72,6 +72,7 @@ import { Sparkline } from '../src/components/data/Sparkline/Sparkline';
 import { Timeline } from '../src/components/data/Timeline/Timeline';
 import { Diff } from '../src/components/data/Diff/Diff';
 import { Chart } from '../src/components/data/Chart/Chart';
+import { FunnelChart } from '../src/components/data/FunnelChart/FunnelChart';
 import { Calendar } from '../src/components/data/Calendar/Calendar';
 import { Carousel } from '../src/components/data/Carousel/Carousel';
 import { Code } from '../src/components/data/Code/Code';
@@ -148,6 +149,7 @@ registerReactHost({
   Timeline,
   Diff,
   Chart,
+  FunnelChart,
   Calendar,
   Carousel,
   Code,
