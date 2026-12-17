@@ -16,7 +16,7 @@
   "{count} annotations, {date}: {title}": "{count} annotazioni, {date}: {title}",
   "{count} dropped off after step {number}, {label}": "{count} hanno abbandonato dopo il passaggio {number}, {label}",
   "{count} more": "{count} in più",
-  "{count} more filters": "Altri {count} filtri",
+  "{count} more filter|{count} more filters": "{count} altro filtro|Altri {count} di filtri|Altri {count} filtri",
   "{count} new event · Show|{count} new events · Show": "{count} nuovo evento · Mostra|{count} di nuovi eventi · Mostra|{count} nuovi eventi · Mostra",
   "{count} recommendation|{count} recommendations": "{count} suggerimento|{count} di suggerimenti|{count} suggerimenti",
   "{index} / {count}": "{index} / {count}",

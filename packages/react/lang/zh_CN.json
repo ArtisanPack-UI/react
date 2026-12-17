@@ -16,7 +16,7 @@
   "{count} annotations, {date}: {title}": "{count} 条注释，{date}：{title}",
   "{count} dropped off after step {number}, {label}": "{count} 人在第 {number} 步（{label}）后流失",
   "{count} more": "另外 {count} 项",
-  "{count} more filters": "另外 {count} 个筛选条件",
+  "{count} more filter|{count} more filters": "另外 {count} 个筛选条件",
   "{count} new event · Show|{count} new events · Show": "{count} 个新事件 · 显示",
   "{count} recommendation|{count} recommendations": "{count} 条建议",
   "{index} / {count}": "{index} / {count}",

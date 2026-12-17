@@ -16,7 +16,7 @@
   "{count} annotations, {date}: {title}": "{count} annotations, {date}: {title}",
   "{count} dropped off after step {number}, {label}": "{count} dropped off after step {number}, {label}",
   "{count} more": "{count} more",
-  "{count} more filters": "{count} more filters",
+  "{count} more filter|{count} more filters": "{count} more filter|{count} more filters",
   "{count} new event · Show|{count} new events · Show": "{count} new event · Show|{count} new events · Show",
   "{count} recommendation|{count} recommendations": "{count} recommendation|{count} recommendations",
   "{index} / {count}": "{index} / {count}",

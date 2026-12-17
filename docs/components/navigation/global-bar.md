@@ -119,6 +119,15 @@ export function UrlReport({
 }
 ```
 
+`pushState` and `replaceState` fire no event, so the bar doesn't see a change to the URL made outside it, such as a `pushReportState` call or a client-side router updating the query, until it next renders. Its own changes always start from the URL as it is then, so they never undo yours, but to show yours at once, dispatch `apui:report-state` on `window` after the change:
+
+```ts
+import { parseReportState, pushReportState } from '@artisanpack-ui/behavior';
+
+pushReportState({ ...parseReportState(window.location.search, { dimensions }), site: 'acme-com' });
+window.dispatchEvent(new Event('apui:report-state'));
+```
+
 With `defaultValue`, the bar starts from that state and keeps its own, still pushing history entries, but doesn't read the URL or follow Back. Without either, and before hydration, the state is the last 28 days compared with the previous period, with no filters.
 
 ### Dimensions and filters
@@ -203,7 +212,7 @@ export function MultiSiteReport({ initial }: { initial: ReportState }) {
 }
 ```
 
-The bar commits only what it changes itself. For a change you make, such as a site picked in the `site` slot, update the state and call `pushReportState` to record a history entry.
+The bar commits only what it changes itself. For a change you make, such as a site picked in the `site` slot, update the state and call `pushReportState` to record a history entry. This needs a controlled bar, as above; a bar bound to the URL has no state of yours to update, so dispatch `apui:report-state` after `pushReportState` instead (see [Bound to the URL](#bound-to-the-url)).
 
 ### Report mode
 
@@ -252,27 +261,27 @@ The report state comes from the URL and the client, so treat it as untrusted on 
 
 ## Props
 
-| Prop            | Type                                     | Default                                                            | Description                                                                                                                             |
-| --------------- | ---------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`         | `ReportState`                            | —                                                                  | The report state (controlled): `site`, `range`, `timeZone`, `comparison`, `filters`, `view` and `params`. Pair it with `onValueChange`. |
-| `defaultValue`  | `ReportState`                            | The URL's state, else the last 28 days against the previous period | The initial state of an uncontrolled bar. Without it, the bar is bound to the URL.                                                      |
-| `onValueChange` | `(change: ReportChange) => void`         | —                                                                  | Called for every committed change, after the history entry is pushed. See [Callbacks](#callbacks).                                      |
-| `dimensions`    | `ReportDimension[]`                      | `[]`                                                               | The dimensions Add filter offers, by group. Without any, Add filter is disabled.                                                        |
-| `ranges`        | `readonly string[]`                      | `['today', '7d', '28d', '90d', 'month']`                           | The range presets the date range offers, before Custom range.                                                                           |
-| `comparisons`   | `readonly string[]`                      | `['off', 'previous', 'year']`                                      | The comparisons offered, before Custom….                                                                                                |
-| `today`         | `string`                                 | Today in the state's time zone                                     | Today as an ISO date, which the presets resolve from.                                                                                   |
-| `locale`        | `string`                                 | The `TranslationProvider` locale, else `'en-US'`                   | BCP 47 locale for the dates in the triggers and the DatePicker.                                                                         |
-| `timeZoneLabel` | `string`                                 | The zone                                                           | The time zone line, such as "America/Chicago · UTC−06:00". Shown whenever the state has a time zone.                                    |
-| `copyLink`      | `boolean`                                | `true`                                                             | Shows Copy link.                                                                                                                        |
-| `mode`          | `GlobalBarMode \| ReactElement`          | —                                                                  | A report mode that's on, shown as the strip under the bar. An element replaces the strip's content.                                     |
-| `onModeExit`    | `() => void`                             | —                                                                  | Called when the strip's action is pressed and the mode has no `href`.                                                                   |
-| `onLinkCopy`    | `(detail: GlobalBarLinkCopy) => void`    | —                                                                  | Called after Copy link copied the URL, or opened its panel when it couldn't.                                                            |
-| `label`         | `string`                                 | `'Report scope and filters'`, translated                           | Names the bar's region.                                                                                                                 |
-| `strings`       | `GlobalBarStrings`                       | —                                                                  | Built-in text. Keys you leave out keep their translated defaults. See [Translated text](#translated-text).                              |
-| `site`          | `ReactNode`                              | —                                                                  | The site picker. Without it, the state's site shows as text.                                                                            |
-| `scope`         | `ReactNode`                              | —                                                                  | Extra scope controls after the comparison.                                                                                              |
-| `portal`        | `boolean`                                | `true`                                                             | Renders the overlays (menus, popovers, the Drawer) at the end of `<body>` in React portals. Off renders them in place.                  |
-| `classes`       | `Partial<Record<GlobalBarPart, string>>` | —                                                                  | Extra classes per [part](#parts). `classes.root` merges with `className`.                                                               |
+| Prop            | Type                                     | Default                                          | Description                                                                                                                                             |
+| --------------- | ---------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`         | `ReportState`                            | —                                                | The report state (controlled): `site`, `range`, `timeZone`, `comparison`, `filters`, `view` and `params`. Pair it with `onValueChange`.                 |
+| `defaultValue`  | `ReportState`                            | —                                                | The initial state of an uncontrolled bar. It doesn't read the URL or follow Back. Leave out both `value` and `defaultValue` to bind the bar to the URL. |
+| `onValueChange` | `(change: ReportChange) => void`         | —                                                | Called for every committed change, after the history entry is pushed. See [Callbacks](#callbacks).                                                      |
+| `dimensions`    | `ReportDimension[]`                      | `[]`                                             | The dimensions Add filter offers, by group. Without any, Add filter is disabled.                                                                        |
+| `ranges`        | `readonly string[]`                      | `['today', '7d', '28d', '90d', 'month']`         | The range presets the date range offers, before Custom range.                                                                                           |
+| `comparisons`   | `readonly string[]`                      | `['off', 'previous', 'year']`                    | The comparisons offered, before Custom….                                                                                                                |
+| `today`         | `string`                                 | Today in the state's time zone                   | Today as an ISO date, which the presets resolve from.                                                                                                   |
+| `locale`        | `string`                                 | The `TranslationProvider` locale, else `'en-US'` | BCP 47 locale for the dates in the triggers and the DatePicker.                                                                                         |
+| `timeZoneLabel` | `string`                                 | The zone                                         | The time zone line, such as "America/Chicago · UTC−06:00". Shown whenever the state has a time zone.                                                    |
+| `copyLink`      | `boolean`                                | `true`                                           | Shows Copy link.                                                                                                                                        |
+| `mode`          | `GlobalBarMode \| ReactElement`          | —                                                | A report mode that's on, shown as the strip under the bar. An element replaces the strip's content.                                                     |
+| `onModeExit`    | `() => void`                             | —                                                | Called when the strip's action is pressed and the mode has no `href`.                                                                                   |
+| `onLinkCopy`    | `(detail: GlobalBarLinkCopy) => void`    | —                                                | Called after Copy link copied the URL, or opened its panel when it couldn't.                                                                            |
+| `label`         | `string`                                 | `'Report scope and filters'`, translated         | Names the bar's region.                                                                                                                                 |
+| `strings`       | `GlobalBarStrings`                       | —                                                | Built-in text. Keys you leave out keep their translated defaults. See [Translated text](#translated-text).                                              |
+| `site`          | `ReactNode`                              | —                                                | The site picker. Without it, the state's site shows as text.                                                                                            |
+| `scope`         | `ReactNode`                              | —                                                | Extra scope controls after the comparison.                                                                                                              |
+| `portal`        | `boolean`                                | `true`                                           | Renders the overlays (menus, popovers, the Drawer) at the end of `<body>` in React portals. Off renders them in place.                                  |
+| `classes`       | `Partial<Record<GlobalBarPart, string>>` | —                                                | Extra classes per [part](#parts). `classes.root` merges with `className`.                                                                               |
 
 `GlobalBarMode` takes `label` (`ReactNode`, required), `description` (`ReactNode`), `action` (`ReactNode`), `href` (`string`; only relative, http, https, mailto, tel and sms URLs are used) and `icon` (`string`, decorative).
 
@@ -355,7 +364,7 @@ Every built-in string is a key of `strings`. Keys you leave out keep their defau
 | `more`               | `+{count} more`                                                                                              |
 | `moreAccessible`     | `Show {count} more filters`                                                                                  |
 | `moreAccessibleOne`  | `Show {count} more filter`                                                                                   |
-| `moreTitle`          | `{count} more filters`                                                                                       |
+| `moreTitle`          | `{count} more filter\|{count} more filters`                                                                  |
 | `remove`             | `Remove filter: {filter}`                                                                                    |
 | `copyLink`           | `Copy link`                                                                                                  |
 | `copied`             | `Copied`                                                                                                     |
@@ -387,7 +396,7 @@ Every built-in string is a key of `strings`. Keys you leave out keep their defau
 | `rangeLabels`        | `Today`, `Last 7 days`, `Last 28 days`, `Last 90 days`, `This month`, by preset                              |
 | `comparisonLabels`   | `Off`, `Previous period`, `Same period last year`, by preset                                                 |
 
-`moreAccessible` may hold more plural forms separated by `|`, which the locale's plural rules pick from; `moreAccessibleOne` is used when the count is one. `operators`, `rangeLabels` and `comparisonLabels` merge with their defaults key by key. `rangeLabels`, `comparisonLabels`, `dateRange`, `dimension`, `condition`, `value`, `apply`, `rangeTooLong`, `tooManyFilters` and `tooManyValues` are React only; the other stacks name these elsewhere. The region's name is the `label` prop, `Report scope and filters` by default.
+`moreAccessible` and `moreTitle` may hold more plural forms separated by `|`, which the locale's plural rules pick from; `moreAccessibleOne` is used when the count is one. `operators`, `rangeLabels` and `comparisonLabels` merge with their defaults key by key. `rangeLabels`, `comparisonLabels`, `dateRange`, `dimension`, `condition`, `value`, `apply`, `rangeTooLong`, `tooManyFilters` and `tooManyValues` are React only; the other stacks name these elsewhere. The region's name is the `label` prop, `Report scope and filters` by default.
 
 ## Types
 

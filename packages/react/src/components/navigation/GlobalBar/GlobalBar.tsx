@@ -71,7 +71,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { useTranslator } from '../../../i18n/translator';
+import { selectPluralForm, useTranslator } from '../../../i18n/translator';
 import { IconSvg } from '../../../internal/icon';
 import { mergePartProps } from '../../../internal/merge';
 import { cx, hasContent, type PartClasses } from '../../../internal/parts';
@@ -173,6 +173,11 @@ export interface GlobalBarStrings {
   moreAccessible?: string;
   /** `moreAccessible` when the count is one (the locale's `one` plural category). */
   moreAccessibleOne?: string;
+  /**
+   * The more chip's Popover heading; `{count}` is the hidden filters. May hold
+   * plural forms separated by `|`, which the locale's plural rules pick from
+   * (D-093).
+   */
   moreTitle?: string;
   remove?: string;
   copyLink?: string;
@@ -303,10 +308,21 @@ const MAX_VALUES = 50;
 /** The chip triggers the controller focuses. */
 const CHIP_TRIGGER = '[data-scope="filter-chip"][data-part="trigger"]';
 
+/**
+ * The event a URL-bound bar re-reads the URL on, besides `popstate`: dispatch
+ * it on `window` after changing the report's query with `pushState` or
+ * `replaceState` (for example with `pushReportState`) outside the bar.
+ */
+const REPORT_STATE_EVENT = 'apui:report-state';
+
 /** The URL's query, for an uncontrolled bar without `defaultValue`. Null on the server and while hydrating. */
 const subscribeToHistory = (onChange: () => void) => {
   window.addEventListener('popstate', onChange);
-  return () => window.removeEventListener('popstate', onChange);
+  window.addEventListener(REPORT_STATE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('popstate', onChange);
+    window.removeEventListener(REPORT_STATE_EVENT, onChange);
+  };
 };
 const readSearch = () => window.location.search;
 const serverSearch = () => null;
@@ -366,7 +382,7 @@ function useStrings(overrides: GlobalBarStrings | undefined): Strings {
     more: t('+{count} more'),
     moreAccessible: t('Show {count} more filters'),
     moreAccessibleOne: t('Show {count} more filter'),
-    moreTitle: t('{count} more filters'),
+    moreTitle: t('{count} more filter|{count} more filters'),
     remove: t('Remove filter: {filter}'),
     copyLink: t('Copy link'),
     copied: t('Copied'),
@@ -560,6 +576,12 @@ interface ChipProps {
   strings: Strings;
   portal: boolean;
   classes: PartClasses<GlobalBarPart>;
+  /**
+   * A copy in a sheet rendered in place, inside the bar: its item keeps the
+   * part but not the scope, so the controller doesn't take its removal for
+   * the row's and move focus out of the sheet.
+   */
+  unscoped?: boolean;
   onRemove: () => void;
   /** Returns false when the change is refused, which keeps the editor open. */
   onEdit: (next: ReportFilter) => boolean;
@@ -578,6 +600,7 @@ function FilterChipItem({
   strings,
   portal,
   classes,
+  unscoped = false,
   onRemove,
   onEdit,
 }: ChipProps) {
@@ -633,7 +656,7 @@ function FilterChipItem({
   const content = chip.getContentProps() as HTMLAttributes<HTMLDivElement>;
   return (
     <Element
-      {...part(as)}
+      {...(unscoped ? { 'data-part': as } : part(as))}
       data-key={filterKey(filter)}
       hidden={as === 'overflowItem' ? true : undefined}
       className={classes[as]}
@@ -758,6 +781,15 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     const fromUrl = value === undefined && defaultValue === undefined;
     const state =
       value ?? (fromUrl && search !== null ? parseReportState(search, { dimensions }) : own);
+    /**
+     * The state a change starts from. A URL-bound bar reads the URL again:
+     * `pushState` fires no event, so something outside may have changed it
+     * since the bar rendered, and building on the rendered state would undo that.
+     */
+    const current = (): ReportState =>
+      fromUrl && typeof window !== 'undefined'
+        ? parseReportState(window.location.search, { dimensions })
+        : state;
     const today = todayProp ?? reportToday(state.timeZone);
     const resolved = resolveReportRange(state.range, today);
     const compared = comparisonRange(resolved, state.comparison);
@@ -765,7 +797,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     const bar = useGlobalBar(rootRef, {
       // Copy link copies the state on show, on the current page, whatever the URL holds.
       url: () => {
-        const query = serializeReportState(state);
+        const query = serializeReportState(current());
         const { origin, pathname, hash } = window.location;
         return `${origin}${pathname}${query ? `?${query}` : ''}${hash}`;
       },
@@ -867,32 +899,52 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
       return true;
     };
 
+    /** Where the rendered chip at `index` sits in `base`, by its key; -1 once it's gone. */
+    const locate = (base: ReportState, index: number) => {
+      const shown = state.filters[index];
+      return shown ? base.filters.findIndex((f) => filterKey(f) === filterKey(shown)) : -1;
+    };
+
     const addFilter = (filter: ReportFilter) => {
-      const next = addReportFilter(state, filter);
+      const base = current();
+      const next = addReportFilter(base, filter);
       if (!withinLimits(next.filters)) return false;
-      const replaced = state.filters.some((f) => filterKey(f) === filterKey(filter));
+      const replaced = base.filters.some((f) => filterKey(f) === filterKey(filter));
       if (!replaced) added.current = filterKey(filter);
       commit(next, replaced ? 'filter-change' : 'filter-add', filter);
       return true;
     };
 
     const editFilter = (index: number, edited: ReportFilter) => {
+      const base = current();
+      const at = locate(base, index);
+      // The chip was removed from the URL meanwhile: the edit adds it back.
+      if (at < 0) return addFilter(edited);
+      const original = base.filters[at]!;
       // A chip moved onto another chip's dimension and operator takes in its values.
-      const other = state.filters.find((f, i) => i !== index && filterKey(f) === filterKey(edited));
+      const other = base.filters.find((f, i) => i !== at && filterKey(f) === filterKey(edited));
       const filter = other
         ? { ...edited, values: [...new Set([...other.values, ...edited.values])] }
         : edited;
-      const filters = state.filters.filter((f) => f !== other);
-      filters[filters.indexOf(state.filters[index]!)] = filter;
+      const filters = base.filters.filter((f) => f !== other);
+      filters[filters.indexOf(original)] = filter;
       if (!withinLimits(filters)) return false;
       // A new key remounts the chip: hand focus to it once it renders.
-      if (filterKey(filter) !== filterKey(state.filters[index]!)) added.current = filterKey(filter);
-      commit({ ...state, filters }, 'filter-change', filter);
+      if (filterKey(filter) !== filterKey(original)) added.current = filterKey(filter);
+      commit({ ...base, filters }, 'filter-change', filter);
       return true;
     };
 
-    const removeFilter = (index: number) =>
-      commit(removeReportFilter(state, index), 'filter-remove', state.filters[index]);
+    const removeFilter = (index: number) => {
+      const base = current();
+      const at = locate(base, index);
+      // Already gone from the URL: show what it holds now.
+      if (at < 0) {
+        setOwn(base);
+        return;
+      }
+      commit(removeReportFilter(base, at), 'filter-remove', base.filters[at]);
+    };
 
     /*
      * The sheet is portalled out of the controller's reach, so after a chip is
@@ -909,7 +961,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
       (triggers[Math.min(index, triggers.length - 1)] ?? sheetAddRef.current)?.focus();
     }, [filterKeys]);
 
-    const clearAll = () => commit(clearReportFilters(state), 'filters-clear');
+    const clearAll = () => commit(clearReportFilters(current()), 'filters-clear');
 
     /* Row one: the range and the comparison */
 
@@ -974,12 +1026,15 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
     ];
 
     const pickRange = (preset: string) => {
-      if (!isRangePreset(preset) || preset === rangePreset) return;
-      commit({ ...state, range: { preset } }, 'range');
+      const base = current();
+      if (!isRangePreset(preset) || ('preset' in base.range && base.range.preset === preset))
+        return;
+      commit({ ...base, range: { preset } }, 'range');
     };
     const pickComparison = (preset: string) => {
-      if (!isComparisonPreset(preset) || preset === comparisonPreset) return;
-      commit({ ...state, comparison: preset }, 'comparison');
+      const base = current();
+      if (!isComparisonPreset(preset) || base.comparison === preset) return;
+      commit({ ...base, comparison: preset }, 'comparison');
     };
 
     const triggerDates = (dates: string) =>
@@ -1029,6 +1084,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
           strings={strings}
           portal={portal}
           classes={classes}
+          unscoped={inSheet && !portal}
           onRemove={() => {
             if (inSheet) sheetRemoved.current = index;
             removeFilter(index);
@@ -1118,7 +1174,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
                     if (!Array.isArray(next) || !next[0] || !next[1]) return;
                     if (tooLong(next[0], next[1])) return;
                     closeEditor();
-                    commit({ ...state, range: { from: next[0], to: next[1] } }, 'range');
+                    commit({ ...current(), range: { from: next[0], to: next[1] } }, 'range');
                   }}
                 />
               ) : null}
@@ -1160,7 +1216,7 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
                     if (next.length < 2 || tooLong(next[0]!, next[1]!)) return;
                     closeEditor();
                     commit(
-                      { ...state, comparison: { from: next[0]!, to: next[1]! } },
+                      { ...current(), comparison: { from: next[0]!, to: next[1]! } },
                       'comparison',
                       undefined,
                       { announce: false },
@@ -1238,7 +1294,9 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
               <div {...part('more')} ref={moreRef} className={classes.more} hidden>
                 <BarPopover
                   portal={portal}
-                  title={fill(strings.moreTitle, { count: folded })}
+                  title={fill(selectPluralForm(strings.moreTitle, folded, locale), {
+                    count: folded,
+                  })}
                   onOpenChange={(open) => {
                     if (open) setFolded(Number(moreRef.current?.dataset.count ?? 0));
                   }}
@@ -1410,7 +1468,15 @@ export const GlobalBar = forwardRef<HTMLDivElement, GlobalBarProps>(
                   triggerRef={sheetAddRef}
                 />
                 {count ? (
-                  <Button variant="link" size="sm" onClick={clearAll}>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    onClick={() => {
+                      // Focus then moves to the sheet's Add filter, as after its last chip.
+                      sheetRemoved.current = 0;
+                      clearAll();
+                    }}
+                  >
                     {fill(strings.clearAllCount, { count })}
                   </Button>
                 ) : null}

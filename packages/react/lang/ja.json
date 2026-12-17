@@ -16,7 +16,7 @@
   "{count} annotations, {date}: {title}": "{count} 件の注釈、{date}：{title}",
   "{count} dropped off after step {number}, {label}": "ステップ {number}（{label}）の後に {count} 人が離脱",
   "{count} more": "他 {count} 件",
-  "{count} more filters": "他 {count} 件のフィルター",
+  "{count} more filter|{count} more filters": "他 {count} 件のフィルター",
   "{count} new event · Show|{count} new events · Show": "新しいイベント {count} 件 · 表示",
   "{count} recommendation|{count} recommendations": "{count} 件の推奨事項",
   "{index} / {count}": "{index} / {count}",
