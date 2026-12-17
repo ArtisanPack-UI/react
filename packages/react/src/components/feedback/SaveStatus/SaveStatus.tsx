@@ -120,12 +120,17 @@ export const SaveStatus = forwardRef<HTMLSpanElement, SaveStatusProps>(
     },
     ref,
   ) => {
-    const { t, locale: providerLocale } = useTranslator();
+    const { t, tChoice, locale: providerLocale } = useTranslator();
+    const waiting = saveStatusQueued(queued);
     const text = useMemo<SaveStatusStrings>(() => {
-      // One string with every plural form, separated by `|`: the engine picks
-      // the form by the locale's plural rules, so a translation gives as many
-      // forms as its language has (Arabic six, Japanese one).
-      const waitingText = t('Offline · {count} change waiting|Offline · {count} changes waiting');
+      // The plural form is picked here, by the catalogue's own rules (English
+      // ones when the string isn't translated), not by the number's locale; the
+      // engine still fills {count}, formatted for `locale`.
+      const waitingText = tChoice(
+        'Offline · {count} change waiting|Offline · {count} changes waiting',
+        waiting,
+        { count: '{count}' },
+      );
       return {
         idle: t('All changes saved'),
         saving: t('Saving…'),
@@ -139,7 +144,7 @@ export const SaveStatus = forwardRef<HTMLSpanElement, SaveStatusProps>(
         conflict: t('Changed elsewhere'),
         ...strings,
       };
-    }, [t, strings]);
+    }, [t, tChoice, waiting, strings]);
 
     const save = useSaveStatus({
       status,
@@ -150,8 +155,6 @@ export const SaveStatus = forwardRef<HTMLSpanElement, SaveStatusProps>(
       strings: text,
       throttle,
     });
-    const waiting = saveStatusQueued(queued);
-
     return (
       <span
         {...rest}

@@ -8,8 +8,10 @@
  * `segmented-control`.
  *
  * A radio group of native radios sharing one name, with no behavior hook: the
- * platform supplies the single tab stop, the arrow keys (which follow the
- * text direction and skip disabled segments) and form submission. Use Tabs to
+ * platform supplies the single tab stop, the arrow keys (which skip disabled
+ * segments) and form submission. Under RTL the component handles ArrowLeft
+ * and ArrowRight itself, since WebKit moves by DOM order whatever the
+ * direction: ArrowLeft always moves to the segment visually on the left. Use Tabs to
  * switch panels and RadioGroup for options that need a description.
  *
  * @packageDocumentation
@@ -17,10 +19,13 @@
 
 import {
   forwardRef,
+  useEffect,
   useId,
+  useRef,
   useState,
   type ChangeEvent,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 
@@ -190,12 +195,64 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
     const errorId = error ? `${id}-error` : undefined;
     const describedBy = [hintId, errorId, callerDescribedBy].filter(Boolean).join(' ') || undefined;
     const segments = segmentsFrom(options);
+    const isControlled = value !== undefined;
+    const trackRef = useRef<HTMLDivElement>(null);
+    const segmentsRef = useRef(segments);
+    useEffect(() => {
+      segmentsRef.current = segments;
+    });
+
+    // An uncontrolled control follows its form's reset, which changes the radios
+    // without a change event; read the result in a later task, since a native
+    // reset button resets the controls only after the event's microtasks have run.
+    useEffect(() => {
+      // The radios' form, which a `form` attribute can place outside the markup.
+      const form = trackRef.current?.querySelector<HTMLInputElement>(
+        'input[data-part="control"]',
+      )?.form;
+      if (isControlled || !form) return;
+      const handleReset = () => {
+        setTimeout(() => {
+          const checked = trackRef.current?.querySelector<HTMLInputElement>(
+            'input[data-part="control"]:checked',
+          );
+          setUncontrolled(
+            segmentsRef.current.find((option) => option.key === checked?.value)?.value,
+          );
+        }, 0);
+      };
+      form.addEventListener('reset', handleReset);
+      return () => form.removeEventListener('reset', handleReset);
+    }, [isControlled]);
+
+    // Under RTL, ArrowLeft and ArrowRight move to the visually adjacent enabled
+    // segment in every engine (WebKit would follow DOM order), wrapping like the
+    // native group. Up and Down keep the platform's DOM-order behavior.
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const track = event.currentTarget;
+      const rtl =
+        getComputedStyle(track).direction === 'rtl' ||
+        track.closest('[dir]')?.getAttribute('dir') === 'rtl';
+      if (!rtl) return;
+      const radios = [
+        ...track.querySelectorAll<HTMLInputElement>('input[data-part="control"]'),
+      ].filter((radio) => !radio.disabled);
+      const index = radios.indexOf(event.target as HTMLInputElement);
+      if (index === -1) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowLeft' ? 1 : -1;
+      const next = radios[(index + step + radios.length) % radios.length];
+      next.focus();
+      if (!next.checked) next.click();
+    };
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
       onChange?.(event);
       const segment = segments.find((option) => option.key === event.target.value);
       if (!segment) return;
-      if (value === undefined) setUncontrolled(segment.value);
+      if (!isControlled) setUncontrolled(segment.value);
       onValueChange?.(segment.value);
     };
 
@@ -231,6 +288,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
           ) : null}
         </span>
         <div
+          ref={trackRef}
           className={classes.track}
           data-scope="segmented-control"
           data-part="track"
@@ -240,6 +298,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
           aria-describedby={describedBy}
           aria-invalid={isInvalid ? true : undefined}
           aria-required={required ? true : undefined}
+          onKeyDown={handleKeyDown}
         >
           {segments.map((segment) => {
             const segmentDisabled = disabled || segment.disabled;

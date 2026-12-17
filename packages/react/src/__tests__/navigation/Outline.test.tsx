@@ -182,6 +182,15 @@ describe('Outline', () => {
     expect(screen.getByRole('navigation', { name: 'On this page' })).toBeInTheDocument();
   });
 
+  it("keeps a caller's hidden, and hides an empty outline whatever hidden says", () => {
+    const { rerender } = render(<Outline items={items} hidden />);
+    expect(part('root')).toHaveAttribute('hidden');
+    rerender(<Outline items={[]} hidden={false} />);
+    expect(part('root')).toHaveAttribute('hidden');
+    rerender(<Outline items={items} hidden={false} />);
+    expect(part('root')).not.toHaveAttribute('hidden');
+  });
+
   describe('target', () => {
     it('lists the headings of a ref after mount', async () => {
       function Page() {
@@ -381,6 +390,40 @@ describe('Outline', () => {
       rerender(<Outline items={items} layout="collapsible" open onOpenChange={onOpenChange} />);
       expect(part('root')).toHaveAttribute('data-state', 'open');
       expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('asks from the controlled open each time when the parent turns requests down', () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Outline items={items} layout="collapsible" open={false} onOpenChange={onOpenChange} />,
+      );
+      fireEvent.click(part('trigger'));
+      fireEvent.click(part('trigger'));
+      expect(onOpenChange.mock.calls).toEqual([[true], [true]]);
+      expect(part('root')).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('asks a controlled parent to close after every jump it turned down', async () => {
+      const onOpenChange = vi.fn();
+      function Page() {
+        const article = useRef<HTMLElement>(null);
+        return (
+          <>
+            <Outline target={article} layout="collapsible" open onOpenChange={onOpenChange} />
+            <article ref={article}>
+              <Article />
+            </article>
+          </>
+        );
+      }
+      render(<Page />);
+      fireEvent.click(await screen.findByRole('link', { name: 'Usage' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Install' }));
+      expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
+      expect(part('root')).toHaveAttribute('data-state', 'open');
+      // A modified click isn't a jump, so it asks nothing.
+      fireEvent.click(screen.getByRole('link', { name: 'Usage' }), { metaKey: true });
+      expect(onOpenChange).toHaveBeenCalledTimes(2);
     });
 
     it('closes after a jump and reports it', async () => {

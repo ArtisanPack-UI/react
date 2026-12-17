@@ -235,6 +235,24 @@ describe('SaveStatus', () => {
     expect(label(container)).toBe(text);
   });
 
+  it('picks the untranslated English form by English rules, whatever the number locale', () => {
+    const { container, rerender } = render(<SaveStatus status="offline" queued={3} locale="ja" />);
+    expect(label(container)).toBe('Offline · 3 changes waiting');
+    rerender(<SaveStatus status="offline" queued={1} locale="ar" />);
+    expect(label(container)).toBe(
+      `Offline · ${new Intl.NumberFormat('ar').format(1)} change waiting`,
+    );
+  });
+
+  it('picks a translated form by the catalogue language, not the number locale', () => {
+    const { container } = render(
+      <TranslationProvider locale="ar" messages={ar}>
+        <SaveStatus status="offline" queued={1} locale="en" />
+      </TranslationProvider>,
+    );
+    expect(label(container)).toBe('غير متصل · تغيير واحد في الانتظار');
+  });
+
   it('uses the one form a language without plurals has', () => {
     const { container } = render(
       <TranslationProvider locale="ja" messages={ja}>

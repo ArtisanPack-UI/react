@@ -1,5 +1,5 @@
 import { createRef, useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectReactParity } from '@artisanpack-ui/testing/react';
@@ -308,6 +308,68 @@ describe('SegmentedControl', () => {
     expect(group).toHaveAccessibleName('Show Widget visibility');
     expect(screen.getByRole('radio', { name: 'Daily' })).not.toHaveAttribute('aria-label');
     expect(screen.getByRole('radio', { name: 'Daily' })).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('follows its form reset while uncontrolled', async () => {
+    const onValueChange = vi.fn();
+    function Page() {
+      const [, rerender] = useState(0);
+      return (
+        <form data-testid="form">
+          <SegmentedControl
+            label="Show"
+            name="visibility"
+            options={options}
+            defaultValue="daily"
+            onValueChange={onValueChange}
+          />
+          <button type="button" onClick={() => rerender((n) => n + 1)}>
+            Render
+          </button>
+        </form>
+      );
+    }
+    render(<Page />);
+    fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+    (screen.getByTestId('form') as HTMLFormElement).reset();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Daily' })).toBeChecked());
+    // A later render keeps the reset value.
+    fireEvent.click(screen.getByRole('button', { name: 'Render' }));
+    expect(screen.getByRole('radio', { name: 'Daily' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'None' })).not.toBeChecked();
+  });
+
+  it('moves ArrowLeft and ArrowRight by what is visually adjacent under RTL', () => {
+    const onValueChange = vi.fn();
+    render(
+      <div dir="rtl">
+        <SegmentedControl
+          label="Show"
+          options={[...options, { value: 'weekly', label: 'Weekly', disabled: true }]}
+          defaultValue="daily"
+          onValueChange={onValueChange}
+        />
+      </div>,
+    );
+    const daily = screen.getByRole('radio', { name: 'Daily' });
+    daily.focus();
+    // In RTL the next segment in the DOM sits to the left.
+    expect(fireEvent.keyDown(daily, { key: 'ArrowLeft' })).toBe(false);
+    expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'None' })).toHaveFocus();
+    expect(onValueChange).toHaveBeenLastCalledWith('none');
+    // Skips the disabled one and wraps to the first.
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'None' }), { key: 'ArrowLeft' });
+    expect(screen.getByRole('radio', { name: 'Pinned' })).toBeChecked();
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Pinned' }), { key: 'ArrowRight' });
+    expect(screen.getByRole('radio', { name: 'None' })).toBeChecked();
+  });
+
+  it('leaves the arrow keys to the platform in LTR', () => {
+    render(<SegmentedControl label="Show" options={options} defaultValue="daily" />);
+    const daily = screen.getByRole('radio', { name: 'Daily' });
+    expect(fireEvent.keyDown(daily, { key: 'ArrowLeft' })).toBe(true);
+    expect(daily).toBeChecked();
   });
 
   it('applies classes to every part', () => {

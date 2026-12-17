@@ -17,7 +17,7 @@
  * @packageDocumentation
  */
 
-import { forwardRef, useId, type HTMLAttributes } from 'react';
+import { forwardRef, useId, type HTMLAttributes, type MouseEvent } from 'react';
 import { outlineIdsFor, type OutlineLayout, type OutlineNode } from '@artisanpack-ui/behavior';
 import {
   useOutline,
@@ -114,11 +114,12 @@ export interface OutlineProps extends Omit<HTMLAttributes<HTMLElement>, 'title' 
 interface ListProps {
   nodes: readonly OutlineNode[];
   outline: UseOutlineResult;
+  click: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
   classes: PartClasses<OutlinePart>;
 }
 
 /** One level of entries; nested levels sit inside their parent's item. */
-function OutlineList({ nodes, outline, classes }: ListProps) {
+function OutlineList({ nodes, outline, click, classes }: ListProps) {
   return (
     <ul className={classes.list} data-scope="outline" data-part="list">
       {nodes.map((node) => (
@@ -135,12 +136,12 @@ function OutlineList({ nodes, outline, classes }: ListProps) {
             data-part="link"
             href={`#${node.id}`}
             aria-current={outline.isCurrent(node.id) ? 'location' : undefined}
-            onClick={(event) => outline.click(event, node.id)}
+            onClick={(event) => click(event, node.id)}
           >
             {node.label}
           </a>
           {node.children.length > 0 ? (
-            <OutlineList nodes={node.children} outline={outline} classes={classes} />
+            <OutlineList nodes={node.children} outline={outline} click={click} classes={classes} />
           ) : null}
         </li>
       ))}
@@ -175,11 +176,13 @@ export const Outline = forwardRef<HTMLElement, OutlineProps>(
       hideTitle = false,
       classes = {},
       className,
+      hidden,
       ...rest
     },
     ref,
   ) => {
     const { t } = useTranslator();
+    const controlled = open !== undefined;
     const ids = outlineIdsFor(useId());
     const outline = useOutline({
       items,
@@ -191,9 +194,18 @@ export const Outline = forwardRef<HTMLElement, OutlineProps>(
       layout,
       open,
       defaultOpen,
-      onOpenChange,
+      // A controlled outline asks its parent itself, from the `open` it was
+      // given: the hook would read a request the parent turned down as the
+      // current value and skip the next one (design-system#219).
+      onOpenChange: controlled ? undefined : onOpenChange,
     });
     const collapsible = outline.layout === 'collapsible';
+    const toggle = controlled ? () => onOpenChange?.(!open) : outline.toggle;
+    const click = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+      outline.click(event, id);
+      // The hook prevents the default only for a jump it made.
+      if (controlled && collapsible && open && event.defaultPrevented) onOpenChange?.(false);
+    };
     const heading = title?.trim() ? title : t('On this page');
 
     return (
@@ -206,7 +218,7 @@ export const Outline = forwardRef<HTMLElement, OutlineProps>(
         data-layout={outline.layout}
         data-state={collapsible ? (outline.open ? 'open' : 'closed') : undefined}
         aria-labelledby={ids.title}
-        hidden={outline.tree.length === 0 || undefined}
+        hidden={hidden || outline.tree.length === 0 || undefined}
       >
         {collapsible ? (
           <button
@@ -216,7 +228,7 @@ export const Outline = forwardRef<HTMLElement, OutlineProps>(
             data-part="trigger"
             aria-expanded={outline.open}
             aria-controls={ids.content}
-            onClick={outline.toggle}
+            onClick={toggle}
           >
             <span className={classes.title} data-scope="outline" data-part="title" id={ids.title}>
               {heading}
@@ -243,7 +255,7 @@ export const Outline = forwardRef<HTMLElement, OutlineProps>(
           hidden={!outline.open || undefined}
         >
           {outline.tree.length > 0 ? (
-            <OutlineList nodes={outline.tree} outline={outline} classes={classes} />
+            <OutlineList nodes={outline.tree} outline={outline} click={click} classes={classes} />
           ) : null}
         </div>
       </nav>
